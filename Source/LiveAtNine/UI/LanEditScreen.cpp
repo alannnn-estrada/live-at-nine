@@ -15,7 +15,10 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/WrapBox.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
+#include "Rendering/SlateRenderer.h"
 #include "UObject/Package.h"
 
 using namespace LanUi;
@@ -208,6 +211,68 @@ UWidget* ULanHostWidget::EventIcon(FName Id)
 // ---------------------------------------------------------------------------------------------
 // Card face (shared by cards and slots)
 // ---------------------------------------------------------------------------------------------
+namespace
+{
+	constexpr int32 DescFontSize = 14;
+	constexpr int32 DescMaxLines = 3;
+	constexpr float DescWidth = 150.f - 6.f; // card text width minus slack for wrap rounding
+	constexpr int32 DescFallbackChars = 40;  // used when Slate is not up (headless tests)
+
+	/** Greedy word wrap with measured widths. */
+	int32 CountLines(const TArray<FString>& Words, int32 Count, const TSharedRef<FSlateFontMeasure>& M, const FSlateFontInfo& F)
+	{
+		int32 Lines = 1;
+		FString Line;
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const FString Try = Line.IsEmpty() ? Words[i] : Line + TEXT(" ") + Words[i];
+			if (!Line.IsEmpty() && M->Measure(Try, F).X > DescWidth)
+			{
+				++Lines;
+				Line = Words[i];
+			}
+			else
+			{
+				Line = Try;
+			}
+		}
+		return Lines;
+	}
+
+	/** Shortens Desc (word boundary + "...") so it wraps to <= DescMaxLines. Returns the 3-line box height. */
+	float FitDescription(FString& Desc, const FSlateFontInfo& F)
+	{
+		TArray<FString> Words;
+		Desc.ParseIntoArray(Words, TEXT(" "), true);
+		if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+		{
+			const TSharedRef<FSlateFontMeasure> M = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+			int32 Keep = Words.Num();
+			if (CountLines(Words, Keep, M, F) > DescMaxLines)
+			{
+				// Largest word prefix that still fits once "…" is appended to its last word.
+				for (Keep = Words.Num() - 1; Keep > 1; --Keep)
+				{
+					TArray<FString> Cut(Words.GetData(), Keep);
+					Cut.Last() += TEXT("…");
+					if (CountLines(Cut, Keep, M, F) <= DescMaxLines)
+					{
+						break;
+					}
+				}
+				Desc = FString::Join(TArray<FString>(Words.GetData(), FMath::Max(Keep, 1)), TEXT(" ")).TrimEnd() + TEXT("…");
+			}
+			return FMath::CeilToFloat(M->GetMaxCharacterHeight(F) * DescMaxLines) + 2.f;
+		}
+		if (Desc.Len() > DescFallbackChars)
+		{
+			const int32 Cut = Desc.Left(DescFallbackChars).Find(TEXT(" "), ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+			Desc = Desc.Left(Cut > 0 ? Cut : DescFallbackChars).TrimEnd() + TEXT("…");
+		}
+		return 84.f;
+	}
+}
+
 UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 {
 	UVerticalBox* V = W<UVerticalBox>();
@@ -242,18 +307,14 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 	const FText Description = !Row.FactLine.IsEmpty() ? Row.FactLine : Row.AnchorLine;
 	if (bFull && !Description.IsEmpty())
 	{
-		// Wrap never ellipsizes by line count, so cut at a word boundary ourselves (~3 lines at 150px / 14pt),
-		// then give the text a 3-line box (clip is only a safety net).
+		// Wrap never ellipsizes by line count: FitDescription cuts at a word boundary so it wraps to <= 3 lines,
+		// and the box is exactly 3 lines tall (+ clip) so nothing can paint past the card border.
 		FString Desc = Description.ToString();
-		constexpr int32 MaxChars = 56;
-		if (Desc.Len() > MaxChars)
-		{
-			int32 Cut = Desc.Left(MaxChars).Find(TEXT(" "), ESearchCase::IgnoreCase, ESearchDir::FromEnd);
-			Desc = Desc.Left(Cut > 0 ? Cut : MaxChars).TrimEnd() + TEXT("…");
-		}
-		UTextBlock* DescriptionText = InkTxt(FText::FromString(Desc), 14, false, ETextJustify::Center, true);
-		DescriptionText->SetClipping(EWidgetClipping::ClipToBounds);
-		AddV(V, Sized(DescriptionText, 0.f, 62.f), FMargin(0.f, 6.f, 0.f, 0.f));
+		const float BoxH = FitDescription(Desc, Font(false, DescFontSize));
+		UTextBlock* DescriptionText = InkTxt(FText::FromString(Desc), DescFontSize, false, ETextJustify::Center, true);
+		USizeBox* DescBox = Sized(DescriptionText, 0.f, BoxH);
+		DescBox->SetClipping(EWidgetClipping::ClipToBounds);
+		AddV(V, DescBox, FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 	return V;
 }
@@ -590,18 +651,18 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(V, Cards);
 
 	HandSignature.Reset(); // force a hand rebuild on next Refresh
-	UWidget* Frame = ScreenFrame(Sized(V, 1500.f), 0.70f);
-
 	TutorialRoot = nullptr;
 	if (!Tutorial || !Tutorial->bPending)
 	{
-		return Frame;
+		return ScreenFrame(Sized(V, 1500.f), 0.70f);
 	}
-	// Tutorial floats above the screen, top-center: clear of the slots (middle) and Go Live (lower right).
-	UOverlay* Root = W<UOverlay>();
-	AddO(Root, Frame);
-	AddO(Root, BuildTutorial(), HAlign_Center, VAlign_Top, FMargin(0.f, 12.f, 0.f, 0.f));
-	return Root;
+	// Tutorial lives in the 1500-wide content column, bottom-right: it sits beside the hand cards (a row holds 5, the
+	// 6th+ wrap to a second row on the left), clear of headers, slots, chips, preview bar and Go Live.
+	// ponytail: assumes no spice cards (Day 1 only); with spice the 400px spice column would be covered.
+	UOverlay* Content = W<UOverlay>();
+	AddO(Content, V);
+	AddO(Content, BuildTutorial(), HAlign_Right, VAlign_Bottom);
+	return ScreenFrame(Sized(Content, 1500.f), 0.70f);
 }
 
 UWidget* ULanEditScreen::BuildTutorial()
@@ -628,7 +689,8 @@ UWidget* ULanEditScreen::BuildTutorial()
 	UBorder* P = Panel(Row, Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, FMargin(18.f, 14.f));
 	P->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, &Outline));
 	P->SetVisibility(ESlateVisibility::SelfHitTestInvisible); // panel body lets clicks through; the two buttons stay clickable
-	USizeBox* Box_ = Sized(P, 860.f);
+	// 5 cards leave 590 layout px to the right of the hand; text wraps to 2 lines at this width.
+	USizeBox* Box_ = Sized(P, 580.f);
 	Box_->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	TutorialRoot = W<UBorder>();
 	TutorialRoot->SetBrush(FSlateNoResource());
