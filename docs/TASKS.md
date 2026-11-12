@@ -4,7 +4,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:10]
 1. T2b/T3c/T5b/T11/T12/T13/P1 are merged. Game and Editor targets build; `L_Fernwick` has configured hotspots and EventPlayer.
-2. GUI PIE loads `LanGameMode` and 276 text keys. Bungee/Nunito FontFace assets are imported; `LanUiPreviewActor` is placed for screen previews.
+2. GUI PIE loads `LanGameMode` and 276 text keys; the refreshed editor passed all 31 `LiveAtNine` automation tests. Bungee/Nunito are imported and the preview actor is placed.
 3. Complete a full PIE day and verify UI, recon, broadcast and CityMood reactions; capture first playable screenshots.
 4. Verify loose CSVs in a Shipping package after G1 (source-editor text loading is confirmed, but this is not D9 package verification).
 5. Gate G1: one full day playable. Then run Shipping package #1 and verify loose CSV staging in the zip.
@@ -35,11 +35,12 @@ Main assigns; workers only append under *Requests*.
 
 ## Done
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
-- 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Editor automation/PIE still pending.
+- 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Refreshed GUI PIE starts with `LanGameMode`; CityMood behavior still needs in-game interaction.
 - 2026-11-12 P1 package helper merged (`1a578a0`); main added a refusal for non-empty prior archive output. `-Help`, `-DryRun`, and the stale-archive guard self-check pass; no real cook before G1.
 - 2026-11-12 Main built `LiveAtNineEditor` in the primary checkout, restarted UnrealEditor, and started GUI PIE. Log confirms `Game class is 'LanGameMode'` and 276 text keys load; first PIE attempt before the Editor build exposed the missing editor module and was stopped.
 - 2026-11-12 Main imported Bungee/Nunito via the Editor Python startup switch (the headless commandlet cannot import FontFace without Slate), placed `LanUiPreviewActor` in `L_Fernwick`, and saved the map. Full-day PIE and screenshot review remain open.
-- 2026-11-12 T9 importer merged and trimmed; `--help`, `--self-test`, and `--dry-run` pass against the two-font manifest. Real import is still pending in Unreal Python.
+- 2026-11-12 Main set the preview actor not to auto-show so it does not cover the real GameMode title screen; refreshed GUI PIE shows `LanGameMode` with 276 CSV text keys. Editor automation rerun: 31/31 passed, including `Run.FullWeek`.
+- 2026-11-12 T9 importer merged and trimmed; `--help`, `--self-test`, and `--dry-run` pass against the two-font manifest. Editor Python imported and validated Bungee/Nunito FontFace assets.
 - 2026-11-12 Isolated `LiveAtNineEditor` build succeeded with `-NoHotReload -NoHotReloadFromIDE`; headless automation ran 31 tests, 31 passed, 0 failed. `Run.Complications` and all five `CityMood` tests pass.
 - 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).
 - 2026-11-12 T2b/T3c/T5b merged; Game target build succeeded. Automation run against the editor's pre-T2b loaded module: 23 passed, 1 failed (`Run.Complications` harness invalid Outer); restart editor and rerun after fixing harness.
