@@ -2,12 +2,12 @@
 
 Main assigns; workers only append under *Requests*.
 
-## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:20]
-1. T2b/T3c/T5b/T11/T12/T13/P1 are merged. Game and Editor targets build; `L_Fernwick` has configured hotspots and EventPlayer.
-2. GUI PIE loads `LanGameMode` and 276 text keys; the refreshed editor passed all 31 `LiveAtNine` automation tests. Bungee/Nunito are imported and the preview actor is placed.
-3. DONE 2026-11-12 ~12:10: full PIE day verified (Title > Contract > Brief > Recon > Edit > Broadcast > Debrief). Next: tune day-1 quota/hand (a natural day-1 hand scored 23 vs quota 30), broadcast lower-third/anchor text, diorama reaction check (G1 Hurricane+Cute vs Rain+Fear), then art pass.
-4. Verify loose CSVs in a Shipping package after G1 (source-editor text loading is confirmed, but this is not D9 package verification).
-5. Gate G1: one full day playable. Then run Shipping package #1 and verify loose CSV staging in the zip.
+## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~07:00]
+1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); 32/32 automation tests pass. Shots in docs/art/2026-11-12/.
+2. Shipping package #1 (`Tools/package.ps1 -TeamName DevBuild`) running; then verify D9 loose CSVs in the zip, launch it, check F3 overlay + fps.
+3. Workers running: T16 tools (Meshy batch 1, 6 toy models -> RawAssets/meshy), T17 reviewer (diff review of T14/T15/hotspot).
+4. Then: import batch 1 + palette master material + outline PP + lighting (ART.md sec 3) in the editor; artcritic loop; fal icons; audio.
+5. Open: broadcast ticker overlaps SKIP button; Pause during Broadcast loses the feed; hotspot "filmed" tint looks white.
 
 ## Active
 | id | agent | task | status |
@@ -20,11 +20,17 @@ Main assigns; workers only append under *Requests*.
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
 | T8 | gameplay | wire optional CityMood to run stats and add threshold tests | merged `679945d`; Game target builds clean |
 | T9 | tools | implement manifest-driven importer with dry-run | merged `2f5331e`; help/self-test/dry-run pass |
-| P1 | tools | create Windows Shipping BuildCookRun + D9 verification wrapper | merged `1a578a0`; help/dry-run and stale-archive guard pass; real cook waits for G1 |
+| P1 | tools | create Windows Shipping BuildCookRun + D9 verification wrapper | merged `1a578a0`; first real run in progress |
+| T14 | gameplay | balance: Normalizer 26->16, quotas 23/32/36/38/44/48/85, LanBalanceTest | merged |
+| T15 | ui | broadcast feed PresentBeat (headline/ticker/chat/meter); main wired GameMode + numbered Chat.csv keys | merged |
+| T16 | tools | Meshy batch 1 (6 toy models) | running |
+| T17 | reviewer | review of T14/T15/hotspot/GetHand | running |
+| T16 | ui | fix broadcast overlay overlap (headline/chat/ticker) | dispatched after current PIE visual finding |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
 - Shipping package #1 and D9 zip verification wait for G1; `Tools/package.ps1` is ready.
+- T16 brief: `docs/tasks/T16-broadcast-layout.md`.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
@@ -35,7 +41,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Done
 - 2026-11-12 Main (Claude): hotspot click-to-film fixed. Root cause was UI-only: `GetHand()` was empty during Recon so the HUD counter stayed 0/3 although `FilmClip` succeeded. Also: `M_HotspotGlow` (emissive `Color` param) on hotspots, recon camera Distance 1800 -> 3600 (all 3 districts framed). Verified with PIE shots in docs/art/2026-11-12/ (recon_glow, recon_filmed, edit_phase, edit_tones, broadcast1-3).
-- 2026-11-12 Main (Codex continuation): Editor build reports up to date. PIE confirmed Recon clip count advances (2/3, then 3/3 auto-advances to Edit), and a full Day 1 reached Debrief: rating 25 vs quota 30, one pink slip lost, Catness +11. The broadcast lower-third appeared blank; CityMood visual reaction remains unverified. `M_HotspotGlow` renders yellow and filmed hotspots dim.
+- 2026-11-12 Main (Codex continuation): PIE confirmed Recon count advances to 2/3 and auto-advances to Edit at 3/3. The pre-T14 run reached Debrief at 25/30 and lost a slip; the later T14 run passed at 37/23 with all slips kept. Latest T15 feed renders, but its headline overlaps chat/ticker. CityMood visual response remains unverified. `M_HotspotGlow` renders yellow and filmed hotspots dim.
 - 2026-11-12 Main (Claude, resumed): PIE title screen rendered every glyph as LastResort tofu; root cause UFontFace not usable via FSlateFontInfo(UObject*). Fixed in `LanUiStyle.cpp` (composite font wrapper), Editor target rebuilt, PIE shows Bungee title + subtitle (docs/art/2026-11-12/pie_title_fontfix.png). Next: click through a full day in PIE (Title -> Contract -> Brief -> Recon -> Edit -> Broadcast -> Debrief) and capture shots; floating Message Log tab covers the view (close it).
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
 - 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Refreshed GUI PIE starts with `LanGameMode`; CityMood behavior still needs in-game interaction.
