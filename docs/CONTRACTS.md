@@ -74,3 +74,13 @@ virtual FName GetEndingId() const = 0;
 virtual void StartRun(FName ContractId) = 0; virtual void BeginRecon() = 0; virtual void PlaceCard(int32 Slot, FName EventId) = 0;
 virtual void SetTone(int32 Slot, ETone Tone) = 0; virtual void GoLive() = 0; virtual void NextDay() = 0;
 ```
+
+### Ids and text keys  (owner: main, consumers: all)  v1.1 (2026-11-12, after T1/T3/T5/T6 merge)
+- Contract ids: `zoompop`, `cats`, `panic`, hidden `honest`. (UI default settings used `catinvasion`/`totalpanic`: fix to these.) Text keys `contract.<id>.name|desc`.
+- Ending ids: `hero`, `mogul`, `disappointed`, `pinkslip`, `honest` (NOT `boring`). Text keys `ending.<id>.title|text`.
+- Boss line keys: `boss.<day>.pass|fail|great` ("great" = Rating >= 1.5 x Quota; missing key hides the line). Day/brief keys `day.<n>.story|complication|brief`. Event keys `event.<id>.name|fact|anchor`. Tone `tone.<id>.name|stinger`. Segment `segment.<id>.name` (ids `families`, `skeptics`, `thrill`). Generic anchor `anchor.generic.<1..6>`. UI keys `ui.*` (see `Source/LiveAtNine/UI/UiTextKeys.md`, turned into `Content/_Game/Data/Text/Ui.csv`).
+- Grounded events are 6 (rain, traffic, crowd, blackout, flood, cat), so only 6 `.fact` lines exist.
+- Raw `FLanEventRow` text fields hold KEYS; always read rows through `Resolved()` (or `ILanRunView::GetEventRow`, which must resolve).
+
+### RunView additions  (owner: gameplay, consumers: ui)  v1.1
+`ILanRunView` gains: `virtual void FilmClip(FName HotspotId) = 0;` and `virtual void EndRecon() = 0;` (Recon -> Edit, used by the Skip button and after 3 clips). `PlaceCard(Slot, NAME_None)` clears the slot. `GetStrikes()` etc. unchanged. UI forwards Skip to `EndRecon()`.
