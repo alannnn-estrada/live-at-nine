@@ -2,7 +2,7 @@
 
 Main assigns; workers only append under *Requests*.
 
-## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:10]
+## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:20]
 1. T2b/T3c/T5b/T11/T12/T13/P1 are merged. Game and Editor targets build; `L_Fernwick` has configured hotspots and EventPlayer.
 2. GUI PIE loads `LanGameMode` and 276 text keys; the refreshed editor passed all 31 `LiveAtNine` automation tests. Bungee/Nunito are imported and the preview actor is placed.
 3. Complete a full PIE day and verify UI, recon, broadcast and CityMood reactions; capture first playable screenshots.
