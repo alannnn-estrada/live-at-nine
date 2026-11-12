@@ -2,6 +2,13 @@
 
 Main assigns; workers only append under *Requests*.
 
+## Coordination rules (permanent; read first when taking over as main)
+- Two main sessions exist (Claude, Codex); the human switches to the other when one runs out of tokens. Only ONE main drives at a time. Before acting, read the last entries below and `git log`; do not redo what is recorded.
+- Editor/MCP is owned by the session that has UnrealEditor open. The other session does code, docs and worker dispatch only; it never opens, builds against, or kills the editor unless the human says so.
+- Memory is tight (13.8 GB laptop; editor alone is 3-7 GB). No build/PIE/cook/package while another heavy process runs; the Shipping package needs the editor closed. If the system kills a background job for low memory, do not restart it unasked.
+- Branches: work on `develop`; `test` = human-test candidates; `main`/`master` untouched unless the human asks. Commits end with the session trailer.
+- Log every decision and every verification (or its absence) here, never only in chat.
+
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12]
 0. Shipping package #1 was killed by low memory; no ZIP exists. User authorized a rerun. Wait until Unreal is closed and RAM is sufficient; the editor currently has a recovery prompt for M_Sky and the user asked to leave it open.
 0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE. Second full real-click pass: Recon 3/3, Edit preview 34, Debrief 33 vs quota 23, all 3 slips; Cat Invasion 13/80.
