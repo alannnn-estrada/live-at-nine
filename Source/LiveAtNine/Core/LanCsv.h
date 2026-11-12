@@ -2,7 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Misc/CsvParser.h"
+#include "Serialization/Csv/CsvParser.h"
 #include "UObject/Class.h"
 
 namespace LanCsv

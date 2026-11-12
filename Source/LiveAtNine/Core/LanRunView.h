@@ -34,7 +34,9 @@ public:
 	// intents (same semantics as the RunState API)
 	virtual void StartRun(FName ContractId) = 0;
 	virtual void BeginRecon() = 0;
-	virtual void PlaceCard(int32 Slot, FName EventId) = 0;
+	virtual void FilmClip(FName HotspotId) = 0;
+	virtual void EndRecon() = 0;                           // Recon -> Edit (Skip button, or after the last clip)
+	virtual void PlaceCard(int32 Slot, FName EventId) = 0; // NAME_None clears the slot
 	virtual void SetTone(int32 Slot, ETone Tone) = 0;
 	virtual void GoLive() = 0;
 	virtual void NextDay() = 0;
