@@ -5,12 +5,12 @@ Main assigns; workers only append under *Requests*.
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12]
 0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
 0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE. Second full real-click pass: Recon 3/3, Edit preview 34, Debrief 33 vs quota 23, all 3 slips; Cat Invasion 13/80.
-1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
+1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Current art-review notes: docs/art/2026-11-12/artcritic_round2.txt. Existing `broadcast_r2.png` actually shows Edit; it is not a Broadcast capture.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
 4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. PIE confirms readable edit HUD and working Broadcast 2x/Skip over the CRT layer.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
-5. Open: verify CityMood runtime response and human audio. Shipping package/D9 remain pending the user's go and free RAM.
+5. Open: verify T26 in PIE, CityMood runtime response, and human audio. Shipping package/D9 remain pending the user's go and free RAM; currently only ~0.63 GB is free while UnrealEditor uses ~7.3 GB, so do not start a build/cook now.
 6. Implemented on `develop` and pushed (`0e02e5c`): semi-matte rubber-like art guidance and related contract pictograms; Editor build and manual PIE visual check pass. Promotion to `test` can follow the normal review/push step.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
@@ -46,11 +46,12 @@ Main assigns; workers only append under *Requests*.
 | T25 | world | hotspot visibility and filmed affordance | merged `93f5fcf`; second full PIE pass confirmed 3/3 hotspot filming and lit diorama |
 | T26 | reviewer | review T24/T25 against briefs and ART.md | completed by main after delegated review providers returned no usable report |
 | A1 | artcritic | round 1 (FIX FIRST; report docs/art/2026-11-12/artcritic_round1.txt) | done; fixes: T24/T25 (merged by Codex main), ground/props round 2 (Claude, committed `look_r2_*`) |
-| T26 | ui | edit chips clip, card text clip, slotted card icons | dispatched |
+| T26 | ui | edit chips clip, card text clip, slotted card icons | merged `470a271`; Editor build reported successful, PIE + automation verification pending low memory |
 
 ## Queued
 - Inspect CityMood visual response in PIE; T24/T25 full-day PIE verification is done.
 - Shipping package #1 and D9 zip verification wait for the user's go and free RAM.
+- Await human approval before implementing Claude's optional Debrief attribution and art polish proposals in `docs/art/2026-11-12/artcritic_round2.txt`.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
@@ -91,6 +92,7 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-12 Main (Claude): art round 2 in L_Fernwick: floor scaled to 40x so the void is never visible in the recon/broadcast framing, decor toys re-tinted via MI_Pink/MI_Cream/MI_Accent (flat palette + outline), fog density 0.004, vignette 0.35, bloom 0.25. NOTE: my first try (manual exposure + intensity 3.2) made the scene near-black; the Codex main session compensated with 10000 lux; I restored 4.5 lux + auto exposure (see PIE `recon_r2.png`). Sky dome attempt dropped (opaque dome blocks SkyLight; `M_Sky` unused, do not commit). Active branch is `develop` (Codex created it); dispatch merges from the current branch.
 
 - 2026-11-12 Main (Claude): T26 (edit chips/card text) merged into `develop` + short tone keys in Ui.csv; Editor target builds. Test run + PIE check of T26 were stopped by the system for low memory (editor 2.7 GB open); NOT rerun. Pending: run `LiveAtNine` automation tests and a PIE look at the Edit screen (`edit_t26.png`) once RAM is free.
+- 2026-11-12 Main (Codex): Claude artcritic round 2 reviewed `recon_r2.png`, `broadcast_r2.png`, and `edit_icons.png`. It found the latter two are Edit captures (no valid Broadcast/CRT shot), Recon composition remains weak, and T26 still needs a fresh PIE check. Claude recommends CityMood visual verification, a concise Debrief attribution line, and tone pictograms only after T26 legibility is verified; report: `docs/art/2026-11-12/artcritic_round2.txt`. Current free RAM is ~0.63 GB with UnrealEditor open; no build or cook started.
 
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.

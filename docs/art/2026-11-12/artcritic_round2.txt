@@ -1,0 +1,32 @@
+# Claude artcritic round 2
+
+Reviewed `recon_r2.png`, `broadcast_r2.png`, and `edit_icons.png` against `docs/ART.md`. Read-only; no files changed by the reviewer.
+
+## Verdict
+
+**FIX FIRST.** None of the provided screenshots is a valid Broadcast shot. `broadcast_r2.png` actually shows Edit, and `edit_icons.png` is an older Edit capture. All show the Unreal Editor chrome, so they are not clean standalone captures.
+
+| Shot | Style | Focal | Colour | Light | Density/ground | Readability | UI |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| recon_r2 | 3 | 2 | 3 | 3 | 2 | 3 | 4 |
+| broadcast_r2 (Edit) | 3 | 3 | 4 | n/a | n/a | 3 | 3 |
+| edit_icons (Edit) | 4 | 4 | 4 | n/a | n/a | 3 | 3 |
+
+## Idea review
+
+1. **CityMood visible milestones — keep; finish T8.** Threshold logic already exists, but `MeshByKey` uses basic-shape placeholders and visual response has not been seen in PIE. Swap in retained toy meshes, check their scale/anchors and the Trust/Fear material parameters, then capture a before/after pair.
+2. **Debrief cause-and-effect line — keep; highest-value new idea.** The current Debrief shows deltas and a Dolores line, not why a stat moved. A single localized line for the day's strongest contributor can teach the broadcast loop. Confirm day picks remain accessible in Debrief; avoid a per-beat table.
+3. **More selection pictograms — defer.** Contract cards already have pictograms, and `ART.md` requires them. Tone chips remain text-only, but resolve T26 clipping first. If later approved, add small palette glyphs while preserving labels; replace the Hurricane bullseye with a storm swirl.
+
+## Next fixes, ranked
+
+1. Verify T26 in a fresh PIE session: all tone labels, descriptions, and slotted card icons must fit.
+2. Finish CityMood's visible response with the existing retained meshes and capture it in PIE.
+3. If approved, add one concise Debrief attribution line.
+4. Cool the tan Recon ground/fog, make all three hotspots conspicuous, bring cropped props inside frame, and reduce empty ground.
+5. Break up blank building boxes with flat palette window details; remove the orphan SPICE label and improve the Hurricane icon.
+6. Capture actual standalone shots with correct phase names, including Broadcast with CRT.
+
+## Limits
+
+CityMood behavior and T26 were not runtime-verified in this review. The idea review is advisory; the Debrief attribution and additional art changes are not authorized for implementation yet.
