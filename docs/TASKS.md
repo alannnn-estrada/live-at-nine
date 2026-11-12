@@ -4,11 +4,11 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~07:29]
 0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
-0b. UnrealEditor is active (started 07:21); last observed MCP calls inspected/edited `L_Fernwick` at 07:28. Confirm idle before build or another PIE run.
+0b. UnrealEditor is active (started 07:21); PIE stopped at 07:25 and the map autosaved at 07:35. Confirm editor ownership/idle before build or another PIE run.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
-4. T24 (UI) and T25 (hotspots) are the current code tasks; validate both in PIE after merge. CityMood visuals and audio still need human/editor review.
+4. T24 and T25 are committed and awaiting T26 review; merge only after review, then validate both in PIE. CityMood visuals and audio still need review.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
 5. Open: review/PIE for T24-T25, CityMood visual response, and human audio check. Shipping package/D9 remain pending user go and free RAM.
 
@@ -41,11 +41,12 @@ Main assigns; workers only append under *Requests*.
 | T21 | gameplay | balance test: locked-tone/rival constraints + title jingle in GameMode | merged; 33/33 tests |
 | T22 | ui | code-built card icons | merged; PIE edit_icons.png OK |
 | T23 | world | filmed hotspot look (dark ink sphere, no pulse) | merged; PIE recon_filmed_t23.png OK |
-| T24 | ui | Edit legibility + Broadcast CRT frame | running; brief `docs/tasks/T24-ui-legibility.md` |
-| T25 | world | hotspot visibility and filmed affordance | running; brief `docs/tasks/T25-hotspot-read.md` |
+| T24 | ui | Edit legibility + Broadcast CRT frame | committed `49e1a71`, `b5027b1`; review/PIE pending |
+| T25 | world | hotspot visibility and filmed affordance | committed `93f5fcf`; review/PIE pending |
+| T26 | reviewer | review T24/T25 against briefs and ART.md | running; brief `docs/tasks/T26-review-artcritic-round2.md` |
 
 ## Queued
-- Review/merge T24 and T25, then verify their visuals in PIE; inspect CityMood response.
+- Finish T26 review, merge approved T24/T25 changes, then verify their visuals in PIE and inspect CityMood response.
 - Shipping package #1 and D9 zip verification wait for the user's go and free RAM.
 
 ## Requests (worker -> main)
