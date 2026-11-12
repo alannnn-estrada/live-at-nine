@@ -4,13 +4,13 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~07:29]
 0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
-0b. UnrealEditor was closed at 08:02 after dismissing a dotnet error and saving `L_Fernwick`; its viewport was nearly black. Rebuild the Editor target and inspect PIE before accepting the visual state.
+0b. Editor rebuild succeeded and `L_Fernwick` reopened. PIE completed Day 1 through real clicks: Recon 3/3, Edit, Broadcast (2x/Skip), Debrief rating 32 vs quota 23 with all 3 slips. The 3D scene is nearly black in both editor and PIE; isolate before accepting visuals or checking CityMood.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
-4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. Editor build and PIE validation are next.
+4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. PIE confirms readable edit HUD and working Broadcast 2x/Skip over the CRT layer; 3D visibility remains blocked by the dark scene.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
-5. Open: PIE validation for T24-T25, CityMood visual response, and human audio check. Shipping package/D9 remain pending user go and free RAM.
+5. Open: diagnose the dark editor/PIE scene (earlier `recon_outline.png` is lit), then verify CityMood response and human audio. Shipping package/D9 remain pending user go and free RAM.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
 - 2026-11-12 Main (Claude): decor toys placed in L_Fernwick (Deco_toy_cat_sit/figurine_a/car_a on open ground at island edges; docs/art/2026-11-12/deco_v2.png). Credits lines updated (Meshy/fal disclosure, no Kenney/Quaternius). Next: filmed-hotspot tint, audio (SFX synth + hooks), card icons.
@@ -81,6 +81,7 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-11 23:5x B0 docs bootstrap: DECISIONS D1-D8, EDITOR_NOTES, ART 1-3 locked, CONTRACTS v1 (+Text, RunView), agents.json (jam roster), DEVLOG day 0 + day0.html, `Tools/mcp.py` (HTTP MCP client), Build.cs modules. Commit `docs: ...`.
 
 - 2026-11-12 Main (Codex): merged T24/T25. Manual review fixed the `Predicted audience` color and made the Broadcast CRT overlay hit-test invisible; Hurricane anchor text exists in Events.csv. Delegated T26 attempts did not return a usable review. At 08:02, dismissed the dotnet application error and saved the 23-actor `L_Fernwick`; the editor viewport was nearly black, so verify after rebuilding.
+- 2026-11-12 Main (Codex continuation): rebuilt Editor successfully, reopened `L_Fernwick`, and verified PIE by real UI input through Day 1 Debrief: 3/3 clips, score 32/quota 23, 3 slips left. Broadcast 2x and Skip worked through the CRT overlay. Title/Edit/overlay text are readable. Editor and PIE 3D world remain nearly black (contrast with `docs/art/2026-11-12/recon_outline.png`); this blocks CityMood visual review. PIE stopped; no source edits or test rerun. `L_Fernwick.umap` remains modified and uncommitted from the earlier editor save.
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
 
