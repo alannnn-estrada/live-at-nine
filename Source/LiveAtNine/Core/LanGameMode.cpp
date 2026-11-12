@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/LanUiManager.h"
+#include "World/LanCityMood.h"
 #include "World/LanEventPlayer.h"
 #include "World/LanHotspot.h"
 #include "World/LanReconPawn.h"
@@ -92,6 +93,19 @@ void ALanGameMode::WireWorld(ULanRunSubsystem* Run)
 
 	ClipFilmedHandle = Run->OnClipFilmed.AddUObject(this, &ALanGameMode::HandleClipFilmed);
 
+	// Optional: first ALanCityMood in the level mirrors run stats (CONTRACTS BeatPlayback).
+	CityMood = nullptr;
+	for (TActorIterator<ALanCityMood> It(World); It; ++It)
+	{
+		CityMood = *It;
+		break;
+	}
+	if (CityMood)
+	{
+		StatsChangedHandle = Run->OnStatsChanged.AddUObject(this, &ALanGameMode::HandleStatsChanged);
+		HandleStatsChanged(Run->GetStats());
+	}
+
 	EventPlayer = nullptr;
 	for (TActorIterator<ALanEventPlayer> It(World); It; ++It)
 	{
@@ -119,12 +133,18 @@ void ALanGameMode::Unwire()
 			RunSubsystem->OnClipFilmed.Remove(ClipFilmedHandle);
 			ClipFilmedHandle.Reset();
 		}
+		if (StatsChangedHandle.IsValid())
+		{
+			RunSubsystem->OnStatsChanged.Remove(StatsChangedHandle);
+			StatsChangedHandle.Reset();
+		}
 		if (BroadcastBeatHandle.IsValid())
 		{
 			RunSubsystem->OnBroadcastBeat.Remove(BroadcastBeatHandle);
 			BroadcastBeatHandle.Reset();
 		}
 	}
+	CityMood = nullptr;
 
 	if (IsValid(EventPlayer) && BeatFinishedHandle.IsValid())
 	{
@@ -159,6 +179,14 @@ void ALanGameMode::HandleClipFilmed(const FName EventId)
 		{
 			Hotspot->SetFilmed(true);
 		}
+	}
+}
+
+void ALanGameMode::HandleStatsChanged(const FLanStats& Stats)
+{
+	if (IsValid(CityMood))
+	{
+		CityMood->Apply(Stats);
 	}
 }
 

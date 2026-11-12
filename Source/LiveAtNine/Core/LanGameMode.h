@@ -7,6 +7,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "LanGameMode.generated.h"
 
+class ALanCityMood;
 class ALanEventPlayer;
 class ALanHotspot;
 class ULanRunSubsystem;
@@ -30,6 +31,7 @@ private:
 
 	void HandleHotspotClicked(FName EventId);
 	void HandleClipFilmed(FName EventId);
+	void HandleStatsChanged(const FLanStats& Stats);
 	void HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 	void HandleBeatFinished(int32 BeatIndex);
 
@@ -43,9 +45,13 @@ private:
 	TObjectPtr<ALanEventPlayer> EventPlayer;
 
 	UPROPERTY(Transient)
+	TObjectPtr<ALanCityMood> CityMood;
+
+	UPROPERTY(Transient)
 	TArray<TObjectPtr<ALanHotspot>> Hotspots;
 
 	FDelegateHandle ClipFilmedHandle;
+	FDelegateHandle StatsChangedHandle;
 	FDelegateHandle BroadcastBeatHandle;
 	FDelegateHandle BeatFinishedHandle;
 };
