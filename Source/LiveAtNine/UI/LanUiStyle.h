@@ -82,6 +82,8 @@ namespace LanUi
 	bool HasText(const FString& Key);
 	FText Num(float Value, int32 MaxFractionDigits = 0, bool bAlwaysSign = false);
 	FText ToneName(ETone Tone);
+	/** Compact chip label: `ui.tone.<x>.short` if present, else the full name. */
+	FText ToneShortName(ETone Tone);
 	FText StatName(ELanUiStat Stat);
 	FText SegmentName(int32 Segment);
 	float StatValue(const FLanStats& Stats, ELanUiStat Stat);

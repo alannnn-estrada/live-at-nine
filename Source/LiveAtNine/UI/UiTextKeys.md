@@ -47,6 +47,10 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.tone.cute | Cute |
 | ui.tone.outrage | Outrage |
 | ui.tone.humor | Humor |
+| ui.tone.fear.short | Fear |
+| ui.tone.cute.short | Cute |
+| ui.tone.outrage.short | Rage |
+| ui.tone.humor.short | Fun |
 | ui.stat.fear | Fear |
 | ui.stat.trust | Trust |
 | ui.stat.catness | Catness |

@@ -10,6 +10,7 @@
 #include "Components/HorizontalBox.h"
 #include "Components/Image.h"
 #include "Components/Overlay.h"
+#include "Components/ScaleBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -211,7 +212,6 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 {
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, InkTxt(Row.Name, bFull ? 20 : 18, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 6.f));
-	if (bFull)
 	{
 		UWidget* Icon = nullptr;
 		if (!Row.Icon.IsNull())
@@ -224,7 +224,17 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 		{
 			Icon = EventIcon(Row.Id);
 		}
-		AddV(V, Sized(Icon, 96.f, 96.f), FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Center);
+		if (bFull)
+		{
+			AddV(V, Sized(Icon, 96.f, 96.f), FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Center);
+		}
+		else
+		{
+			// Compact (slotted) view: same icon scaled down so the slot (190x190) still fits name + icon + stats.
+			UScaleBox* Scaled = W<UScaleBox>();
+			Scaled->SetContent(Sized(Icon, 96.f, 96.f));
+			AddV(V, Sized(Scaled, 56.f, 56.f), FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Center);
+		}
 	}
 	AddV(V, Row2(InkTxt(T(TEXT("ui.card.power")), 15, true), Pips(Row.Intensity, 5, Accent())), FMargin(0.f, 2.f));
 	AddV(V, Row2(InkTxt(T(TEXT("ui.card.truth")), 15, true), Pips(Row.Truth, 3, Ink())), FMargin(0.f, 2.f));
@@ -232,10 +242,18 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 	const FText Description = !Row.FactLine.IsEmpty() ? Row.FactLine : Row.AnchorLine;
 	if (bFull && !Description.IsEmpty())
 	{
-		UTextBlock* DescriptionText = InkTxt(Description, 14, false, ETextJustify::Center, true);
-		DescriptionText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+		// Wrap never ellipsizes by line count, so cut at a word boundary ourselves (~3 lines at 150px / 14pt),
+		// then give the text a 3-line box (clip is only a safety net).
+		FString Desc = Description.ToString();
+		constexpr int32 MaxChars = 56;
+		if (Desc.Len() > MaxChars)
+		{
+			int32 Cut = Desc.Left(MaxChars).Find(TEXT(" "), ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+			Desc = Desc.Left(Cut > 0 ? Cut : MaxChars).TrimEnd() + TEXT("…");
+		}
+		UTextBlock* DescriptionText = InkTxt(FText::FromString(Desc), 14, false, ETextJustify::Center, true);
 		DescriptionText->SetClipping(EWidgetClipping::ClipToBounds);
-		AddV(V, Sized(DescriptionText, 0.f, 42.f), FMargin(0.f, 6.f, 0.f, 0.f));
+		AddV(V, Sized(DescriptionText, 0.f, 62.f), FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 	return V;
 }
@@ -359,7 +377,7 @@ UWidget* ULanSlotWidget::BuildContent()
 	static const TCHAR* LabelKeys[] = { TEXT("ui.edit.slot.open"), TEXT("ui.edit.slot.middle"), TEXT("ui.edit.slot.close") };
 
 	UWidget* Inner = bFilled
-		? static_cast<UWidget*>(Panel(Sized(CardFace(Row, false), 150.f), Cream(), 12.f, 3.f, FMargin(10.f)))
+		? static_cast<UWidget*>(Panel(Sized(CardFace(Row, false), 142.f), Cream(), 12.f, 3.f, FMargin(10.f)))
 		: static_cast<UWidget*>(Txt(T(TEXT("ui.edit.drop")), 18, WithAlpha(Cream(), 0.65f), false, ETextJustify::Center, true));
 	UOverlay* Center = W<UOverlay>();
 	AddO(Center, Inner, HAlign_Center, VAlign_Center);
@@ -446,19 +464,22 @@ UWidget* ULanEditScreen::BuildContent()
 		for (int32 t = 0; t < 4; ++t)
 		{
 			const ETone Tone = static_cast<ETone>(t);
-			UButton* B = Button(ToneName(Tone), [this, s, Tone]()
+			// Chip: sizes to its label (tight padding) with a minimum width; never clips the text.
+			UButton* B = ClickPanel(InkTxt(ToneShortName(Tone), 15, true, ETextJustify::Center), ToneColor(Tone), [this, s, Tone]()
 			{
 				if (View)
 				{
 					View->SetTone(s, Tone);
 				}
-			}, ToneColor(Tone), 16, FName("ui.tone"));
+			}, FName("ui.tone"), FMargin(8.f, 8.f));
 			ToneButtons[s * 4 + t] = B;
-			AddH(Tones, B, FMargin(3.f, 0.f), true);
+			USizeBox* Chip = Sized(B, 0.f);
+			Chip->SetMinDesiredWidth(62.f);
+			AddH(Tones, Chip, FMargin(3.f, 0.f));
 		}
 		UVerticalBox* Col = W<UVerticalBox>();
 		AddV(Col, SW, FMargin(0.f), false, HAlign_Center);
-		AddV(Col, Sized(Tones, 340.f), FMargin(0.f, 10.f, 0.f, 0.f), false, HAlign_Center);
+		AddV(Col, Tones, FMargin(0.f, 10.f, 0.f, 0.f), false, HAlign_Center);
 		AddH(Board, Col, FMargin(18.f, 0.f), false, VAlign_Top);
 	}
 	AddV(V, Board, FMargin(0.f, 0.f, 0.f, 14.f), false, HAlign_Center);
