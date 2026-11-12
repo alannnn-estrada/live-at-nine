@@ -1,6 +1,8 @@
 #include "UI/LanUiManager.h"
 
 #include "Core/LanSettings.h"
+#include "Core/LanText.h"
+#include "Math/RandomStream.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerController.h"
@@ -203,6 +205,7 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	{
 		const bool bWasFast = Pending.Speed != 1;
 		Pending = FLanBroadcastData(); // broadcast content is per day
+		UsedChat.Reset();
 		if (bWasFast)
 		{
 			OnSpeed.Broadcast(1); // main restores normal time
@@ -256,12 +259,132 @@ void ULanUiManager::SetTicker(const FText& Text)
 	}
 }
 
-void ULanUiManager::SetMeter(float Rating)
+void ULanUiManager::SetMeter(float Rating, bool bAnimate)
 {
-	Pending.Meter = Rating;
+	Pending.Meter = FMath::Clamp(Rating, 0.f, 100.f);
 	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
 	{
-		B->SetMeter(Rating);
+		B->SetMeter(Rating, bAnimate);
+	}
+}
+
+void ULanUiManager::ClearChat()
+{
+	Pending.Chat.Reset();
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->ClearChat();
+	}
+}
+
+namespace
+{
+	// Content caps from GAME_DESIGN section 8 (how many numbered keys exist per family).
+	constexpr int32 NumHeadlineTemplates = 12;
+	constexpr int32 NumReactions = 10;
+	constexpr int32 NumGenericAnchors = 6;
+	constexpr int32 NumChatLines = 6;
+
+	const TCHAR* ToneIds[LanConst::NumTones] = { TEXT("fear"), TEXT("cute"), TEXT("outrage"), TEXT("humor") };
+	const TCHAR* SegmentIds[LanConst::NumSegments] = { TEXT("families"), TEXT("skeptics"), TEXT("thrill") };
+	const TCHAR* DistrictIds[] = { TEXT("downtown"), TEXT("harbor"), TEXT("suburb") };
+
+	FName NumberedKey(const TCHAR* Prefix, int32 N)
+	{
+		return FName(*FString::Printf(TEXT("%s.%d"), Prefix, N));
+	}
+}
+
+void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
+{
+	if (BeatIndex == 0)
+	{
+		// New broadcast: drop whatever the previous one left.
+		UsedChat.Reset();
+		SetHeadline(FText::GetEmpty());
+		SetTicker(FText::GetEmpty());
+		SetMeter(0.f);
+		ClearChat();
+	}
+
+	FRandomStream Rng(GetTypeHash(Row.Id) + BeatIndex * 7919 + static_cast<int32>(Tone) * 104729 + (View ? View->GetDayIndex() * 15485863 : 0));
+
+	// Headline
+	const int32 ToneIdx = static_cast<int32>(Tone);
+	if (ToneIdx >= 0 && ToneIdx < LanConst::NumTones)
+	{
+		FName DistrictKey;
+		const FString D = Row.District.ToString().ToLower();
+		if (D == TEXT("downtown") || D == TEXT("harbor") || D == TEXT("suburb"))
+		{
+			DistrictKey = FName(*(FString(TEXT("district.")) + D));
+		}
+		else // Any / unset: stable pick
+		{
+			DistrictKey = FName(*(FString(TEXT("district.")) + DistrictIds[Rng.RandHelper(UE_ARRAY_COUNT(DistrictIds))]));
+		}
+		const FName TemplateKey = NumberedKey(TEXT("headline.tpl"), Rng.RandRange(1, NumHeadlineTemplates));
+		const FName ReactionKey = NumberedKey(*FString::Printf(TEXT("reaction.%s"), ToneIds[ToneIdx]), Rng.RandRange(1, NumReactions));
+		FFormatNamedArguments Args;
+		Args.Add(TEXT("Event"), Row.Name);
+		Args.Add(TEXT("District"), LanText::T(DistrictKey));
+		Args.Add(TEXT("Reaction"), LanText::T(ReactionKey));
+		SetHeadline(FText::Format(LanText::T(TemplateKey), Args));
+	}
+	else
+	{
+		SetHeadline(Row.Name); // no tone: plain headline, no reaction template
+	}
+
+	// Ticker: the event's own anchor line, else a generic one.
+	SetTicker(Row.AnchorLine.IsEmpty() ? LanText::T(NumberedKey(TEXT("anchor.generic"), Rng.RandRange(1, NumGenericAnchors))) : Row.AnchorLine);
+
+	if (!View)
+	{
+		return;
+	}
+
+	// Meter: running sum of the preview's per-beat contributions.
+	const FBroadcastResult Preview = View->GetPreview();
+	float Sum = 0.f;
+	for (int32 i = 0; i <= FMath::Min(BeatIndex, LanConst::NumBeats - 1); ++i)
+	{
+		Sum += Preview.BeatRating[i];
+	}
+	SetMeter(Sum, true);
+
+	// Chat: best and worst segment (one bubble each; one only if they tie).
+	int32 Best = 0;
+	int32 Worst = 0;
+	for (int32 s = 1; s < LanConst::NumSegments; ++s)
+	{
+		if (Preview.SegmentRating[s] > Preview.SegmentRating[Best]) { Best = s; }
+		if (Preview.SegmentRating[s] < Preview.SegmentRating[Worst]) { Worst = s; }
+	}
+	TArray<int32, TInlineAllocator<2>> Segments;
+	Segments.Add(Best);
+	if (Worst != Best)
+	{
+		Segments.Add(Worst);
+	}
+	for (const int32 Seg : Segments)
+	{
+		const float R = Preview.SegmentRating[Seg];
+		const TCHAR* Band = R < 33.f ? TEXT("low") : (R < 66.f ? TEXT("mid") : TEXT("high"));
+		const FString Prefix = FString::Printf(TEXT("chat.%s.%s"), SegmentIds[Seg], Band);
+		const int32 Start = Rng.RandRange(0, NumChatLines - 1);
+		FName Pick = NumberedKey(*Prefix, Start + 1);
+		for (int32 k = 0; k < NumChatLines; ++k) // first unused key, wrapping from a random start
+		{
+			const FName Candidate = NumberedKey(*Prefix, (Start + k) % NumChatLines + 1);
+			if (!UsedChat.Contains(Candidate))
+			{
+				Pick = Candidate;
+				break;
+			}
+		}
+		UsedChat.Add(Pick);
+		PushChat(LanText::T(Pick), Seg);
 	}
 }
 
