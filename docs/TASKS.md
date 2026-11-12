@@ -4,7 +4,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12]
 0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
-0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE Recon (3/3 reached); one earlier real-click day completed at 32 vs quota 23 with all 3 slips.
+0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE. Second full real-click pass: Recon 3/3, Edit preview 34, Debrief 33 vs quota 23, all 3 slips; Cat Invasion 13/80.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
@@ -82,7 +82,7 @@ Main assigns; workers only append under *Requests*.
 
 - 2026-11-12 Main (Codex): merged T24/T25. Manual review fixed the `Predicted audience` color and made the Broadcast CRT overlay hit-test invisible; Hurricane anchor text exists in Events.csv. Delegated T26 attempts did not return a usable review. At 08:02, dismissed the dotnet application error and saved the 23-actor `L_Fernwick`; the editor viewport was nearly black, so verify after rebuilding.
 - 2026-11-12 Main (Codex continuation): rebuilt Editor successfully, reopened `L_Fernwick`, and verified PIE by real UI input through Day 1 Debrief: 3/3 clips, score 32/quota 23, 3 slips left. Broadcast 2x and Skip worked through the CRT overlay. Title/Edit/overlay text are readable. The 3D scene looked nearly black before the light fix. PIE stopped; no source edits or test rerun.
-- 2026-11-12 Main (Codex continuation): fixed the dark world by saving DirectionalLight from 3.2 to 10000 lux. Editor viewport and PIE Recon now show the diorama clearly; Recon auto-advanced at 3/3. Follow-up stopped in Edit because card/slot clicks behaved inconsistently. CityMood response and human audio remain unverified; package/D9 still wait for user go and free RAM.
+- 2026-11-12 Main (Codex continuation): fixed the dark world by saving DirectionalLight from 3.2 to 10000 lux. Editor viewport and PIE Recon show the diorama clearly; second full real-click pass reached Debrief (rating 33/quota 23, all 3 slips), after a 34 Edit preview. Broadcast 2x/1x and Skip worked. Edit assignments appeared on the following UI refresh; no code defect reproduced. Day 1 stats: Fear 28 (+8.4), Trust 71 (+0.7), Catness 13 (+3), Buzz 0; Cat Invasion 13/80. CityMood visual response and human audio remain unverified; package/D9 still wait for user go and free RAM.
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
 
