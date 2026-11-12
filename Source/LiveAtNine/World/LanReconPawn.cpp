@@ -56,8 +56,8 @@ void ALanReconPawn::BeginPlay()
 	TargetDistance = FMath::Clamp(Distance, 600.0f, 4000.0f);
 	CurrentDistance = TargetDistance;
 	SetActorLocation(CurrentFocusPoint);
-	Camera->SetRelativeLocation(FRotator(CurrentPitch, CurrentYaw, 0.0f).Vector() * -CurrentDistance);
-	Camera->SetRelativeRotation(FRotator(CurrentPitch, CurrentYaw, 0.0f));
+	Camera->SetRelativeLocation(FRotator(-CurrentPitch, CurrentYaw, 0.0f).Vector() * -CurrentDistance);
+	Camera->SetRelativeRotation(FRotator(-CurrentPitch, CurrentYaw, 0.0f));
 	SetActorTickEnabled(false);
 }
 
@@ -89,7 +89,7 @@ void ALanReconPawn::Tick(const float DeltaSeconds)
 	CurrentYaw = FMath::FInterpTo(CurrentYaw, TargetYaw, DeltaSeconds, 12.0f);
 	CurrentPitch = FMath::FInterpTo(CurrentPitch, TargetPitch, DeltaSeconds, 12.0f);
 
-	const FRotator CameraRotation(CurrentPitch, CurrentYaw, 0.0f);
+	const FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f); // UE pitch > 0 looks UP; the orbit camera must look down
 	SetActorLocation(CurrentFocusPoint);
 	Camera->SetRelativeLocation(CameraRotation.Vector() * -CurrentDistance);
 	Camera->SetRelativeRotation(CameraRotation);
