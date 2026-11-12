@@ -4,13 +4,13 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~07:29]
 0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
-0b. UnrealEditor is active (started 07:21); PIE stopped at 07:25 and the map autosaved at 07:35. Confirm editor ownership/idle before build or another PIE run.
+0b. UnrealEditor remains open (started 07:21); last PIE stopped at 07:25 and the map autosaved at 07:35. Do not build or start another PIE until the editor is released.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
-4. T24 and T25 are committed; Codex could not read files and Agy returned no review. Retry T26 via Cursor. Do not merge before a real review; then validate in PIE.
+4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. Build/PIE validation waits for editor release.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
-5. Open: review/PIE for T24-T25, CityMood visual response, and human audio check. Shipping package/D9 remain pending user go and free RAM.
+5. Open: PIE validation for T24-T25, CityMood visual response, and human audio check. Shipping package/D9 remain pending user go and free RAM.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
 - 2026-11-12 Main (Claude): decor toys placed in L_Fernwick (Deco_toy_cat_sit/figurine_a/car_a on open ground at island edges; docs/art/2026-11-12/deco_v2.png). Credits lines updated (Meshy/fal disclosure, no Kenney/Quaternius). Next: filmed-hotspot tint, audio (SFX synth + hooks), card icons.
@@ -41,12 +41,12 @@ Main assigns; workers only append under *Requests*.
 | T21 | gameplay | balance test: locked-tone/rival constraints + title jingle in GameMode | merged; 33/33 tests |
 | T22 | ui | code-built card icons | merged; PIE edit_icons.png OK |
 | T23 | world | filmed hotspot look (dark ink sphere, no pulse) | merged; PIE recon_filmed_t23.png OK |
-| T24 | ui | Edit legibility + Broadcast CRT frame | committed `49e1a71`, `b5027b1`; review/PIE pending |
-| T25 | world | hotspot visibility and filmed affordance | committed `93f5fcf`; review/PIE pending |
-| T26 | reviewer | review T24/T25 against briefs and ART.md | retrying via Cursor after Codex/Agy produced no usable review |
+| T24 | ui | Edit legibility + Broadcast CRT frame | merged; main review fixed preview label color and overlay hit-testing; PIE pending |
+| T25 | world | hotspot visibility and filmed affordance | merged `93f5fcf`; main review done; PIE pending |
+| T26 | reviewer | review T24/T25 against briefs and ART.md | completed by main after delegated review providers returned no usable report |
 
 ## Queued
-- Finish T26 review, merge approved T24/T25 changes, then verify their visuals in PIE and inspect CityMood response.
+- Build and verify T24/T25 in PIE after editor release; inspect CityMood response.
 - Shipping package #1 and D9 zip verification wait for the user's go and free RAM.
 
 ## Requests (worker -> main)
@@ -80,6 +80,7 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-11 23:00 jam start; project `LiveAtNine` exists (C++ blank).
 - 2026-11-11 23:5x B0 docs bootstrap: DECISIONS D1-D8, EDITOR_NOTES, ART 1-3 locked, CONTRACTS v1 (+Text, RunView), agents.json (jam roster), DEVLOG day 0 + day0.html, `Tools/mcp.py` (HTTP MCP client), Build.cs modules. Commit `docs: ...`.
 
+- 2026-11-12 Main (Codex): merged T24/T25. Manual review fixed the `Predicted audience` color and made the Broadcast CRT overlay hit-test invisible; Hurricane anchor text exists in Events.csv. Build/PIE validation remains pending while the editor is open. Delegated T26 attempts did not return a usable review.
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
 

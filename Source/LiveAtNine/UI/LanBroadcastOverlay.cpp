@@ -72,7 +72,7 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 
 	// CRT treatment: sparse translucent scanlines plus layered edge bars, no texture asset.
 	UOverlay* CRT = W<UOverlay>();
-	CRT->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	CRT->SetVisibility(ESlateVisibility::HitTestInvisible);
 	UVerticalBox* Scanlines = W<UVerticalBox>();
 	constexpr int32 ScanlineCount = 90; // 1 px every 8 px at the 720p target.
 	for (int32 Line = 0; Line < ScanlineCount; ++Line)

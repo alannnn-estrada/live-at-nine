@@ -489,7 +489,7 @@ UWidget* ULanEditScreen::BuildContent()
 	}, Accent(), 30, FName("ui.golive"));
 	AddH(Prev, GoLiveButton, FMargin(0.f));
 	UVerticalBox* PrevBox = W<UVerticalBox>();
-	AddV(PrevBox, Txt(T(TEXT("ui.edit.preview")), 14, Shadow()), FMargin(0.f, 0.f, 0.f, 4.f));
+	AddV(PrevBox, Txt(T(TEXT("ui.edit.preview")), 14, Cream()), FMargin(0.f, 0.f, 0.f, 4.f));
 	AddV(PrevBox, Prev);
 	AddV(V, Panel(PrevBox, Tint(Ink(), Shadow(), 0.18f), 16.f, 3.f, FMargin(16.f)), FMargin(0.f, 0.f, 0.f, 14.f));
 
