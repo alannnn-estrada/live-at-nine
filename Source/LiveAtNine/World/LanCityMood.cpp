@@ -1,31 +1,63 @@
 #include "World/LanCityMood.h"
 
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+namespace
+{
+	constexpr int32 MaxCats = 60;
+	constexpr float MoodInterpSpeed = 3.0f;
+	constexpr float CatBobAmplitude = 4.0f;
+	constexpr float CatBobRate = 2.2f;
+	constexpr float CatSettledTolerance = 0.01f;
+	constexpr float WarmFogR = 0.90f;
+	constexpr float WarmFogG = 0.62f;
+	constexpr float WarmFogB = 0.36f;
+	constexpr float FearFogR = 0.28f;
+	constexpr float FearFogG = 0.16f;
+	constexpr float FearFogB = 0.42f;
+
+	float SmoothFear(const float Fear)
+	{
+		const float X = FMath::Clamp((Fear - 30.0f) / 70.0f, 0.0f, 1.0f);
+		return X * X * (3.0f - 2.0f * X);
+	}
+}
+
 ALanCityMood::ALanCityMood()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 
 	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
 	RootComponent = SceneRoot;
 
-	RoofAnchors.Add(FVector(-900.0f, 0.0f, 180.0f));
-	RoofAnchors.Add(FVector(-450.0f, 120.0f, 220.0f));
-	RoofAnchors.Add(FVector(0.0f, -80.0f, 200.0f));
-	RoofAnchors.Add(FVector(450.0f, 100.0f, 220.0f));
-	RoofAnchors.Add(FVector(900.0f, -40.0f, 180.0f));
+	// Kept as an editor override for existing maps; the default path below is deterministic.
 	SignAnchors.Add(FVector(-300.0f, 0.0f, 120.0f));
 	SignAnchors.Add(FVector(300.0f, 0.0f, 120.0f));
 }
 
+void ALanCityMood::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	RestoreEnvironment();
+	Super::EndPlay(EndPlayReason);
+}
+
 int32 ALanCityMood::CatsOnRoofs(const FLanStats& Stats)
 {
-	return FMath::Max(0, FMath::FloorToInt(FMath::Max(Stats.Catness, 0.0f) / 10.0f));
+	return FMath::Clamp(FMath::FloorToInt(FMath::Max(Stats.Catness, 0.0f) / 3.0f), 0, MaxCats);
+}
+
+float ALanCityMood::CatScale(const FLanStats& Stats)
+{
+	return 1.0f + 1.5f * FMath::Clamp(FMath::Max(Stats.Catness, 0.0f) / 60.0f, 0.0f, 1.0f);
 }
 
 bool ALanCityMood::ShowGiantCat(const FLanStats& Stats)
@@ -35,7 +67,32 @@ bool ALanCityMood::ShowGiantCat(const FLanStats& Stats)
 
 float ALanCityMood::FearTint(const FLanStats& Stats)
 {
-	return FMath::Clamp((Stats.Fear - 60.0f) / 40.0f, 0.0f, 1.0f);
+	return SmoothFear(Stats.Fear);
+}
+
+float ALanCityMood::FogDensity(const FLanStats& Stats)
+{
+	return FMath::Lerp(0.004f, 0.014f, FearTint(Stats));
+}
+
+FLinearColor ALanCityMood::FearFogColor(const FLanStats& Stats)
+{
+	const float Amount = FearTint(Stats);
+	return FLinearColor(
+		FMath::Lerp(WarmFogR, FearFogR, Amount),
+		FMath::Lerp(WarmFogG, FearFogG, Amount),
+		FMath::Lerp(WarmFogB, FearFogB, Amount),
+		1.0f);
+}
+
+float ALanCityMood::FearVignette(const FLanStats& Stats)
+{
+	return FMath::Lerp(0.35f, 0.75f, FearTint(Stats));
+}
+
+float ALanCityMood::FearSaturation(const FLanStats& Stats)
+{
+	return FMath::Lerp(1.0f, 0.6f, FearTint(Stats));
 }
 
 bool ALanCityMood::ShowBlimp(const FLanStats& Stats)
@@ -43,47 +100,113 @@ bool ALanCityMood::ShowBlimp(const FLanStats& Stats)
 	return Stats.Buzz >= 70.0f;
 }
 
+bool ALanCityMood::BlimpDrifts(const FLanStats& Stats)
+{
+	return Stats.Buzz >= 40.0f;
+}
+
 bool ALanCityMood::TrustSigns(const FLanStats& Stats)
 {
-	return Stats.Trust > 30.0f;
+	return Stats.Trust >= 30.0f;
 }
 
 void ALanCityMood::Apply(const FLanStats& Stats)
 {
-	const int32 CatCount = CatsOnRoofs(Stats);
-	const bool bGiantCat = ShowGiantCat(Stats);
-	const bool bBlimp = ShowBlimp(Stats);
-	const bool bHighTrust = TrustSigns(Stats);
+	FLanStats ClampedStats = Stats;
+	ClampedStats.Clamp();
+	CacheEnvironment();
 
-	if (!bHasApplied || CatCount != AppliedCats)
+	TargetCatCount = CatsOnRoofs(ClampedStats);
+	TargetCatScale = CatScale(ClampedStats);
+	TargetFearTint = FearTint(ClampedStats);
+	TargetFogDensity = FogDensity(ClampedStats);
+	TargetFearColor = FearFogColor(ClampedStats);
+	TargetFearVignette = FearVignette(ClampedStats);
+	TargetFearSaturation = FearSaturation(ClampedStats);
+	bTargetGiantCat = ShowGiantCat(ClampedStats);
+	bTargetBlimp = ShowBlimp(ClampedStats);
+	bTargetBlimpDrift = BlimpDrifts(ClampedStats);
+
+	if (!bHasApplied || TargetCatCount != AppliedCats || CatTransforms.Num() == 0)
 	{
-		UpdateCats(CatCount);
-		AppliedCats = CatCount;
-	}
-	if (!bHasApplied || bGiantCat != bAppliedGiantCat)
-	{
-		SetPoolEnabled(TEXT("GiantCat"), bGiantCat);
-		bAppliedGiantCat = bGiantCat;
-	}
-	if (!bHasApplied || bBlimp != bAppliedBlimp)
-	{
-		SetPoolEnabled(TEXT("Blimp"), bBlimp);
-		bAppliedBlimp = bBlimp;
-	}
-	if (!bHasApplied || bHighTrust != bAppliedTrustSigns)
-	{
-		UpdateSigns(bHighTrust);
-		bAppliedTrustSigns = bHighTrust;
+		UpdateCats(TargetCatCount);
+		AppliedCats = TargetCatCount;
 	}
 
-	const float NewFearTint = FearTint(Stats);
-	if (!bHasApplied || !FMath::IsNearlyEqual(CurrentFearTint, NewFearTint))
+	if (bTargetGiantCat)
 	{
-		CurrentFearTint = NewFearTint;
-		UpdateFearLayer(CurrentFearTint);
+		if (UInstancedStaticMeshComponent* Pool = EnsurePool(TEXT("GiantCat")))
+		{
+			if (Pool->GetInstanceCount() == 0)
+			{
+				Pool->AddInstance(FTransform(FRotator::ZeroRotator, GiantCatLocation, FVector::ZeroVector));
+			}
+			Pool->SetVisibility(true);
+		}
+	}
+	if (bTargetBlimp)
+	{
+		if (UInstancedStaticMeshComponent* Pool = EnsurePool(TEXT("Blimp")))
+		{
+			if (Pool->GetInstanceCount() == 0)
+			{
+				Pool->AddInstance(FTransform(FRotator::ZeroRotator, BlimpLocation, FVector::ZeroVector));
+			}
+			Pool->SetVisibility(true);
+		}
+	}
+
+	if (!bHasApplied || bTargetGiantCat != bAppliedGiantCat)
+	{
+		bAppliedGiantCat = bTargetGiantCat;
+	}
+	if (!bHasApplied || bTargetBlimp != bAppliedBlimp)
+	{
+		bAppliedBlimp = bTargetBlimp;
+	}
+
+	const bool bShowSigns = TrustSigns(ClampedStats);
+	const bool bHighTrust = ClampedStats.Trust > 60.0f;
+	if (!bHasApplied || bShowSigns != bAppliedTrustSigns || bHighTrust != bAppliedTrustHigh)
+	{
+		UpdateSigns(bShowSigns, bHighTrust);
+		bAppliedTrustSigns = bShowSigns;
+		bAppliedTrustHigh = bHighTrust;
 	}
 
 	bHasApplied = true;
+	SetActorTickEnabled(true);
+}
+
+void ALanCityMood::Tick(const float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UpdateAnimatedPools(DeltaSeconds);
+
+	CurrentFearTint = FMath::FInterpTo(CurrentFearTint, TargetFearTint, DeltaSeconds, MoodInterpSpeed);
+	ApplyFearEnvironment(CurrentFearTint);
+
+	bool bCatsSettled = true;
+	for (int32 Index = 0; Index < CatScales.Num(); ++Index)
+	{
+		const float Target = Index < TargetCatCount ? TargetCatScale : 0.0f;
+		if (!FMath::IsNearlyEqual(CatScales[Index], Target, CatSettledTolerance))
+		{
+			bCatsSettled = false;
+			break;
+		}
+	}
+
+	const bool bSettled = bCatsSettled
+		&& FMath::IsNearlyEqual(CurrentFearTint, TargetFearTint, CatSettledTolerance)
+		&& FMath::IsNearlyEqual(GiantCatVisibility, bTargetGiantCat ? 1.0f : 0.0f, CatSettledTolerance)
+		&& FMath::IsNearlyEqual(BlimpVisibility, bTargetBlimp ? 1.0f : 0.0f, CatSettledTolerance)
+		&& FMath::IsNearlyEqual(TrustSignVisibility, bAppliedTrustSigns ? 1.0f : 0.0f, CatSettledTolerance)
+		&& !(bTargetBlimp && bTargetBlimpDrift);
+	if (bSettled)
+	{
+		SetActorTickEnabled(false);
+	}
 }
 
 UInstancedStaticMeshComponent* ALanCityMood::EnsurePool(const FName PoolKey)
@@ -131,34 +254,70 @@ UStaticMesh* ALanCityMood::ResolveMesh(const FName MeshKey) const
 	return LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 }
 
-void ALanCityMood::UpdateCats(const int32 Count)
+void ALanCityMood::BuildCatTransforms()
 {
-	if (Count <= 0 || RoofAnchors.Num() == 0)
+	if (CatTransforms.Num() == MaxCats)
 	{
-		SetPoolEnabled(TEXT("Cat"), false);
 		return;
 	}
 
+	CatTransforms.Reset(MaxCats);
+	CatScales.Init(0.0f, MaxCats);
+	CatBobPhases.SetNum(MaxCats);
+
+	const FVector IslandCenters[3] =
+	{
+		FVector(-2400.0f, 0.0f, 12.0f),
+		FVector(0.0f, 0.0f, 12.0f),
+		FVector(2400.0f, 0.0f, 12.0f)
+	};
+	for (int32 Index = 0; Index < MaxCats; ++Index)
+	{
+		FVector Location;
+		if (CatAnchors.IsValidIndex(Index))
+		{
+			Location = CatAnchors[Index];
+		}
+		else
+		{
+			const int32 Island = Index % 3;
+			const int32 Ring = Index / 3;
+			const float Angle = FMath::DegreesToRadians(36.0f * (Ring % 10) + 12.0f * Island);
+			const float Radius = 700.0f + 380.0f * (Ring / 10) + static_cast<float>((Ring * 17 + Index * 11) % 120);
+			Location = IslandCenters[Island] + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0f);
+		}
+
+		const FVector ToDowntown = FVector(-Location.X, -Location.Y, 0.0f);
+		CatTransforms.Add(FTransform(ToDowntown.Rotation(), Location));
+		CatBobPhases[Index] = FMath::DegreesToRadians(static_cast<float>((Index * 47) % 360));
+	}
+}
+
+void ALanCityMood::UpdateCats(const int32 Count)
+{
+	BuildCatTransforms();
 	UInstancedStaticMeshComponent* Pool = EnsurePool(TEXT("Cat"));
 	if (!Pool)
 	{
 		return;
 	}
 
-	Pool->ClearInstances();
-	for (int32 Index = 0; Index < Count; ++Index)
+	while (Pool->GetInstanceCount() < CatTransforms.Num())
 	{
-		const FVector& Anchor = RoofAnchors[Index % RoofAnchors.Num()];
-		Pool->AddInstance(FTransform(FRotator::ZeroRotator, Anchor));
+		const int32 Index = Pool->GetInstanceCount();
+		Pool->AddInstance(CatTransforms[Index]);
 	}
-	Pool->SetVisibility(true);
+
+	if (Count > 0)
+	{
+		Pool->SetVisibility(true);
+	}
 }
 
-void ALanCityMood::UpdateSigns(const bool bHighTrust)
+void ALanCityMood::UpdateSigns(const bool bShowSigns, const bool bHighTrust)
 {
 	if (SignAnchors.Num() == 0)
 	{
-		SetPoolEnabled(TEXT("TrustSign"), false);
 		return;
 	}
 
@@ -168,63 +327,181 @@ void ALanCityMood::UpdateSigns(const bool bHighTrust)
 		return;
 	}
 
-	Pool->ClearInstances();
-	for (const FVector& Anchor : SignAnchors)
-	{
-		Pool->AddInstance(FTransform(FRotator::ZeroRotator, Anchor));
-	}
-	Pool->SetVisibility(true);
-	SetPoolScalar(TEXT("TrustSign"), TEXT("TrustHigh"), bHighTrust ? 1.0f : 0.0f);
-}
-
-void ALanCityMood::UpdateFearLayer(const float Amount)
-{
-	if (!MeshByKey.Contains(TEXT("FearLayer")))
-	{
-		return;
-	}
-
-	if (Amount <= 0.0f)
-	{
-		SetPoolEnabled(TEXT("FearLayer"), false);
-		return;
-	}
-
-	UInstancedStaticMeshComponent* Pool = EnsurePool(TEXT("FearLayer"));
-	if (!Pool)
-	{
-		return;
-	}
-
 	if (Pool->GetInstanceCount() == 0)
 	{
-		Pool->AddInstance(FTransform(FRotator::ZeroRotator, FearLayerLocation));
+		for (const FVector& Anchor : SignAnchors)
+		{
+			Pool->AddInstance(FTransform(FRotator::ZeroRotator, Anchor, FVector::OneVector));
+		}
 	}
-	Pool->SetVisibility(true);
-	SetPoolScalar(TEXT("FearLayer"), TEXT("FearAmount"), Amount);
+	Pool->SetVisibility(bShowSigns || TrustSignVisibility > CatSettledTolerance);
+	SetPoolScalar(TEXT("TrustSign"), TEXT("TrustHigh"), bHighTrust ? 1.0f : 0.0f);
+	SetPoolScalar(TEXT("TrustSign"), TEXT("TrustVisible"), bShowSigns ? 1.0f : 0.0f);
 }
 
-void ALanCityMood::SetPoolEnabled(const FName PoolKey, const bool bEnabled)
+void ALanCityMood::CacheEnvironment()
 {
-	if (!bEnabled)
+	if (bEnvironmentSearched || !GetWorld())
 	{
-		if (const TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(PoolKey))
+		return;
+	}
+	bEnvironmentSearched = true;
+
+	for (TActorIterator<AExponentialHeightFog> It(GetWorld()); It; ++It)
+	{
+		FogActor = *It;
+		break;
+	}
+	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It)
+	{
+		PostProcessVolume = *It;
+		break;
+	}
+
+	if (AExponentialHeightFog* Fog = FogActor.Get())
+	{
+		if (UExponentialHeightFogComponent* Component = Fog->GetComponent())
 		{
-			if (*Existing)
-			{
-				(*Existing)->SetVisibility(false);
-			}
+			OriginalFogDensity = Component->FogDensity;
+			OriginalFogColor = Component->FogInscatteringLuminance;
+			bHasOriginalFog = true;
 		}
+	}
+	if (APostProcessVolume* Volume = PostProcessVolume.Get())
+	{
+		OriginalVignette = Volume->Settings.VignetteIntensity;
+		OriginalSaturation = Volume->Settings.ColorSaturation;
+		bOriginalVignetteOverride = Volume->Settings.bOverride_VignetteIntensity;
+		bOriginalSaturationOverride = Volume->Settings.bOverride_ColorSaturation;
+		bHasOriginalPostProcess = true;
+	}
+}
+
+void ALanCityMood::ApplyFearEnvironment(const float Blend)
+{
+	if (!bHasOriginalFog && !bHasOriginalPostProcess)
+	{
 		return;
 	}
 
-	if (UInstancedStaticMeshComponent* Pool = EnsurePool(PoolKey))
+	if (Blend <= CatSettledTolerance)
 	{
-		if (Pool->GetInstanceCount() == 0)
+		RestoreEnvironment();
+		return;
+	}
+
+	if (AExponentialHeightFog* Fog = FogActor.Get())
+	{
+		if (UExponentialHeightFogComponent* Component = Fog->GetComponent())
 		{
-		Pool->AddInstance(FTransform(FRotator::ZeroRotator, PoolKey == FName(TEXT("GiantCat")) ? GiantCatLocation : BlimpLocation));
+			Component->SetFogDensity(FMath::Lerp(OriginalFogDensity, TargetFogDensity, Blend));
+			Component->SetFogInscatteringColor(FLinearColor(
+				FMath::Lerp(OriginalFogColor.R, TargetFearColor.R, Blend),
+				FMath::Lerp(OriginalFogColor.G, TargetFearColor.G, Blend),
+				FMath::Lerp(OriginalFogColor.B, TargetFearColor.B, Blend),
+				OriginalFogColor.A));
 		}
-		Pool->SetVisibility(true);
+	}
+	if (APostProcessVolume* Volume = PostProcessVolume.Get())
+	{
+		Volume->Settings.bOverride_VignetteIntensity = true;
+		Volume->Settings.VignetteIntensity = FMath::Lerp(OriginalVignette, TargetFearVignette, Blend);
+		Volume->Settings.bOverride_ColorSaturation = true;
+		Volume->Settings.ColorSaturation = FVector4(
+			FMath::Lerp(OriginalSaturation.X, TargetFearSaturation, Blend),
+			FMath::Lerp(OriginalSaturation.Y, TargetFearSaturation, Blend),
+			FMath::Lerp(OriginalSaturation.Z, TargetFearSaturation, Blend),
+			OriginalSaturation.W);
+	}
+}
+
+void ALanCityMood::RestoreEnvironment()
+{
+	if (bHasOriginalFog)
+	{
+		if (AExponentialHeightFog* Fog = FogActor.Get())
+		{
+			if (UExponentialHeightFogComponent* Component = Fog->GetComponent())
+			{
+				Component->SetFogDensity(OriginalFogDensity);
+				Component->SetFogInscatteringColor(OriginalFogColor);
+			}
+		}
+	}
+	if (bHasOriginalPostProcess)
+	{
+		if (APostProcessVolume* Volume = PostProcessVolume.Get())
+		{
+			Volume->Settings.VignetteIntensity = OriginalVignette;
+			Volume->Settings.bOverride_VignetteIntensity = bOriginalVignetteOverride;
+			Volume->Settings.ColorSaturation = OriginalSaturation;
+			Volume->Settings.bOverride_ColorSaturation = bOriginalSaturationOverride;
+		}
+	}
+}
+
+void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
+{
+	if (TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(TEXT("Cat")))
+	{
+		UInstancedStaticMeshComponent* Pool = Existing->Get();
+		bool bAnyCatVisible = false;
+		for (int32 Index = 0; Index < CatScales.Num(); ++Index)
+		{
+			const float Target = Index < TargetCatCount ? TargetCatScale : 0.0f;
+			CatScales[Index] = FMath::FInterpTo(CatScales[Index], Target, DeltaSeconds, MoodInterpSpeed);
+			if (CatScales[Index] > CatSettledTolerance)
+			{
+				bAnyCatVisible = true;
+			}
+			FTransform Transform = CatTransforms[Index];
+			Transform.AddToTranslation(FVector(0.0f, 0.0f, FMath::Sin(BlimpDriftTime * CatBobRate + CatBobPhases[Index]) * CatBobAmplitude));
+			Transform.SetScale3D(FVector(CatScales[Index]));
+			Pool->UpdateInstanceTransform(Index, Transform, false, false, true);
+		}
+		Pool->MarkRenderStateDirty();
+		Pool->SetVisibility(bAnyCatVisible);
+	}
+
+	BlimpDriftTime += DeltaSeconds;
+	GiantCatVisibility = FMath::FInterpTo(GiantCatVisibility, bTargetGiantCat ? 1.0f : 0.0f, DeltaSeconds, MoodInterpSpeed);
+	BlimpVisibility = FMath::FInterpTo(BlimpVisibility, bTargetBlimp ? 1.0f : 0.0f, DeltaSeconds, MoodInterpSpeed);
+	TrustSignVisibility = FMath::FInterpTo(TrustSignVisibility, bAppliedTrustSigns ? 1.0f : 0.0f, DeltaSeconds, MoodInterpSpeed);
+
+	if (TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(TEXT("GiantCat")))
+	{
+		if (UInstancedStaticMeshComponent* Pool = Existing->Get())
+		{
+			if (Pool->GetInstanceCount() > 0)
+			{
+				Pool->UpdateInstanceTransform(0, FTransform(FRotator::ZeroRotator, GiantCatLocation, GiantCatScale * GiantCatVisibility), false, true, true);
+			}
+			Pool->SetVisibility(GiantCatVisibility > CatSettledTolerance);
+		}
+	}
+	if (TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(TEXT("Blimp")))
+	{
+		if (UInstancedStaticMeshComponent* Pool = Existing->Get())
+		{
+			if (Pool->GetInstanceCount() > 0)
+			{
+				FVector Location = BlimpLocation;
+				if (bTargetBlimpDrift && BlimpVisibility > CatSettledTolerance)
+				{
+					Location += FVector(FMath::Sin(BlimpDriftTime * 0.20f) * 700.0f, FMath::Cos(BlimpDriftTime * 0.17f) * 400.0f, FMath::Sin(BlimpDriftTime * 0.35f) * 80.0f);
+				}
+				Pool->UpdateInstanceTransform(0, FTransform(FRotator::ZeroRotator, Location, FVector(BlimpVisibility)), false, true, true);
+			}
+			Pool->SetVisibility(BlimpVisibility > CatSettledTolerance);
+		}
+	}
+	if (TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(TEXT("TrustSign")))
+	{
+		if (UInstancedStaticMeshComponent* Pool = Existing->Get())
+		{
+			SetPoolScalar(TEXT("TrustSign"), TEXT("TrustVisible"), TrustSignVisibility);
+			Pool->SetVisibility(TrustSignVisibility > CatSettledTolerance);
+		}
 	}
 }
 
