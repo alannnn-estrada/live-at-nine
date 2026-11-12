@@ -112,6 +112,8 @@ protected:
 	UWidget* Row2(UWidget* Left, UWidget* Right);
 	/** Card face shared by hand cards and storyboard slots (power pips, truth pips, icon, fact line). */
 	UWidget* CardFace(const FLanEventRow& Row, bool bFull);
+	/** 96x96 code-built glyph for an event id (rounded shapes only; generic star fallback). */
+	UWidget* EventIcon(FName EventId);
 	/** Dim a widget + disable it. */
 	static void SetEnabledLook(UWidget* Widget, bool bEnabled);
 

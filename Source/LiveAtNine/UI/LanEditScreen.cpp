@@ -5,6 +5,8 @@
 #include "Brushes/SlateNoResource.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Image.h"
 #include "Components/Overlay.h"
@@ -16,6 +18,191 @@
 #include "UObject/Package.h"
 
 using namespace LanUi;
+
+// ---------------------------------------------------------------------------------------------
+// Event glyphs: rounded boxes on a 96x96 canvas, ART.md palette only (no textures).
+// ---------------------------------------------------------------------------------------------
+UWidget* ULanHostWidget::EventIcon(FName Id)
+{
+	UCanvasPanel* C = W<UCanvasPanel>();
+
+	// Radius < 0 => pill/circle. Angle rotates around the shape centre.
+	auto S = [this, C](float X, float Y, float Wd, float Ht, const FLinearColor& Fill, float R = -1.f, float Angle = 0.f, float Outline = 2.f)
+	{
+		UBorder* B = W<UBorder>();
+		B->SetBrush(Box(Fill, R < 0.f ? FMath::Min(Wd, Ht) * 0.5f : R, Outline));
+		if (Angle != 0.f)
+		{
+			B->SetRenderTransformAngle(Angle);
+		}
+		if (UCanvasPanelSlot* Slot = Cast<UCanvasPanelSlot>(C->AddChild(B)))
+		{
+			Slot->SetAutoSize(false);
+			Slot->SetPosition(FVector2D(X, Y));
+			Slot->SetSize(FVector2D(Wd, Ht));
+		}
+	};
+
+	auto Cat = [&S](float Cx, float Cy, float K, const FLinearColor& Fur)
+	{
+		S(Cx - 18.f * K - 7.f * K, Cy - 22.f * K, 14.f * K, 14.f * K, Fur, 3.f * K, 45.f);
+		S(Cx + 18.f * K - 7.f * K, Cy - 22.f * K, 14.f * K, 14.f * K, Fur, 3.f * K, 45.f);
+		S(Cx - 23.f * K, Cy - 20.f * K, 46.f * K, 40.f * K, Fur);
+		S(Cx - 12.f * K, Cy - 6.f * K, 6.f * K, 6.f * K, Ink(), -1.f, 0.f, 0.f);
+		S(Cx + 6.f * K, Cy - 6.f * K, 6.f * K, 6.f * K, Ink(), -1.f, 0.f, 0.f);
+		S(Cx - 3.f * K, Cy + 3.f * K, 6.f * K, 5.f * K, Pink(), -1.f, 0.f, 0.f);
+	};
+
+	auto Cloud = [&S](float Y)
+	{
+		S(12.f, Y + 14.f, 72.f, 24.f, Cream(), 12.f);
+		S(22.f, Y, 30.f, 30.f, Cream());
+		S(42.f, Y - 6.f, 36.f, 36.f, Cream());
+		S(20.f, Y + 18.f, 58.f, 16.f, Cream(), 0.f, 0.f, 0.f); // hides the seams between the lumps
+	};
+
+	auto Person = [&S](float Cx, float Top, float K, const FLinearColor& Col)
+	{
+		S(Cx - 8.f * K, Top, 16.f * K, 16.f * K, Key());
+		S(Cx - 12.f * K, Top + 18.f * K, 24.f * K, 30.f * K, Col, 8.f * K);
+	};
+
+	const FString Name = Id.ToString();
+	if (Name == TEXT("cat"))
+	{
+		Cat(48.f, 52.f, 1.1f, Key());
+	}
+	else if (Name == TEXT("catparade"))
+	{
+		Cat(24.f, 62.f, 0.55f, Key());
+		Cat(72.f, 62.f, 0.55f, Pink());
+		Cat(48.f, 46.f, 0.7f, Cream());
+	}
+	else if (Name == TEXT("giantcat"))
+	{
+		Cat(48.f, 58.f, 1.45f, Key());
+		S(60.f, 6.f, 26.f, 14.f, Shadow(), 7.f); // tiny city block it is about to stomp
+	}
+	else if (Name == TEXT("rain"))
+	{
+		Cloud(10.f);
+		S(24.f, 58.f, 7.f, 16.f, Shadow(), 3.f, 15.f);
+		S(44.f, 66.f, 7.f, 16.f, Shadow(), 3.f, 15.f);
+		S(64.f, 58.f, 7.f, 16.f, Shadow(), 3.f, 15.f);
+	}
+	else if (Name == TEXT("fishrain"))
+	{
+		Cloud(6.f);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const float X = 20.f + 34.f * i;
+			const float Y = 58.f + 12.f * i;
+			S(X, Y, 28.f, 16.f, Pink());
+			S(X + 22.f, Y + 1.f, 14.f, 14.f, Pink(), 3.f, 45.f);
+			S(X + 5.f, Y + 5.f, 4.f, 4.f, Ink(), -1.f, 0.f, 0.f);
+		}
+	}
+	else if (Name == TEXT("traffic"))
+	{
+		S(22.f, 28.f, 52.f, 30.f, Cream(), 12.f);
+		S(8.f, 44.f, 80.f, 26.f, Pink(), 10.f);
+		S(28.f, 34.f, 16.f, 12.f, Shadow(), 3.f, 0.f, 0.f);
+		S(50.f, 34.f, 16.f, 12.f, Shadow(), 3.f, 0.f, 0.f);
+		S(18.f, 62.f, 20.f, 20.f, Ink());
+		S(58.f, 62.f, 20.f, 20.f, Ink());
+		S(81.f, 50.f, 7.f, 8.f, Glow(), 3.f, 0.f, 0.f);
+	}
+	else if (Name == TEXT("crowd"))
+	{
+		Person(24.f, 24.f, 0.9f, Shadow());
+		Person(72.f, 24.f, 0.9f, Pink());
+		Person(48.f, 14.f, 1.1f, Cream());
+	}
+	else if (Name == TEXT("blackout"))
+	{
+		S(26.f, 8.f, 44.f, 44.f, Tint(Glow(), Ink(), 0.8f));
+		S(36.f, 48.f, 24.f, 20.f, Cream(), 5.f);
+		S(40.f, 70.f, 16.f, 8.f, Ink(), 4.f);
+		S(6.f, 40.f, 84.f, 7.f, Key(), 3.f, -40.f); // "off" slash
+	}
+	else if (Name == TEXT("flood"))
+	{
+		S(36.f, 14.f, 24.f, 20.f, Cream(), 3.f);
+		S(32.f, 6.f, 32.f, 12.f, Pink(), 4.f);
+		S(6.f, 40.f, 84.f, 18.f, Shadow(), 9.f);
+		S(14.f, 62.f, 74.f, 18.f, Tint(Shadow(), Cream(), 0.35f), 9.f);
+		S(6.f, 80.f, 84.f, 10.f, Shadow(), 5.f);
+	}
+	else if (Name == TEXT("hurricane"))
+	{
+		S(8.f, 8.f, 80.f, 80.f, Shadow());
+		S(20.f, 20.f, 56.f, 56.f, Cream());
+		S(30.f, 30.f, 36.f, 36.f, Shadow());
+		S(40.f, 40.f, 16.f, 16.f, Cream());
+	}
+	else if (Name == TEXT("sinkhole"))
+	{
+		S(6.f, 52.f, 84.f, 12.f, Cream(), 6.f); // street
+		S(16.f, 40.f, 64.f, 36.f, Tint(Ground(), Ink(), 0.35f));
+		S(26.f, 46.f, 44.f, 24.f, Ink());
+		S(36.f, 14.f, 24.f, 18.f, Pink(), 5.f); // car on the edge
+	}
+	else if (Name == TEXT("flying"))
+	{
+		S(10.f, 14.f, 28.f, 20.f, Pink(), 5.f, -20.f);
+		S(54.f, 10.f, 26.f, 26.f, Key(), 5.f, 25.f);
+		S(16.f, 52.f, 22.f, 30.f, Cream(), 5.f, 15.f);
+		S(52.f, 50.f, 32.f, 18.f, Shadow(), 5.f, -30.f);
+		S(38.f, 36.f, 20.f, 20.f, Glow(), 5.f, 45.f);
+	}
+	else if (Name == TEXT("ufo"))
+	{
+		// beam first so the saucer overlaps it
+		S(34.f, 50.f, 28.f, 38.f, Tint(Glow(), Ground(), 0.4f), 6.f, 0.f, 0.f);
+		S(30.f, 6.f, 36.f, 34.f, Cream());
+		S(8.f, 26.f, 80.f, 28.f, Shadow());
+		S(22.f, 36.f, 8.f, 8.f, Glow(), -1.f, 0.f, 0.f);
+		S(44.f, 36.f, 8.f, 8.f, Glow(), -1.f, 0.f, 0.f);
+		S(66.f, 36.f, 8.f, 8.f, Glow(), -1.f, 0.f, 0.f);
+	}
+	else if (Name == TEXT("pigeons"))
+	{
+		S(14.f, 34.f, 50.f, 34.f, Shadow());
+		S(52.f, 20.f, 26.f, 26.f, Shadow());
+		S(76.f, 30.f, 12.f, 6.f, Key(), 3.f);
+		S(63.f, 28.f, 5.f, 5.f, Ink(), -1.f, 0.f, 0.f);
+		S(4.f, 40.f, 24.f, 12.f, Cream(), 6.f, 20.f); // tail
+		S(30.f, 68.f, 4.f, 14.f, Key(), 2.f, 0.f, 0.f);
+		S(44.f, 68.f, 4.f, 14.f, Key(), 2.f, 0.f, 0.f);
+	}
+	else if (Name == TEXT("zoompop"))
+	{
+		S(30.f, 20.f, 36.f, 62.f, Pink(), 8.f);
+		S(30.f, 14.f, 36.f, 12.f, Key(), 5.f);
+		S(36.f, 38.f, 24.f, 24.f, Cream(), 6.f, 0.f, 0.f);
+		S(8.f, 8.f, 14.f, 14.f, Glow(), 3.f, 45.f); // pop sparks
+		S(76.f, 14.f, 12.f, 12.f, Glow(), 3.f, 45.f);
+		S(78.f, 62.f, 10.f, 10.f, Glow(), 3.f, 45.f);
+	}
+	else if (Name == TEXT("expert"))
+	{
+		S(8.f, 10.f, 52.f, 28.f, Cream(), 10.f); // speech bubble
+		S(18.f, 18.f, 32.f, 4.f, Ink(), 2.f, 0.f, 0.f);
+		S(18.f, 26.f, 22.f, 4.f, Ink(), 2.f, 0.f, 0.f);
+		S(54.f, 42.f, 28.f, 28.f, Key());
+		S(58.f, 52.f, 8.f, 8.f, Cream(), -1.f, 0.f, 1.5f); // glasses
+		S(70.f, 52.f, 8.f, 8.f, Cream(), -1.f, 0.f, 1.5f);
+		S(48.f, 70.f, 40.f, 20.f, Shadow(), 10.f);
+	}
+	else
+	{
+		// generic fallback: four-point star
+		S(24.f, 24.f, 48.f, 48.f, Glow(), 6.f);
+		S(24.f, 24.f, 48.f, 48.f, Key(), 6.f, 45.f);
+	}
+
+	return Sized(Panel(C, Ground(), 12.f, 3.f, FMargin(0.f)), 96.f, 96.f);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Card face (shared by cards and slots)
@@ -35,7 +222,7 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 		}
 		else
 		{
-			Icon = Panel(nullptr, Ground(), 12.f, 3.f, FMargin(0.f)); // placeholder until icons exist
+			Icon = EventIcon(Row.Id);
 		}
 		AddV(V, Sized(Icon, 96.f, 96.f), FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Center);
 	}
