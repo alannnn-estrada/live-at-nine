@@ -223,7 +223,6 @@ void ULanHostWidget::SetEnabledLook(UWidget* Widget, bool bEnabled)
 	if (Widget)
 	{
 		Widget->SetIsEnabled(bEnabled);
-		Widget->SetRenderOpacity(1.f);
 	}
 }
 

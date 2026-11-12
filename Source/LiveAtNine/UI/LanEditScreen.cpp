@@ -503,6 +503,7 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(HandCol, HandBox);
 	UVerticalBox* SpiceCol = W<UVerticalBox>();
 	SpiceHeader = Txt(T(TEXT("ui.edit.spice")), 20, Key(), true);
+	SpiceHeader->SetVisibility(ESlateVisibility::Collapsed);
 	AddV(SpiceCol, SpiceHeader, FMargin(0.f, 0.f, 0.f, 6.f));
 	AddV(SpiceCol, SpiceBox);
 	UHorizontalBox* Cards = W<UHorizontalBox>();
