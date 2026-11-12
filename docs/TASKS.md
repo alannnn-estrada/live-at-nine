@@ -17,8 +17,8 @@ Main assigns; workers only append under *Requests*.
 | T11 | gameplay | expose subsystem's skip/complication/contract-progress API through `ILanRunView` | merged `a824a50` |
 | T12 | ui | bind broadcast skip, locked slot, stolen clip and contract progress after T11 | merged `a089d95`; Ui.csv regenerated |
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
-| T8 | gameplay | wire optional CityMood to run stats and add threshold tests | dispatched |
-| T9 | tools | implement manifest-driven importer with dry-run | dispatched |
+| T8 | gameplay | wire optional CityMood to run stats and add threshold tests | commit `1509b57`; build fix pending (`Tol` collision in unity build) |
+| T9 | tools | implement manifest-driven importer with dry-run | merged `3fb4aa3`; trim follow-up in progress |
 
 ## Queued
 - Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
@@ -26,6 +26,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
+- _(gameplay, 2026-11-12; resolved in `45e238e`)_ T8: place one optional `ALanCityMood` in `L_Fernwick` and fill its `MeshByKey` (Cat, GiantCat, Blimp, TrustSign, FearLayer). GameMode binds the first instance to `OnStatsChanged` when present.
 - _(gameplay, 2026-11-12)_ main: add to CONTRACTS/`ILanRunView` (I did NOT touch the interface, UI fake would break): `SkipBroadcast()` (Broadcast -> Debrief, UI "skip" button), `GetLockedSlot()` (locked-tone day), `GetContractProgress(float&, float&)` (Debrief bar), `IsPerfectWeek()` (ending bonus line), `GetStolenClip()`. All exist on `ULanRunSubsystem` already.
 - _(gameplay, 2026-11-12)_ main/world: `FilmClip(HotspotId)` resolves the id as a grounded event id, so set `ALanHotspot::Id == EventId` in the level. Wire world: `Run->OnBroadcastBeat` -> `Player->PlayBeat`, `Player->OnBeatFinished` -> `Run->NotifyBeatFinished`.
 - _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
