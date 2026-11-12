@@ -3,17 +3,15 @@
 Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)
-1. Gray-box `L_Fernwick` done and saved (3 districts, studio desk, 4 placeholder hotspot spheres). Next: GameMode + default map, swap spheres for `ALanHotspot` after T5 merge, shrink floor.
-2. When T1/T5 finish: review, compile (editor closed or Live Coding), merge. T1 -> then dispatch T2 (`docs/tasks/T2-run-subsystem.md`), T6 (content) can go any time.
-3. Main editor work: gray-box level `L_Fernwick` (3 districts as boxes, 4 hotspot spheres, studio desk), GameMode, orbit pawn wiring.
-4. Fonts Bungee + Nunito: human downloads (Google Fonts, OFL) into `RawAssets/fonts/` -> main imports.
+1. Game-target compile OK (build 4). Editor must be CLOSED by the human so main can build the Editor target; then reopen. After that: import CSVs as DataTables (`Content/_Game/Data/*.csv`, row structs FLanEventRow/FLanToneRow/FLanSegmentRow/FLanDayRow/FLanTuningRow), run `Automation RunTests LiveAtNine`, GameMode + default map `L_Fernwick`, replace hotspot spheres with `ALanHotspot`, place `ALanUiPreviewActor`.
+2. Human: fonts Bungee + Nunito into `RawAssetsonts\`.
+3. T10 reviewer running on all of Source/. T7 content text running. Merge both when done.
 
 ## Active
 | id | agent | task | contract | done when | status |
 |----|-------|------|----------|-----------|--------|
-| B1 | main | compile check of merged T1/T3/T5 (Game target build via Build.bat; editor is open) | - | 0 errors | build 2 running (build 1 failed: CsvParser include, fixed) |
-| T2 | gameplay | `ULanRunSubsystem`, ULanSettings, full-week test | RunState, RunView v1.1 | tests pass | dispatched |
-| T3b | ui | adapt to contract v1.1 (FilmClip/EndRecon, ids, clear slot, 2x) | RunView v1.1 | compiles | dispatched |
+| T7 | content | headlines, chat, boss, endings, tutorial text | Ids and text keys | row counts match | dispatched |
+| T10 | reviewer | review of first merge wave | all | findings list | dispatched |
 
 ## Queued
 - T7 content: headlines/chat/boss/endings text (needs caps from GAME_DESIGN 8) · T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script · T10 reviewer pass on merged T1/T5 · main: DataTable imports from CSV, GameMode + default map, fonts, replace hotspot spheres with ALanHotspot
@@ -22,6 +20,7 @@ Main assigns; workers only append under *Requests*.
 - _(agent, date)_ need X from Y because Z
 
 ## Done
+- 2026-11-12 T2 (run subsystem + settings + FullWeek test) and T3b (UI v1.1) merged; main fixed 3 UI compile errors (missing includes, shadowed `Slot`) and the CsvParser include; Game target builds clean (build 4).
 - 2026-11-12 T1 (gameplay), T3 (ui), T5 (world), T6 (content) merged. Reports reviewed; open items turned into contract v1.1 (ids, FilmClip/EndRecon).
 - 2026-11-12 L_Fernwick gray-box built via MCP (docs/art/2026-11-12/graybox_v1.png).
 - 2026-11-12 T4 tools merged (gen3d/genimg/credits, dry-run OK, reviewed by main: help + dry-run run clean). THIRD_PARTY.md seeded with Bungee + Nunito.
