@@ -55,16 +55,20 @@ public:
 protected:
 	virtual UWidget* BuildContent() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-	virtual void OnContentBuilt() override { MarkDirty(); }
+	virtual void OnContentBuilt() override;
 	virtual void Refresh() override;
 	virtual bool PassThroughClicks() const override { return true; }
 
 private:
 	void RebuildChat();
+	void RequestSkipBroadcast();
 
 	FLanBroadcastData Data;
 	FLanBar MeterBar;
 	float TickerOffset = 0.f;
+	/** Seconds spent on this Broadcast presentation (reset when the overlay rebuilds). */
+	float BroadcastElapsed = 0.f;
+	bool bSkipRequested = false;
 
 	/** Clips the ticker; the text slides inside it. */
 	UPROPERTY()

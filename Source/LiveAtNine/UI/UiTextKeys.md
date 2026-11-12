@@ -40,6 +40,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.edit.preview | Predicted audience |
 | ui.edit.hand | Your cards |
 | ui.edit.spice | Spice |
+| ui.edit.locked | Tone locked |
 | ui.card.power | Power |
 | ui.card.truth | Truth |
 | ui.tone.fear | Fear |
@@ -55,6 +56,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.seg.thrill | Thrill-seekers |
 | ui.broadcast.rating | RATING |
 | ui.broadcast.speed | {0}x |
+| ui.broadcast.skip | Skip |
 | ui.debrief.title | Day {0} report |
 | ui.debrief.rating | Rating |
 | ui.debrief.passed | Quota {0}: passed |
@@ -62,6 +64,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.debrief.strike | You lost a pink slip. |
 | ui.debrief.slips | Pink slips left |
 | ui.debrief.progress | {0} / {1} |
+| ui.debrief.stolen | Channel 3 stole {0}. |
 | ui.debrief.next | Next day |
 | ui.ending.mittens | Mr. Mittens was watching. |
 | ui.ending.back | Back to title |

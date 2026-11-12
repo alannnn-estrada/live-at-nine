@@ -195,25 +195,29 @@ UWidget* ULanDebriefScreen::BuildContent()
 		AddV(V, InkTxt(T(TEXT("ui.debrief.strike")), 18));
 	}
 
-	// Contract progress
+	// Contract progress (ILanRunView::GetContractProgress — not UiSettings mirror)
 	if (View)
 	{
-		const FName Cid = View->GetContractId();
-		for (const FLanUiContract& C : ULanUiSettings::Get()->Contracts)
+		float ProgressValue = 0.f;
+		float ProgressTarget = 0.f;
+		if (View->GetContractProgress(ProgressValue, ProgressTarget))
 		{
-			if (C.Id != Cid)
-			{
-				continue;
-			}
-			const float Val = StatValue(Now, C.Stat);
+			const FName Cid = View->GetContractId();
 			FLanBar B = Bar(Ground(), 22.f);
-			B.Set(C.Target > 0.f ? Val / C.Target : 0.f);
+			B.Set(ProgressTarget > 0.f ? ProgressValue / ProgressTarget : 0.f);
 			UHorizontalBox* P = W<UHorizontalBox>();
 			AddH(P, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Cid.ToString())), 20, true), FMargin(0.f, 0.f, 14.f, 0.f));
 			AddH(P, B.Root, FMargin(0.f, 0.f, 14.f, 0.f), true);
-			AddH(P, InkTxt(FText::Format(T(TEXT("ui.debrief.progress")), Num(Val), Num(C.Target)), 18));
+			AddH(P, InkTxt(FText::Format(T(TEXT("ui.debrief.progress")), Num(ProgressValue), Num(ProgressTarget)), 18));
 			AddV(V, P, FMargin(0.f, 10.f, 0.f, 0.f));
-			break;
+		}
+
+		// Rival steal (day 5): show while GetStolenClip is set through Debrief
+		const FName Stolen = View->GetStolenClip();
+		if (!Stolen.IsNone())
+		{
+			const FText StolenName = View->GetEventRow(Stolen).Name;
+			AddV(V, InkTxt(FText::Format(T(TEXT("ui.debrief.stolen")), StolenName), 20, true), FMargin(0.f, 10.f, 0.f, 0.f));
 		}
 	}
 

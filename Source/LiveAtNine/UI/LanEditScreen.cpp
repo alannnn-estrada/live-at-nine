@@ -138,12 +138,27 @@ void ULanSlotWidget::SetHint(bool bInHint)
 	}
 }
 
+void ULanSlotWidget::SetLocked(bool bInLocked)
+{
+	if (bLocked != bInLocked)
+	{
+		bLocked = bInLocked;
+		ApplyFrame();
+		if (LockLabel)
+		{
+			LockLabel->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
+	}
+}
+
 void ULanSlotWidget::ApplyFrame()
 {
 	if (Frame)
 	{
-		const FLinearColor Outline = bHover ? Key() : (bHint ? Shadow() : Cream());
-		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, (bHover || bHint) ? 6.f : 4.f, &Outline));
+		// Locked uses Shadow outline (not Accent — reserved for rating/live per ART.md).
+		const FLinearColor Outline = bLocked ? Shadow() : (bHover ? Key() : (bHint ? Shadow() : Cream()));
+		const float Width = bLocked ? 6.f : ((bHover || bHint) ? 6.f : 4.f);
+		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, Width, &Outline));
 	}
 }
 
@@ -163,6 +178,9 @@ UWidget* ULanSlotWidget::BuildContent()
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, Txt(T(LabelKeys[FMath::Clamp(Index, 0, 2)]), 24, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Center);
 	AddV(V, Frame);
+	LockLabel = Txt(T(TEXT("ui.edit.locked")), 16, Shadow(), true, ETextJustify::Center);
+	LockLabel->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	AddV(V, LockLabel, FMargin(0.f, 6.f, 0.f, 0.f), false, HAlign_Center);
 	return V;
 }
 
@@ -402,12 +420,14 @@ void ULanEditScreen::Refresh()
 	QuotaText->SetText(FText::Format(T(TEXT("ui.edit.quota")), Num(View->GetQuota())));
 	StrikeHolder->SetContent(Pips(View->GetStrikes(), 3, Accent()));
 
-	// storyboard + tones
+	// storyboard + tones (locked slot: tone buttons disabled; SetTone is also a no-op on the view)
+	const int32 Locked = View->GetLockedSlot();
 	FString Used;
 	for (int32 s = 0; s < 3; ++s)
 	{
 		const FBeatPick Pick = View->GetSlot(s);
 		const bool bFilled = !Pick.EventId.IsNone();
+		const bool bSlotLocked = (s == Locked);
 		if (bFilled)
 		{
 			const FLanEventRow Row = View->GetEventRow(Pick.EventId);
@@ -418,11 +438,13 @@ void ULanEditScreen::Refresh()
 		{
 			SlotWidgets[s]->SetEvent(nullptr);
 		}
+		SlotWidgets[s]->SetLocked(bSlotLocked);
 		Used += TEXT("/");
 		for (int32 t = 0; t < 4; ++t)
 		{
-			StyleToneButton(s, t, bFilled && static_cast<int32>(Pick.Tone) == t);
-			SetEnabledLook(ToneButtons[s * 4 + t], View->IsToneUnlocked(static_cast<ETone>(t)));
+			StyleToneButton(s, t, static_cast<int32>(Pick.Tone) == t);
+			const bool bToneOk = View->IsToneUnlocked(static_cast<ETone>(t));
+			SetEnabledLook(ToneButtons[s * 4 + t], bToneOk && !bSlotLocked);
 		}
 	}
 

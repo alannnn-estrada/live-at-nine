@@ -65,6 +65,31 @@ bool ULanFakeRunView::CanGoLive() const
 	return !Slots[0].EventId.IsNone() && !Slots[1].EventId.IsNone() && !Slots[2].EventId.IsNone();
 }
 
+bool ULanFakeRunView::GetContractProgress(float& OutValue, float& OutTarget) const
+{
+	if (Contract.IsNone())
+	{
+		return false;
+	}
+	// Mirror default contract targets (Contracts.csv / ULanUiSettings).
+	if (Contract == FName(TEXT("cats")))
+	{
+		OutValue = Stats.Catness;
+		OutTarget = 80.f;
+	}
+	else if (Contract == FName(TEXT("panic")))
+	{
+		OutValue = Stats.Fear;
+		OutTarget = 80.f;
+	}
+	else
+	{
+		OutValue = Stats.Buzz;
+		OutTarget = 70.f;
+	}
+	return true;
+}
+
 FBroadcastResult ULanFakeRunView::GetPreview() const
 {
 	// Rough stand-in for URatingCalculator::Preview: intensity * affinity[segment][tone].
@@ -103,10 +128,12 @@ void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)
 	Contract = FName("zoompop");
 	Ending = FName("hero");
 	bPerfectWeek = Screen == ELanUiScreen::Ending;
+	LockedSlot = INDEX_NONE;
+	StolenClip = NAME_None;
 	Stats.Fear = 20.f;
 	Stats.Trust = 70.f;
 	Stats.Catness = 10.f;
-	Stats.Buzz = 0.f;
+	Stats.Buzz = 42.f;
 	Hand = { FName("rain"), FName("cat"), FName("traffic"), FName("hurricane"), FName("ufo") };
 	Spice = { FName("zoompop"), FName("expert") };
 	for (FBeatPick& S : Slots)
@@ -124,13 +151,19 @@ void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)
 		break;
 	case ELanUiScreen::Edit:
 		Phase = EDayPhase::Edit;
+		Day = 6; // locked-tone day affordance in the preview
+		Quota = 55;
+		LockedSlot = 1;
 		Slots[0].EventId = FName("rain");
 		Slots[1].EventId = FName("hurricane");
-		Slots[1].Tone = ETone::Cute;
+		Slots[1].Tone = ETone::Cute; // locked
 		break;
 	case ELanUiScreen::Broadcast:
 	case ELanUiScreen::Debrief:
 		Phase = Screen == ELanUiScreen::Broadcast ? EDayPhase::Broadcast : EDayPhase::Debrief;
+		Day = 5; // rival-steals preview for Debrief
+		Quota = 50;
+		StolenClip = Screen == ELanUiScreen::Debrief ? FName("cat") : NAME_None;
 		Slots[0].EventId = FName("rain");
 		Slots[0].Tone = ETone::Fear;
 		Slots[1].EventId = FName("hurricane");
@@ -143,6 +176,8 @@ void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)
 		Last.Delta.Catness = 6.f;
 		Last.Delta.Buzz = 0.f;
 		Last.bPassedQuota = true;
+		Stats.Catness = 16.f;
+		Stats.Buzz = 42.f;
 		break;
 	case ELanUiScreen::Ending:
 		Phase = EDayPhase::Ending;
@@ -215,11 +250,13 @@ void ULanFakeRunView::PlaceCard(int32 Slot, FName EventId)
 
 void ULanFakeRunView::SetTone(int32 Slot, ETone Tone)
 {
-	if (IsToneUnlocked(Tone))
+	const int32 Idx = FMath::Clamp(Slot, 0, 2);
+	if (Idx == LockedSlot || !IsToneUnlocked(Tone) || Slots[Idx].Tone == Tone)
 	{
-		Slots[FMath::Clamp(Slot, 0, 2)].Tone = Tone;
-		Changed.Broadcast();
+		return;
 	}
+	Slots[Idx].Tone = Tone;
+	Changed.Broadcast();
 }
 
 void ULanFakeRunView::GoLive()
@@ -237,10 +274,21 @@ void ULanFakeRunView::GoLive()
 	Changed.Broadcast();
 }
 
+void ULanFakeRunView::SkipBroadcast()
+{
+	if (Phase == EDayPhase::Broadcast)
+	{
+		Phase = EDayPhase::Debrief;
+		Changed.Broadcast();
+	}
+}
+
 void ULanFakeRunView::NextDay()
 {
 	++Day;
 	Quota += 5;
+	LockedSlot = INDEX_NONE;
+	StolenClip = NAME_None;
 	for (FBeatPick& S : Slots)
 	{
 		S.EventId = NAME_None;

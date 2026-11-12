@@ -7,6 +7,7 @@
 #include "Components/Overlay.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
+#include "UI/LanUiStyle.h"
 
 using namespace LanUi;
 
@@ -55,7 +56,28 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	TickerClip->SetClipping(EWidgetClipping::ClipToBounds);
 	AddV(Lower, TickerClip, FMargin(24.f, 6.f, 24.f, 0.f));
 	AddO(O, Lower, HAlign_Fill, VAlign_Bottom, FMargin(60.f, 0.f, 60.f, 32.f));
+
+	// Skip / failsafe: same ILanRunView::SkipBroadcast intent (Broadcast -> Debrief).
+	AddO(O, Button(T(TEXT("ui.broadcast.skip")), [this]() { RequestSkipBroadcast(); }, Cream(), 22, FName("ui.skip")),
+		HAlign_Left, VAlign_Bottom, FMargin(32.f, 0.f, 0.f, 32.f));
 	return O;
+}
+
+void ULanBroadcastOverlay::OnContentBuilt()
+{
+	BroadcastElapsed = 0.f;
+	bSkipRequested = false;
+	MarkDirty();
+}
+
+void ULanBroadcastOverlay::RequestSkipBroadcast()
+{
+	if (bSkipRequested || !View || View->GetPhase() != EDayPhase::Broadcast)
+	{
+		return;
+	}
+	bSkipRequested = true;
+	View->SkipBroadcast();
 }
 
 void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -74,6 +96,15 @@ void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDelta
 				TickerOffset = ClipW;
 			}
 			TickerText->SetRenderTranslation(FVector2D(TickerOffset, 0.f));
+		}
+	}
+	if (View && View->GetPhase() == EDayPhase::Broadcast)
+	{
+		BroadcastElapsed += InDeltaTime;
+		const float Failsafe = ULanUiSettings::Get()->BroadcastFailsafeSec;
+		if (BroadcastElapsed >= Failsafe)
+		{
+			RequestSkipBroadcast();
 		}
 	}
 }

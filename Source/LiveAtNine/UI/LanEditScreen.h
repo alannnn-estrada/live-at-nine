@@ -59,6 +59,8 @@ public:
 	void SetEvent(const FLanEventRow* InRow);
 	/** Hint that a card is selected and this slot can take it. */
 	void SetHint(bool bInHint);
+	/** Locked-tone day: this slot's tone cannot change (GetLockedSlot). */
+	void SetLocked(bool bInLocked);
 
 protected:
 	virtual UWidget* BuildContent() override;
@@ -75,8 +77,11 @@ private:
 	bool bFilled = false;
 	bool bHint = false;
 	bool bHover = false;
+	bool bLocked = false;
 	UPROPERTY()
 	TObjectPtr<UBorder> Frame;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> LockLabel;
 };
 
 UCLASS()

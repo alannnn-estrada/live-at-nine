@@ -39,6 +39,9 @@ public:
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return Ending; }
 	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
+	virtual int32 GetLockedSlot() const override { return LockedSlot; }
+	virtual FName GetStolenClip() const override { return StolenClip; }
+	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const override;
 	virtual void StartRun(FName ContractId) override;
 	virtual void BeginRecon() override;
 	virtual void FilmClip(FName EventId) override;
@@ -46,6 +49,7 @@ public:
 	virtual void PlaceCard(int32 Slot, FName EventId) override;
 	virtual void SetTone(int32 Slot, ETone Tone) override;
 	virtual void GoLive() override;
+	virtual void SkipBroadcast() override;
 	virtual void NextDay() override;
 
 private:
@@ -59,6 +63,8 @@ private:
 	FName Contract;
 	FName Ending;
 	bool bPerfectWeek = false;
+	int32 LockedSlot = INDEX_NONE;
+	FName StolenClip;
 	FLanStats Stats;
 	TArray<FName> Hand;
 	TArray<FName> Spice;

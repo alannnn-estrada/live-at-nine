@@ -62,6 +62,13 @@ public:
 	UPROPERTY(EditAnywhere, Config, Category = "Recon")
 	int32 MaxClips = 3;
 
+	/**
+	 * Soft failsafe: if Broadcast stays up this long without finishing, the overlay calls
+	 * ILanRunView::SkipBroadcast (accessibility / hang recovery). Skip button uses the same API.
+	 */
+	UPROPERTY(EditAnywhere, Config, Category = "Broadcast", meta = (ClampMin = "10.0"))
+	float BroadcastFailsafeSec = 90.f;
+
 	static const ULanUiSettings* Get() { return GetDefault<ULanUiSettings>(); }
 };
 
