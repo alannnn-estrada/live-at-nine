@@ -114,6 +114,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTextBlock> QuotaText;
 	UPROPERTY()
+	TObjectPtr<UTextBlock> SpiceHeader;
+	UPROPERTY()
 	TObjectPtr<UBorder> StrikeHolder;
 	UPROPERTY()
 	TObjectPtr<UTextBlock> TotalText;

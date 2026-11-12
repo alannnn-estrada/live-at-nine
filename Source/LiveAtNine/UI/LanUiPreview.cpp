@@ -23,6 +23,7 @@ void ULanFakeRunView::EnsureRows()
 		R.Intensity = Intensity;
 		R.Truth = Truth;
 		R.bGrounded = bGrounded;
+		R.AnchorLine = LanUi::T(FString::Printf(TEXT("event.%s.anchor"), Id));
 		if (bGrounded)
 		{
 			R.FactLine = LanUi::T(FString::Printf(TEXT("ui.preview.fact.%s"), Id));

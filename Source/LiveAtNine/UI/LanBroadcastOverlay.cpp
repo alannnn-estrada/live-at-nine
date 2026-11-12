@@ -69,6 +69,34 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	AddH(Bottom, Spacer(ChatColW, 1.f), FMargin(16.f, 0.f, 0.f, 0.f), false, VAlign_Bottom);
 
 	AddO(O, Bottom, HAlign_Fill, VAlign_Bottom, FMargin(SidePad, 0.f, SidePad, BottomPad));
+
+	// CRT treatment: sparse translucent scanlines plus layered edge bars, no texture asset.
+	UOverlay* CRT = W<UOverlay>();
+	CRT->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	UVerticalBox* Scanlines = W<UVerticalBox>();
+	constexpr int32 ScanlineCount = 90; // 1 px every 8 px at the 720p target.
+	for (int32 Line = 0; Line < ScanlineCount; ++Line)
+	{
+		AddV(Scanlines, Sized(Backdrop(nullptr, WithAlpha(Ink(), 0.07f)), 0.f, 1.f), FMargin(0.f), false, HAlign_Fill);
+		if (Line + 1 < ScanlineCount)
+		{
+			AddV(Scanlines, Spacer(0.f, 7.f), FMargin(0.f), false, HAlign_Fill);
+		}
+	}
+	AddO(CRT, Scanlines, HAlign_Fill, VAlign_Fill);
+	auto VignetteEdge = [this, CRT](float Width, float Height, EHorizontalAlignment H, EVerticalAlignment V, float Alpha)
+	{
+		AddO(CRT, Sized(Backdrop(nullptr, WithAlpha(Ink(), Alpha)), Width, Height), H, V);
+	};
+	VignetteEdge(0.f, 24.f, HAlign_Fill, VAlign_Top, 0.10f);
+	VignetteEdge(0.f, 24.f, HAlign_Fill, VAlign_Bottom, 0.10f);
+	VignetteEdge(24.f, 0.f, HAlign_Left, VAlign_Fill, 0.10f);
+	VignetteEdge(24.f, 0.f, HAlign_Right, VAlign_Fill, 0.10f);
+	VignetteEdge(0.f, 48.f, HAlign_Fill, VAlign_Top, 0.035f);
+	VignetteEdge(0.f, 48.f, HAlign_Fill, VAlign_Bottom, 0.035f);
+	VignetteEdge(48.f, 0.f, HAlign_Left, VAlign_Fill, 0.035f);
+	VignetteEdge(48.f, 0.f, HAlign_Right, VAlign_Fill, 0.035f);
+	AddO(O, CRT, HAlign_Fill, VAlign_Fill);
 	return O;
 }
 
