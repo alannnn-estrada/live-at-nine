@@ -46,8 +46,8 @@ UWidget* ULanContractScreen::BuildContent()
 	{
 		const FName Id = C.Id;
 		UVerticalBox* Face = W<UVerticalBox>();
-		AddV(Face, InkTxt(T(FString::Printf(TEXT("ui.contract.%s.name"), *Id.ToString())), 30, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
-		AddV(Face, InkTxt(T(FString::Printf(TEXT("ui.contract.%s.desc"), *Id.ToString())), 20, false, ETextJustify::Center, true));
+		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Id.ToString())), 30, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
+		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.desc"), *Id.ToString())), 20, false, ETextJustify::Center, true));
 		UButton* Card = ClickPanel(Face, Cream(), [this, Id]()
 		{
 			if (View)
@@ -80,7 +80,7 @@ UWidget* ULanBriefScreen::BuildContent()
 	AddV(V, InkTxt(T(StoryKey), 28, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 16.f));
 	AddV(V, Panel(Txt(FText::Format(T(TEXT("ui.brief.quota")), Num(Quota)), 30, Cream(), true), Accent(), 12.f, 3.f, FMargin(16.f, 6.f)), FMargin(0.f, 0.f, 0.f, 16.f), false, HAlign_Left);
 	AddV(V, InkTxt(T(TEXT("ui.brief.complication")), 16));
-	AddV(V, InkTxt(HasText(CompKey) ? T(CompKey) : T(TEXT("ui.brief.nocomplication")), 24, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 24.f));
+	AddV(V, InkTxt(T(CompKey), 24, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 24.f));
 	AddV(V, Button(T(TEXT("ui.brief.roll")), [this]()
 	{
 		if (View)
@@ -209,7 +209,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 			FLanBar B = Bar(Ground(), 22.f);
 			B.Set(C.Target > 0.f ? Val / C.Target : 0.f);
 			UHorizontalBox* P = W<UHorizontalBox>();
-			AddH(P, InkTxt(T(FString::Printf(TEXT("ui.contract.%s.name"), *Cid.ToString())), 20, true), FMargin(0.f, 0.f, 14.f, 0.f));
+			AddH(P, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Cid.ToString())), 20, true), FMargin(0.f, 0.f, 14.f, 0.f));
 			AddH(P, B.Root, FMargin(0.f, 0.f, 14.f, 0.f), true);
 			AddH(P, InkTxt(FText::Format(T(TEXT("ui.debrief.progress")), Num(Val), Num(C.Target)), 18));
 			AddV(V, P, FMargin(0.f, 10.f, 0.f, 0.f));
@@ -220,10 +220,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 	// Dolores line
 	const TCHAR* Outcome = !R.bPassedQuota ? TEXT("fail") : (R.Rating >= Quota * 1.5f ? TEXT("great") : TEXT("pass"));
 	const FString LineKey = FString::Printf(TEXT("boss.%d.%s"), Day, Outcome);
-	if (HasText(LineKey))
-	{
-		AddV(V, Panel(Txt(T(LineKey), 22, Cream(), false, ETextJustify::Left, true), Ink(), 14.f, 3.f, FMargin(18.f, 12.f)), FMargin(0.f, 16.f, 0.f, 0.f));
-	}
+	AddV(V, Panel(Txt(T(LineKey), 22, Cream(), false, ETextJustify::Left, true), Ink(), 14.f, 3.f, FMargin(18.f, 12.f)), FMargin(0.f, 16.f, 0.f, 0.f));
 
 	AddV(V, Button(T(TEXT("ui.debrief.next")), [this]()
 	{
@@ -246,6 +243,10 @@ UWidget* ULanEndingScreen::BuildContent()
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, InkTxt(T(FString::Printf(TEXT("ending.%s.title"), *Id)), 46, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
 	AddV(V, InkTxt(T(FString::Printf(TEXT("ending.%s.text"), *Id)), 24, false, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 20.f));
+	if (View && View->IsPerfectWeek())
+	{
+		AddV(V, InkTxt(T(TEXT("ending.perfect.line")), 20, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 20.f));
+	}
 	for (const ELanUiStat Stat : { ELanUiStat::Fear, ELanUiStat::Trust, ELanUiStat::Catness, ELanUiStat::Buzz })
 	{
 		AddV(V, Row2(InkTxt(StatName(Stat), 22), InkTxt(Num(StatValue(Now, Stat), 0), 22, true)), FMargin(0.f, 2.f));
