@@ -17,8 +17,8 @@ Main assigns; workers only append under *Requests*.
 | T11 | gameplay | expose subsystem's skip/complication/contract-progress API through `ILanRunView` | merged `a824a50` |
 | T12 | ui | bind broadcast skip, locked slot, stolen clip and contract progress after T11 | merged `a089d95`; Ui.csv regenerated |
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
-| T8 | gameplay | wire optional CityMood to run stats and add threshold tests | commit `1509b57`; build fix pending (`Tol` collision in unity build) |
-| T9 | tools | implement manifest-driven importer with dry-run | merged `3fb4aa3`; trim follow-up in progress |
+| T8 | gameplay | wire optional CityMood to run stats and add threshold tests | merged `679945d`; Game target builds clean |
+| T9 | tools | implement manifest-driven importer with dry-run | merged `2f5331e`; help/self-test/dry-run pass |
 
 ## Queued
 - Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
@@ -32,7 +32,9 @@ Main assigns; workers only append under *Requests*.
 - _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
 
 ## Done
-- 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction still awaits T8 wiring and PIE.
+- 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
+- 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Editor automation/PIE still pending.
+- 2026-11-12 T9 importer merged and trimmed; `--help`, `--self-test`, and `--dry-run` pass against the two-font manifest. Real import is still pending in Unreal Python.
 - 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).
 - 2026-11-12 T2b/T3c/T5b merged; Game target build succeeded. Automation run against the editor's pre-T2b loaded module: 23 passed, 1 failed (`Run.Complications` harness invalid Outer); restart editor and rerun after fixing harness.
 - 2026-11-12 T11/T12 merged; `Ui.csv` and `UiPreview.csv` regenerated from `UiTextKeys.md` (78 and 16 rows, duplicate/round-trip checks pass); `LiveAtNine` Game target builds clean.
