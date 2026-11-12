@@ -21,3 +21,5 @@ Plugins/*/Intermediate/
 .mcp.json
 
 .env
+
+__pycache__/
