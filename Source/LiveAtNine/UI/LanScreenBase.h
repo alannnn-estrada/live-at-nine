@@ -107,7 +107,7 @@ protected:
 	UButton* ClickPanel(UWidget* Content, const FLinearColor& Fill, TFunction<void()> OnClick, FName Sound = FName("ui.click"), FMargin Pad = FMargin(20.f, 10.f));
 	USlider* Slider(float Value, TFunction<void(float)> OnChange);
 	FLanBar Bar(const FLinearColor& Fill, float Height = 24.f);
-	UWidget* Pips(int32 Filled, int32 Total, const FLinearColor& On);
+	UWidget* Pips(int32 Filled, int32 Total, const FLinearColor& On, float PipSize = 14.f, float PipGap = 2.f);
 	/** Small label : value row used by stat lists. */
 	UWidget* Row2(UWidget* Left, UWidget* Right);
 	/** Card face shared by hand cards and storyboard slots (power pips, truth pips, icon, fact line). */

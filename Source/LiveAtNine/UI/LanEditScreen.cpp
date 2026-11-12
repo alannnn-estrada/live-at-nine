@@ -12,6 +12,7 @@
 #include "Components/Overlay.h"
 #include "Components/ScaleBox.h"
 #include "Components/SizeBox.h"
+#include "Components/Spacer.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/WrapBox.h"
@@ -273,10 +274,108 @@ namespace
 	}
 }
 
+namespace
+{
+	constexpr float FullInnerW = 150.f;    // CardWidget content width
+	constexpr float CompactInnerW = 142.f; // SlotWidget content width
+	constexpr float CompactInnerH = 170.f; // slot 190 minus its 2x10 card padding
+	constexpr float PipSz = 12.f;
+	constexpr float PipGp = 1.5f;
+	constexpr float LabelGap = 8.f;
+	constexpr int32 StatFontMax = 15;
+	constexpr int32 StatFontMin = 11;
+	constexpr int32 TitleFontMin = 14;
+	constexpr float WrapSlack = 6.f;
+
+	TSharedPtr<FSlateFontMeasure> GetMeasure()
+	{
+		if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+		{
+			return FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		}
+		return nullptr;
+	}
+
+	/** Steps Base down (min TitleFontMin) until the widest word of Name fits InnerW (a word cannot wrap). */
+	int32 FitTitleSize(const FString& Name, int32 Base, float InnerW)
+	{
+		const TSharedPtr<FSlateFontMeasure> M = GetMeasure();
+		if (!M)
+		{
+			return Base;
+		}
+		TArray<FString> Words;
+		Name.ParseIntoArray(Words, TEXT(" "), true);
+		for (int32 Size = Base; Size > TitleFontMin; --Size)
+		{
+			const FSlateFontInfo F = Font(true, Size);
+			float Widest = 0.f;
+			for (const FString& Wd : Words)
+			{
+				Widest = FMath::Max(Widest, M->Measure(Wd, F).X);
+			}
+			if (Widest <= InnerW - WrapSlack)
+			{
+				return Size;
+			}
+		}
+		return TitleFontMin;
+	}
+
+	float TextHeight(const TSharedPtr<FSlateFontMeasure>& M, bool bDisplay, int32 Size)
+	{
+		return M ? static_cast<float>(M->GetMaxCharacterHeight(Font(bDisplay, Size))) : Size * 1.4f;
+	}
+
+	/** Font size at which both stat labels fit in the label column; Width gets the shared column width. */
+	int32 FitStatLabels(const FText& A, const FText& B, float InnerW, int32 NumPips, float& Width)
+	{
+		const float Budget = InnerW - NumPips * (PipSz + 2.f * PipGp) - LabelGap;
+		const TSharedPtr<FSlateFontMeasure> M = GetMeasure();
+		for (int32 Size = StatFontMax; Size >= StatFontMin; --Size)
+		{
+			Width = M ? FMath::Max(M->Measure(A.ToString(), Font(true, Size)).X, M->Measure(B.ToString(), Font(true, Size)).X)
+			          : Size * 5.f * 0.85f;
+			if (Width <= Budget || Size == StatFontMin)
+			{
+				Width += 2.f; // rounding slack, never let the text clip
+				return Size;
+			}
+		}
+		return StatFontMin;
+	}
+}
+
 UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 {
+	const float InnerW = bFull ? FullInnerW : CompactInnerW;
+	const TSharedPtr<FSlateFontMeasure> M = GetMeasure();
+
+	// Stat labels: one shared, measured column width so label and pips can never overlap.
+	const FText PowerLabel = T(TEXT("ui.card.power"));
+	const FText TruthLabel = T(TEXT("ui.card.truth"));
+	float LabelW = 0.f;
+	const int32 StatSize = FitStatLabels(PowerLabel, TruthLabel, InnerW, 5, LabelW);
+	const float StatRowH = FMath::Max(TextHeight(M, true, StatSize), PipSz) + 4.f;
+
+	// Title: font stepped down per card until its widest word fits; box is exactly 2 lines tall.
+	const int32 TitleSize = FitTitleSize(Row.Name.ToString(), bFull ? 20 : 16, InnerW);
+	const float TitleH = TextHeight(M, true, TitleSize) * 2.f + 2.f;
+	const float IconSz = bFull ? 96.f : 48.f;
+	const float TitleGap = bFull ? 6.f : 4.f;
+	const float IconGap = bFull ? 8.f : 4.f;
+
+	// Compact view keeps POWER always; TRUTH only if the slot's inner height can hold it.
+	const bool bShowTruth = bFull || (TitleH + TitleGap + IconSz + IconGap + 2.f * StatRowH <= CompactInnerH);
+
 	UVerticalBox* V = W<UVerticalBox>();
-	AddV(V, InkTxt(Row.Name, bFull ? 20 : 18, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 6.f));
+	{
+		UOverlay* TitleBox = W<UOverlay>();
+		AddO(TitleBox, InkTxt(Row.Name, TitleSize, true, ETextJustify::Center, true), HAlign_Fill, VAlign_Center);
+		USizeBox* TitleSized = Sized(TitleBox, 0.f, TitleH);
+		TitleSized->SetClipping(EWidgetClipping::ClipToBounds);
+		AddV(V, TitleSized, FMargin(0.f, 0.f, 0.f, TitleGap));
+	}
 	{
 		UWidget* Icon = nullptr;
 		if (!Row.Icon.IsNull())
@@ -298,11 +397,22 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 			// Compact (slotted) view: same icon scaled down so the slot (190x190) still fits name + icon + stats.
 			UScaleBox* Scaled = W<UScaleBox>();
 			Scaled->SetContent(Sized(Icon, 96.f, 96.f));
-			AddV(V, Sized(Scaled, 56.f, 56.f), FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Center);
+			AddV(V, Sized(Scaled, IconSz, IconSz), FMargin(0.f, 0.f, 0.f, IconGap), false, HAlign_Center);
 		}
 	}
-	AddV(V, Row2(InkTxt(T(TEXT("ui.card.power")), 15, true), Pips(Row.Intensity, 5, Accent())), FMargin(0.f, 2.f));
-	AddV(V, Row2(InkTxt(T(TEXT("ui.card.truth")), 15, true), Pips(Row.Truth, 3, Ink())), FMargin(0.f, 2.f));
+	const auto StatRow = [&](const FText& Label, int32 Filled, int32 Total, const FLinearColor& On)
+	{
+		UHorizontalBox* R = W<UHorizontalBox>();
+		AddH(R, Sized(InkTxt(Label, StatSize, true), LabelW), FMargin(0.f, 0.f, LabelGap, 0.f));
+		AddH(R, W<USpacer>(), FMargin(0.f), true);
+		AddH(R, Pips(Filled, Total, On, PipSz, PipGp));
+		return R;
+	};
+	AddV(V, StatRow(PowerLabel, Row.Intensity, 5, Accent()), FMargin(0.f, 2.f));
+	if (bShowTruth)
+	{
+		AddV(V, StatRow(TruthLabel, Row.Truth, 3, Ink()), FMargin(0.f, 2.f));
+	}
 	// Some rows only ship an anchor line; keep the card legible until a FactLine key is added.
 	const FText Description = !Row.FactLine.IsEmpty() ? Row.FactLine : Row.AnchorLine;
 	if (bFull && !Description.IsEmpty())

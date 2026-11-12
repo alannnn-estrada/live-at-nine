@@ -198,14 +198,14 @@ FLanBar ULanHostWidget::Bar(const FLinearColor& Fill, float Height)
 	return B;
 }
 
-UWidget* ULanHostWidget::Pips(int32 Filled, int32 Total, const FLinearColor& On)
+UWidget* ULanHostWidget::Pips(int32 Filled, int32 Total, const FLinearColor& On, float PipSize, float PipGap)
 {
 	UHorizontalBox* Row = W<UHorizontalBox>();
 	for (int32 i = 0; i < Total; ++i)
 	{
 		UBorder* P = W<UBorder>();
 		P->SetBrush(LanUi::Box(i < Filled ? On : LanUi::Tint(LanUi::Cream(), LanUi::Ink(), 0.15f), 4.f, 2.f));
-		AddH(Row, Sized(P, 14.f, 14.f), FMargin(2.f, 0.f));
+		AddH(Row, Sized(P, PipSize, PipSize), FMargin(PipGap, 0.f));
 	}
 	return Row;
 }
