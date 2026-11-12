@@ -8,6 +8,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Core/LanEventRow.h"
 #include "UI/LanBroadcastOverlay.h"
+#include "UI/LanEditScreen.h"
 #include "UI/LanScreens.h"
 #include "LanUiManager.generated.h"
 
@@ -79,6 +80,8 @@ private:
 	ELanUiScreen CurrentId = ELanUiScreen::Title;
 	bool bHasCurrent = false;
 	FLanBroadcastData Pending;
+	/** Day-1 Edit tutorial; re-armed whenever a run starts (phase enters Brief on day 1). */
+	FLanTutorialState Tutorial;
 	/** Chat keys already shown in the current broadcast (no repeats while unused ones remain). */
 	TSet<FName> UsedChat;
 

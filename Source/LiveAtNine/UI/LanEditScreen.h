@@ -84,10 +84,22 @@ private:
 	TObjectPtr<UTextBlock> LockLabel;
 };
 
+/** Day-1 tutorial progress. Owned by ULanUiManager (survives screen re-creation: Settings -> Back); reset on a new run. */
+struct FLanTutorialState
+{
+	static constexpr int32 NumSteps = 5; // keys tutorial.1 .. tutorial.5
+	bool bPending = true;
+	int32 Step = 0;
+};
+
 UCLASS()
 class ULanEditScreen : public ULanScreenBase
 {
 	GENERATED_BODY()
+
+public:
+	/** Non-null only while the Day-1 tutorial should show (set by the manager before the screen is added). */
+	FLanTutorialState* Tutorial = nullptr;
 
 protected:
 	virtual UWidget* BuildContent() override;
@@ -103,6 +115,11 @@ private:
 	void StyleToneButton(int32 Slot, int32 ToneIdx, bool bSelected);
 	/** Emoji-like 22x22 pictogram for a tone chip, built from palette shapes (no font glyph, no texture). */
 	UWidget* ToneIcon(ETone Tone);
+	/** Top-center dismissable tutorial panel (only its own buttons are hit-testable). */
+	UWidget* BuildTutorial();
+	void ApplyTutorialStep();
+	void AdvanceTutorial();
+	void EndTutorial();
 
 	FName Selected;
 	FString HandSignature;
@@ -123,6 +140,16 @@ private:
 	TObjectPtr<UTextBlock> TotalText;
 	UPROPERTY()
 	TObjectPtr<UButton> GoLiveButton;
+	UPROPERTY()
+	TObjectPtr<UBorder> TutorialRoot;
+	UPROPERTY()
+	TObjectPtr<UBorder> TutorialPips;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> TutorialText;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> TutorialNextLabel;
+	UPROPERTY()
+	TObjectPtr<UButton> TutorialSkip;
 	UPROPERTY()
 	TObjectPtr<ULanSlotWidget> SlotWidgets[3];
 	/** Index = Slot * 4 + (int32)Tone. */
