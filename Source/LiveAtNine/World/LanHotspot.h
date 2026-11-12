@@ -41,19 +41,34 @@ public:
 	float FilmedScaleMultiplier = 0.7f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
-	float PulseMinGlow = 0.75f;
+	float PulseMinGlow = 2.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
-	float PulseMaxGlow = 1.25f;
+	float PulseMaxGlow = 4.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
-	float PulseSpeed = 3.5f;
+	float PulseMinScale = 1.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
+	float PulseMaxScale = 1.15f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
+	float PulseSpeed = 12.56637f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
 	FLinearColor UnfilmedColor = FLinearColor(1.0f, 0.887923f, 0.19807f);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
-	FLinearColor FilmedColor = FLinearColor(0.01161f, 0.01444f, 0.04231f);
+	FLinearColor FilmedColor = FLinearColor(1.0f, 0.921582f, 0.783538f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
+	FLinearColor FilmedAccentColor = FLinearColor(1.0f, 0.102242f, 0.045186f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
+	FVector FilmedAccentScale = FVector(1.2f, 1.2f, 0.1f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
+	FVector FilmedAccentLocation = FVector(0.0f, 0.0f, -48.0f);
 
 	FOnHotspotClicked OnHotspotClicked;
 
@@ -71,8 +86,14 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Hotspot")
 	TObjectPtr<UStaticMeshComponent> GlowMesh;
 
+	UPROPERTY(VisibleAnywhere, Category = "Hotspot")
+	TObjectPtr<UStaticMeshComponent> FilmedAccentMesh;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> FilmedAccentMaterial;
 
 	float PulseTime = 0.0f;
 
