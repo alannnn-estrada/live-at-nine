@@ -36,8 +36,8 @@ Main assigns; workers only append under *Requests*.
 | T16 | tools | Meshy batch 1 (6 toy models) | running |
 | T17 | reviewer | review of T14/T15/hotspot/GetHand | running |
 | T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | committed `0e4a27f` via Cursor; review/PIE validation and merge deferred until Shipping cook finishes |
-| T19 | gameplay | procedural SFX synth + self-wired hooks (`Source/*/Audio`) | dispatched |
-| T20 | ui | reset broadcast feed/speed on phase transition (review follow-up #2) | merged; build + PIE check pending |
+| T19 | gameplay | procedural SFX synth + self-wired hooks (`Source/*/Audio`) | merged; Editor build OK, 33/33 tests; PIE day runs (audible check by humans pending) |
+| T20 | ui | reset broadcast feed/speed on phase transition (review follow-up #2) | merged; PIE broadcast shows clean feed (broadcast_t20.png) |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
