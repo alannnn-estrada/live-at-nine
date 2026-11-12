@@ -94,7 +94,7 @@ UWidget* ULanBriefScreen::BuildContent()
 // ---------------------------------------------------------------------------------------------
 // Recon HUD
 // ---------------------------------------------------------------------------------------------
-UWidget* ULanReconHud::BuildContent()
+int32 ULanReconHud::CountClips() const
 {
 	int32 Clips = 0;
 	if (View)
@@ -104,6 +104,21 @@ UWidget* ULanReconHud::BuildContent()
 			Clips += View->GetEventRow(Id).bGrounded ? 1 : 0;
 		}
 	}
+	return Clips;
+}
+
+void ULanReconHud::Refresh()
+{
+	Rebuild();
+	if (View && View->GetPhase() == EDayPhase::Recon && CountClips() >= ULanUiSettings::Get()->MaxClips)
+	{
+		View->EndRecon();
+	}
+}
+
+UWidget* ULanReconHud::BuildContent()
+{
+	const int32 Clips = CountClips();
 	const int32 Max = ULanUiSettings::Get()->MaxClips;
 
 	UVerticalBox* Info = W<UVerticalBox>();
@@ -112,7 +127,13 @@ UWidget* ULanReconHud::BuildContent()
 
 	UOverlay* O = W<UOverlay>();
 	AddO(O, Panel(Info, LanUi::WithAlpha(Ink(), 0.88f), 16.f, 3.f, FMargin(24.f, 10.f)), HAlign_Center, VAlign_Top, FMargin(0.f, 24.f));
-	AddO(O, Button(T(TEXT("ui.recon.skip")), [this]() { OnSkip.Broadcast(); }, Cream(), 22), HAlign_Right, VAlign_Bottom, FMargin(0.f, 0.f, 32.f, 32.f));
+	AddO(O, Button(T(TEXT("ui.recon.skip")), [this]()
+	{
+		if (View)
+		{
+			View->EndRecon();
+		}
+	}, Cream(), 22), HAlign_Right, VAlign_Bottom, FMargin(0.f, 0.f, 32.f, 32.f));
 	return O;
 }
 

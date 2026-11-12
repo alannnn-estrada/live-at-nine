@@ -365,9 +365,17 @@ void ULanEditScreen::OnCardPressed(ULanCardWidget* Card)
 
 void ULanEditScreen::PlaceSelected(int32 Slot)
 {
-	if (View && !Selected.IsNone())
+	if (!View)
+	{
+		return;
+	}
+	if (!Selected.IsNone())
 	{
 		PlaceCard(Slot, Selected);
+	}
+	else if (!View->GetSlot(Slot).EventId.IsNone())
+	{
+		PlaceCard(Slot, NAME_None); // click a filled slot with nothing selected: take the card back
 	}
 }
 

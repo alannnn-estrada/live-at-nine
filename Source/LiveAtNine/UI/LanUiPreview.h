@@ -40,6 +40,8 @@ public:
 	virtual FName GetEndingId() const override { return Ending; }
 	virtual void StartRun(FName ContractId) override;
 	virtual void BeginRecon() override;
+	virtual void FilmClip(FName HotspotId) override;
+	virtual void EndRecon() override;
 	virtual void PlaceCard(int32 Slot, FName EventId) override;
 	virtual void SetTone(int32 Slot, ETone Tone) override;
 	virtual void GoLive() override;

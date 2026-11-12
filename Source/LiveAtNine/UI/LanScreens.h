@@ -53,14 +53,14 @@ class ULanReconHud : public ULanScreenBase
 {
 	GENERATED_BODY()
 
-public:
-	/** Player pressed Skip. Gameplay/main wires this to the Recon -> Edit transition (not in ILanRunView). */
-	FSimpleMulticastDelegate OnSkip;
-
 protected:
 	virtual UWidget* BuildContent() override;
-	virtual void Refresh() override { Rebuild(); }
+	/** Rebuilds; once the clip quota is filmed, ends recon (ILanRunView::EndRecon). Skip button also calls EndRecon. */
+	virtual void Refresh() override;
 	virtual bool PassThroughClicks() const override { return true; }
+
+private:
+	int32 CountClips() const;
 };
 
 UCLASS()

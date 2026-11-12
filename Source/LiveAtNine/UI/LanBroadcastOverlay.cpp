@@ -16,7 +16,15 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	UHorizontalBox* Live = W<UHorizontalBox>();
 	AddH(Live, Panel(Txt(T(TEXT("ui.common.live")), 28, Cream(), true, ETextJustify::Center), Accent(), 10.f, 3.f, FMargin(16.f, 4.f)), FMargin(0.f, 0.f, 14.f, 0.f));
 	DayText = Txt(FText::GetEmpty(), 26, Cream(), true);
-	AddH(Live, Panel(DayText, WithAlpha(Ink(), 0.85f), 10.f, 3.f, FMargin(14.f, 4.f)));
+	AddH(Live, Panel(DayText, WithAlpha(Ink(), 0.85f), 10.f, 3.f, FMargin(14.f, 4.f)), FMargin(0.f, 0.f, 14.f, 0.f));
+	// Speed toggle: label shows the speed a click switches to (2x now, 1x once fast).
+	const int32 NextSpeed = Data.Speed == 1 ? 2 : 1;
+	AddH(Live, Button(FText::Format(T(TEXT("ui.broadcast.speed")), Num(NextSpeed)), [this, NextSpeed]()
+	{
+		Data.Speed = NextSpeed;
+		OnSpeed.Broadcast(NextSpeed);
+		Rebuild(); // relabels the button; chat/meter/headline come back from Data
+	}, Cream(), 20, FName("ui.speed")));
 	AddO(O, Live, HAlign_Left, VAlign_Top, FMargin(32.f));
 
 	// top-right: rating meter
@@ -41,9 +49,31 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	HeadlineText = Txt(Data.Headline, 36, Cream(), true, ETextJustify::Left, true);
 	AddV(Lower, Panel(HeadlineText, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(24.f, 12.f)));
 	TickerText = InkTxt(Data.Ticker, 20, false, ETextJustify::Left);
-	AddV(Lower, Panel(TickerText, Cream(), 10.f, 3.f, FMargin(18.f, 4.f)), FMargin(24.f, 6.f, 24.f, 0.f));
+	TickerClip = Panel(TickerText, Cream(), 10.f, 3.f, FMargin(18.f, 4.f));
+	TickerClip->SetClipping(EWidgetClipping::ClipToBounds);
+	AddV(Lower, TickerClip, FMargin(24.f, 6.f, 24.f, 0.f));
 	AddO(O, Lower, HAlign_Fill, VAlign_Bottom, FMargin(60.f, 0.f, 60.f, 32.f));
 	return O;
+}
+
+void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	// Scrolling ticker: a render translation only, no text rebuild.
+	if (TickerText && TickerClip)
+	{
+		const float ClipW = TickerClip->GetCachedGeometry().GetLocalSize().X;
+		const float TextW = TickerText->GetDesiredSize().X;
+		if (ClipW > 0.f && TextW > 0.f)
+		{
+			TickerOffset -= 110.f * InDeltaTime;
+			if (TickerOffset < -TextW)
+			{
+				TickerOffset = ClipW;
+			}
+			TickerText->SetRenderTranslation(FVector2D(TickerOffset, 0.f));
+		}
+	}
 }
 
 void ULanBroadcastOverlay::Refresh()
