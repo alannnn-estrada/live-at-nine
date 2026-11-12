@@ -400,16 +400,17 @@ FLanTables FLanTables::MakeDefault()
 	Ev(TEXT("zoompop"), 2, 1, TEXT("product"), EEventPattern::Pop, false);
 	Ev(TEXT("expert"), 1, 3, TEXT("talk"), EEventPattern::Pop, false);
 
-	// GAME_DESIGN 9 (same numbers as Days.csv)
+	// Same quotas as Days.csv (T14 balance pass; GAME_DESIGN 9 had 30/35/40/45/50/55/60). Normalizer stays 26 here
+	// (the hand-computed rating tests depend on it); only the shipped Tuning.csv uses the balanced value.
 	struct FDayDef { int32 Quota; const TCHAR* Kind; const TCHAR* Cards; };
 	const FDayDef DayDefs[] = {
-		{ 30, TEXT("none"), TEXT("rain,cat,hurricane") },
-		{ 35, TEXT("none"), TEXT("traffic,pigeons") },
-		{ 40, TEXT("none"), TEXT("blackout,fishrain,catparade") },
-		{ 45, TEXT("zoompop_required"), TEXT("zoompop") },
-		{ 50, TEXT("rival_steals_clip"), TEXT("ufo,sinkhole") },
-		{ 55, TEXT("locked_tone"), TEXT("giantcat,expert") },
-		{ 60, TEXT("finale"), TEXT("flying") },
+		{ 23, TEXT("none"), TEXT("rain,cat,hurricane") },
+		{ 32, TEXT("none"), TEXT("traffic,pigeons") },
+		{ 36, TEXT("none"), TEXT("blackout,fishrain,catparade") },
+		{ 38, TEXT("zoompop_required"), TEXT("zoompop") },
+		{ 44, TEXT("rival_steals_clip"), TEXT("ufo,sinkhole") },
+		{ 48, TEXT("locked_tone"), TEXT("giantcat,expert") },
+		{ 85, TEXT("finale"), TEXT("flying") },
 	};
 	T.Days.SetNum(UE_ARRAY_COUNT(DayDefs));
 	for (int32 i = 0; i < T.Days.Num(); ++i)
