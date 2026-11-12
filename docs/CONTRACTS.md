@@ -92,3 +92,15 @@ virtual void SetTone(int32 Slot, ETone Tone) = 0; virtual void GoLive() = 0; vir
 - Boss ZoomPop bonus/penalty must scale Rating, segment and beat ratings consistently and the Buzz delta.
 - `PlaceCard`/`SetTone` that do not change state must not fire `OnChanged`.
 - Contract UI keys are `contract.<id>.name|desc` (Contracts.csv), not `ui.contract.*`.
+
+### RunView additions  (owner: gameplay, consumers: ui, world)  v1.2
+- `SkipBroadcast()` moves Broadcast -> Debrief (UI timeout/skip path).
+- `GetLockedSlot() -> int32` returns the locked-tone beat slot, or `INDEX_NONE`.
+- `GetContractProgress(float& OutValue, float& OutTarget) -> bool` provides current stat and target for the debrief progress bar; false when no valid run/contract exists.
+- `GetStolenClip() -> FName` returns the clip removed by the rival complication, or `NAME_None`.
+- `IsPerfectWeek()` is part of `ILanRunView` and is true only while every completed day passed quota without losing a strike.
+- `FilmClip(EventId)` accepts an event if grounded or present in that day's `NewCards`; clips remain unique and capped by `MaxClips`.
+- Beat integration: world binds `OnBroadcastBeat` to `ALanEventPlayer::PlayBeat`; `OnBeatFinished` calls `NotifyBeatFinished(BeatIndex)`.
+
+### Runtime CSV staging  (owner: main)  v1
+The runtime reads `Content/_Game/Data` CSVs from disk. Shipping must stage `_Game/Data` as non-UFS (`DirectoriesToAlwaysStageAsNonUFS`) and set `GameUserSettingsClassName` to `/Script/LiveAtNine.LanSettings` so language and volume settings persist.

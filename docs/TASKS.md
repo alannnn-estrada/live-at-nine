@@ -2,29 +2,37 @@
 
 Main assigns; workers only append under *Requests*.
 
-## Next actions (main, keep <= 10 lines)  [state at usage-limit stop, 2026-11-12 ~00:50]
-1. Editor is OPEN (launched by main; allowed, see memory) with the module built from merge wave 1 + T2/T3b. MCP ready (`python Tools\mcp.py`). Automation tests discovered: `LiveAtNine.Rating.*`, `.Run.*`, `.Text.*`. NEXT: run them (`AutomationTestToolset.RunTestsByFilter {"filterExpression":"LiveAtNine"}` then `GetTestResults`), fix failures.
-2. Workers running in background (dispatched 00:4x): T2b gameplay (logs `_worktrees\logs\gameplay3.out`), T3c ui (`ui3.out`), T5b world (`world3.out`). When each prints "Committed on agent/<x>": read report, merge `agent/<x>`, build Editor target with editor CLOSED (`Build.bat LiveAtNineEditor Win64 Development -Project=...`; Game target build also works with editor open), reopen editor myself.
-3. After merge: regenerate `Content/_Game/Data/Text/Ui.csv` from `UiTextKeys.md` (missing e.g. `ui.broadcast.speed`), import fonts in editor (drag `RawAssets/fonts/*.ttf` to `/Game/_Game/UI/Fonts`, names `Bungee-Regular`, `Nunito-Regular`; no font import tool exists), create GameMode + default map `L_Fernwick`, replace placeholder spheres with `ALanHotspot`, place `ALanUiPreviewActor`, first screenshots.
-4. Gate G1 target ~13:00: one full day playable. Then Shipping package #1 (verify CSV staging, D9).
+## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~01:25]
+1. T2b/T3c/T5b/T11/T12/T13 are merged. `ALanGameMode` is the global default; `L_Fernwick` has the configured hotspots and EventPlayer. Game target builds clean.
+2. Restart UnrealEditor to load the rebuilt module; then rerun `AutomationTestToolset.RunTestsByFilter {"filterExpression":"LiveAtNine"}`. The previous editor run on the old binary was 23/24; `Run.Complications` harness fix remains unverified in the editor.
+3. Verify actual PIE flow, staged loose CSV runtime loading (D9), import fonts, place ALanUiPreviewActor for UI screenshots, and capture first playable screenshots.
+4. Gate G1: one full day playable. Then Shipping package #1 (verify CSV staging, D9).
 
 ## Active
 | id | agent | task | status |
 |----|-------|------|--------|
-| T2b | gameplay | review fixes (finale scaling, FilmClip EventId, IsPerfectWeek, re-entrancy, no-op events, tests) | dispatched, running |
-| T3c | ui | review fixes (contract keys, settings binding, ending perfect line) | dispatched, running |
-| T5b | world | hotspot no self-dim, recon pawn tick gating | dispatched, running |
+| T2b | gameplay | review fixes (finale scaling, FilmClip EventId, IsPerfectWeek, re-entrancy, no-op events, tests) | merged `aedc22e` |
+| T3c | ui | review fixes (contract keys, settings binding, ending perfect line) | merged `cedaff3` |
+| T5b | world | hotspot no self-dim, recon pawn tick gating | merged `60560cd` |
+| T11 | gameplay | expose subsystem's skip/complication/contract-progress API through `ILanRunView` | merged `a824a50` |
+| T12 | ui | bind broadcast skip, locked slot, stolen clip and contract progress after T11 | merged `a089d95`; Ui.csv regenerated |
+| T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
 
 ## Queued
-- T7 content: headlines/chat/boss/endings text (needs caps from GAME_DESIGN 8) · T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script · T10 reviewer pass on merged T1/T5 · main: DataTable imports from CSV, GameMode + default map, fonts, replace hotspot spheres with ALanHotspot
+- Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
+- T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
 - _(gameplay, 2026-11-12)_ main: add to CONTRACTS/`ILanRunView` (I did NOT touch the interface, UI fake would break): `SkipBroadcast()` (Broadcast -> Debrief, UI "skip" button), `GetLockedSlot()` (locked-tone day), `GetContractProgress(float&, float&)` (Debrief bar), `IsPerfectWeek()` (ending bonus line), `GetStolenClip()`. All exist on `ULanRunSubsystem` already.
 - _(gameplay, 2026-11-12)_ main/world: `FilmClip(HotspotId)` resolves the id as a grounded event id, so set `ALanHotspot::Id == EventId` in the level. Wire world: `Run->OnBroadcastBeat` -> `Player->PlayBeat`, `Player->OnBeatFinished` -> `Run->NotifyBeatFinished`.
-- _(gameplay, 2026-11-12)_ main (config): `DefaultEngine.ini` `[/Script/Engine.Engine] GameUserSettingsClassName=/Script/LiveAtNine.LanSettings` (optional, falls back to CDO) and stage `Content/_Game/Data` as non-UFS (`+DirectoriesToAlwaysStageAsNonUFS=(Path="_Game/Data")`): tables + text CSVs are read from disk.
+- _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
 
 ## Done
+- 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).
+- 2026-11-12 T2b/T3c/T5b merged; Game target build succeeded. Automation run against the editor's pre-T2b loaded module: 23 passed, 1 failed (`Run.Complications` harness invalid Outer); restart editor and rerun after fixing harness.
+- 2026-11-12 T11/T12 merged; `Ui.csv` and `UiPreview.csv` regenerated from `UiTextKeys.md` (78 and 16 rows, duplicate/round-trip checks pass); `LiveAtNine` Game target builds clean.
+- 2026-11-12 Main set `GameDefaultMap=L_Fernwick`; replaced four generic hotspot placeholders with six configured `ALanHotspot` actors (rain, traffic, crowd, blackout, flood, cat), added `ALanEventPlayer` with district centers matching the graybox, and saved L_Fernwick.
 - 2026-11-12 T7 content merged (CSV quoting fixed by main), T10 review done (verdict FIX FIRST, findings turned into T2b/T3c/T5b + D9/D10 + contracts v1.2), fonts Bungee/Nunito in RawAssets/fonts, editor target built and editor relaunched with MCP.
 - 2026-11-12 T2 (run subsystem + settings + FullWeek test) and T3b (UI v1.1) merged; main fixed 3 UI compile errors (missing includes, shadowed `Slot`) and the CsvParser include; Game target builds clean (build 4).
 - 2026-11-12 T1 (gameplay), T3 (ui), T5 (world), T6 (content) merged. Reports reviewed; open items turned into contract v1.1 (ids, FilmClip/EndRecon).
