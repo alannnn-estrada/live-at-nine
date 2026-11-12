@@ -1,5 +1,6 @@
 #include "Core/LanGameMode.h"
 
+#include "Audio/LanAudioSubsystem.h"
 #include "Core/LanRunSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -44,6 +45,10 @@ void ALanGameMode::StartPlay()
 
 	UiManager->SetView(RunSubsystem);
 	UiManager->ShowTitle();
+	if (ULanAudioSubsystem* Audio = GI->GetSubsystem<ULanAudioSubsystem>())
+	{
+		Audio->PlaySfx(ELanSfx::JingleTitle);
+	}
 
 	if (APlayerController* PC = World->GetFirstPlayerController())
 	{
