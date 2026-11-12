@@ -17,7 +17,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Review T17 follow-ups
 - FIXED by main: CountClips counts all Recon clips; ticker offset reset on new text (uncompiled, build pending).
-- OPEN: feed reset + 2x speed restore depend on Broadcast being the visible screen (Settings during Broadcast leaves stale state) -> reset on phase transition (ui). OPEN: LanBalanceTest ignores locked-tone/rival constraints (upper bounds).
+- DONE (T20): feed reset + 2x speed restore depended on Broadcast being the visible screen (Settings during Broadcast leaves stale state) -> reset on phase transition (ui). OPEN: LanBalanceTest ignores locked-tone/rival constraints (upper bounds).
 
 ## Active
 | id | agent | task | status |
@@ -37,7 +37,7 @@ Main assigns; workers only append under *Requests*.
 | T17 | reviewer | review of T14/T15/hotspot/GetHand | running |
 | T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | committed `0e4a27f` via Cursor; review/PIE validation and merge deferred until Shipping cook finishes |
 | T19 | gameplay | procedural SFX synth + self-wired hooks (`Source/*/Audio`) | dispatched |
-| T20 | ui | reset broadcast feed/speed on phase transition (review follow-up #2) | dispatched |
+| T20 | ui | reset broadcast feed/speed on phase transition (review follow-up #2) | merged; build + PIE check pending |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
