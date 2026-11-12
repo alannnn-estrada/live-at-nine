@@ -9,7 +9,8 @@
 
 ALanHotspot::ALanHotspot()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 
 	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
 	RootComponent = Collision;
@@ -21,7 +22,7 @@ ALanHotspot::ALanHotspot()
 	GlowMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GlowMesh"));
 	GlowMesh->SetupAttachment(Collision);
 	GlowMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GlowMesh->SetRelativeScale3D(FVector(1.5f));
+	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale));
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	if (SphereMesh.Succeeded())
@@ -60,11 +61,26 @@ void ALanHotspot::BeginPlay()
 void ALanHotspot::SetFilmed(const bool bInFilmed)
 {
 	bFilmed = bInFilmed;
+	PulseTime = 0.0f;
+	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? FilmedScaleMultiplier : 1.0f)));
+	SetActorTickEnabled(!bFilmed);
+
 	if (GlowMaterial)
 	{
-		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.2f : 1.0f);
-		// BasicShapeMaterial exposes "Color": placeholder look until the art pass (docs/ART.md palette)
-		GlowMaterial->SetVectorParameterValue(TEXT("Color"), bFilmed ? FLinearColor(0.15f, 0.15f, 0.18f) : FLinearColor(1.0f, 0.62f, 0.05f));
+		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.0f : PulseMaxGlow);
+		GlowMaterial->SetVectorParameterValue(TEXT("Color"), bFilmed ? FilmedColor : UnfilmedColor);
+	}
+}
+
+void ALanHotspot::Tick(const float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!bFilmed && GlowMaterial)
+	{
+		PulseTime += DeltaSeconds;
+		const float Pulse = 0.5f + 0.5f * FMath::Sin(PulseTime * PulseSpeed);
+		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(PulseMinGlow, PulseMaxGlow, Pulse));
 	}
 }
 
