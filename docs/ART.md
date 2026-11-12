@@ -19,9 +19,10 @@ Anything else is a tint of these, never a new colour. Tone colours: Fear `#FF5A3
 
 ## 2. Asset policy (one style)
 - Base kit: Kenney (CC0) City/Car/Nature kits + Quaternius animals; chunky, rounded, low-poly toys. Figurines have no leg animation: they slide with squash-and-stretch on a base disc.
+- Surface feel: soft-touch rubber or coated vinyl, satin-matte with broad soft highlights and only subtle texture. Keep crisp toy silhouettes; avoid photoreal wear, pores, fingerprints, greasy gloss, and exaggerated clay/plasticine dents or seams. The result should feel softly molded without looking like modeling clay.
 - Everything else must be re-tinted through the master material, have no baked photo/lighting, and match the kit's detail level, or be replaced. No photo textures: flat colours or tiny palette textures only.
 - Poly budget: props <= 2k tris, buildings <= 5k, figurines <= 1.5k; scene <= ~1500 draw calls (ISM/HISM for crowds, rain).
-- Characters: one style. Materials: one master + few instances. UI: same palette, fonts Bungee + Nunito (D3).
+- Characters: one style. Materials: one master + few instances. UI: same palette, fonts Bungee + Nunito (D3); selectable modes and contracts use clear, game-like pictograms built from palette shapes, with their text labels retained.
 - UI look: dark navy panels, cream cards with thick outline, red-orange only for rating/live. CRT frame (procedural scanlines + slight curvature) around the Broadcast phase only.
 
 ## 3. Lighting and post (iGPU: no Lumen, Nanite, Virtual Shadow Maps)

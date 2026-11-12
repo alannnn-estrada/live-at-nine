@@ -13,11 +13,17 @@ Team: 2 humans. Architecture: **hub-and-spoke**. `main` (Claude Code, see agents
 8. **Report.** End with: files changed, contract assumptions, what main must do in the editor, open questions. Short.
 9. **Look.** Anything visual (materials, meshes, UI, lights) must follow `docs/ART.md`. If your change would add a new colour, texture style or asset kit, stop and file a Request instead. Never judge your own visuals as "good": main runs the shot list + `artcritic`.
 
+## Protected branch workflow (owner: project owner)
+- `main` is the existing remote stable baseline; `master` is its protected local snapshot. Never commit, merge, rebase, reset, cherry-pick into, or push either branch unless the user explicitly asks. Keep both unchanged by default.
+- Do primary implementation and documentation work on `develop`.
+- `test` is the human-test branch. Promote and push a feature there only when it is ready for testing; do not send unfinished work there.
+- Do not push ongoing work directly to `main` or `master`. The user must explicitly authorize any exception.
+
 ## Out of quota / failover
 - Workers: `dispatch.ps1` walks the agent's `chain` in agents.json (e.g. claude -> codex -> agy). Nothing to do; add `-Skip <provider>` to avoid retrying one that is known to be exhausted.
 - **main:** if your session hits its limit, the human opens the next provider from `main.chain` in this folder (Codex reads this file; Claude reads CLAUDE.md -> this file). You are then main. Resume from `docs/TASKS.md` + `docs/CONTRACTS.md` + `git log` and `git branch --list "agent/*"`; do not ask the human to re-explain.
 - So main keeps `docs/TASKS.md` current at all times (what is assigned, running, merged, blocked) and never leaves decisions only in chat; write them to CONTRACTS.md or TASKS.md.
-- main duties: plan, edit CONTRACTS/TASKS, delegate with `powershell -File <hub>\Tools\dispatch.ps1 -Agent <name> -Project <this folder> -Task "..."`, own all Unreal editor/MCP work, review (send to `reviewer`), merge `agent/*` into `main`.
+- primary agent duties: plan, edit CONTRACTS/TASKS, delegate with `powershell -File <hub>\Tools\dispatch.ps1 -Agent <name> -Project <this folder> -Task "..."`, own all Unreal editor/MCP work, review (send to `reviewer`), merge `agent/*` into `develop`.
 
 ## Layout
 `Source/<Project>/{Core,Economy,Physics,UI}` · `Content/_Game/{Core,Economy,Physics,UI,VFX,Audio,Maps,Data,ThirdParty}` · `docs/` · `agents/` (role prompts). Fab/third-party assets go only in `Content/_Game/ThirdParty` (license list for the submission).

@@ -45,7 +45,9 @@ UWidget* ULanContractScreen::BuildContent()
 	for (const FLanUiContract& C : ULanUiSettings::Get()->Contracts)
 	{
 		const FName Id = C.Id;
+		const FName IconId = Id == FName("cats") ? FName("catparade") : Id == FName("panic") ? FName("crowd") : Id;
 		UVerticalBox* Face = W<UVerticalBox>();
+		AddV(Face, EventIcon(IconId), FMargin(0.f, 0.f, 0.f, 12.f), false, HAlign_Center);
 		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Id.ToString())), 30, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
 		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.desc"), *Id.ToString())), 20, false, ETextJustify::Center, true));
 		UButton* Card = ClickPanel(Face, Cream(), [this, Id]()
