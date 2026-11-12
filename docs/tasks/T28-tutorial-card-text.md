@@ -1,0 +1,7 @@
+# T28 Tutorial placement + card description clip (agent: ui)
+
+Evidence: docs/art/2026-11-12/edit_t27_tutorial.png (tutorial on) and edit_t26.png (tutorial off), PIE 1280-wide editor capture.
+1. The tutorial panel (top-center, ~12px from top) covers the "QUOTA 23" label and the top of the OPEN/MIDDLE/CLOSE headers. Move it to the free area to the right of the hand cards (below the preview bar, right of the last card; roughly x 55-90% of width, y 66-92% of height of the Edit frame) or otherwise make sure it covers NO header, slot, tone chip, preview bar, Go Live button or card. It must stay clear when the hand has 5-7 cards (hand row grows to the right): if there is not enough room, shrink the panel width (min 520) and let text wrap to 2 lines. Keep Next/Skip clickable and everything else click-through.
+2. Hand card descriptions are still clipped at the card's lower edge (Blackout, Cat on a roof, Traffic jam, Hurricane: last line half cut). Make the description area a fixed height that fits 3 full lines at the current font size with the card made taller if needed, and truncate at a word boundary with "..." if the text is longer (keep MaxChars logic but make the clip impossible: text must never be painted past the card border). Verify with the longest Events.csv description.
+Files: Source/LiveAtNine/UI/* only. No editor. No new colours (docs/ART.md).
+Report: files changed; what main checks in PIE at 1280x720 and 1920x1080.
