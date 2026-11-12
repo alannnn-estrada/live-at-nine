@@ -1,0 +1,179 @@
+#include "Core/LanGameMode.h"
+
+#include "Core/LanRunSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "UI/LanUiManager.h"
+#include "World/LanEventPlayer.h"
+#include "World/LanHotspot.h"
+#include "World/LanReconPawn.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogLanGameMode, Log, All);
+
+ALanGameMode::ALanGameMode()
+{
+	DefaultPawnClass = ALanReconPawn::StaticClass();
+	PlayerControllerClass = ALanReconPlayerController::StaticClass();
+}
+
+void ALanGameMode::StartPlay()
+{
+	Super::StartPlay();
+
+	UGameInstance* GI = GetGameInstance();
+	UWorld* World = GetWorld();
+	if (!GI || !World)
+	{
+		UE_LOG(LogLanGameMode, Error, TEXT("ALanGameMode::StartPlay: missing GameInstance or World"));
+		return;
+	}
+
+	RunSubsystem = GI->GetSubsystem<ULanRunSubsystem>();
+	UiManager = GI->GetSubsystem<ULanUiManager>();
+	if (!RunSubsystem || !UiManager)
+	{
+		UE_LOG(LogLanGameMode, Error,
+			TEXT("ALanGameMode::StartPlay: need ULanRunSubsystem (%s) and ULanUiManager (%s)"),
+			RunSubsystem ? TEXT("ok") : TEXT("missing"),
+			UiManager ? TEXT("ok") : TEXT("missing"));
+		return;
+	}
+
+	UiManager->SetView(RunSubsystem);
+	UiManager->ShowTitle();
+
+	if (APlayerController* PC = World->GetFirstPlayerController())
+	{
+		PC->bShowMouseCursor = true;
+		PC->bEnableClickEvents = true;
+		PC->bEnableMouseOverEvents = true;
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(InputMode);
+	}
+
+	WireWorld(RunSubsystem);
+}
+
+void ALanGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Unwire();
+	if (IsValid(UiManager))
+	{
+		UiManager->SetView(nullptr);
+	}
+	UiManager = nullptr;
+	RunSubsystem = nullptr;
+	Super::EndPlay(EndPlayReason);
+}
+
+void ALanGameMode::WireWorld(ULanRunSubsystem* Run)
+{
+	UWorld* World = GetWorld();
+	if (!World || !Run)
+	{
+		return;
+	}
+
+	Hotspots.Reset();
+	for (TActorIterator<ALanHotspot> It(World); It; ++It)
+	{
+		ALanHotspot* Hotspot = *It;
+		if (!Hotspot)
+		{
+			continue;
+		}
+		Hotspots.Add(Hotspot);
+		// D10: OnHotspotClicked broadcasts EventId; FilmClip takes that EventId.
+		Hotspot->OnHotspotClicked.BindUObject(this, &ALanGameMode::HandleHotspotClicked);
+	}
+
+	ClipFilmedHandle = Run->OnClipFilmed.AddUObject(this, &ALanGameMode::HandleClipFilmed);
+
+	EventPlayer = nullptr;
+	for (TActorIterator<ALanEventPlayer> It(World); It; ++It)
+	{
+		EventPlayer = *It;
+		break;
+	}
+
+	if (!EventPlayer)
+	{
+		UE_LOG(LogLanGameMode, Error,
+			TEXT("ALanGameMode::StartPlay: no ALanEventPlayer in the level; Broadcast beats will not play. Place one ALanEventPlayer actor."));
+		return;
+	}
+
+	BeatFinishedHandle = EventPlayer->OnBeatFinished.AddUObject(this, &ALanGameMode::HandleBeatFinished);
+	BroadcastBeatHandle = Run->OnBroadcastBeat.AddUObject(this, &ALanGameMode::HandleBroadcastBeat);
+}
+
+void ALanGameMode::Unwire()
+{
+	if (IsValid(RunSubsystem))
+	{
+		if (ClipFilmedHandle.IsValid())
+		{
+			RunSubsystem->OnClipFilmed.Remove(ClipFilmedHandle);
+			ClipFilmedHandle.Reset();
+		}
+		if (BroadcastBeatHandle.IsValid())
+		{
+			RunSubsystem->OnBroadcastBeat.Remove(BroadcastBeatHandle);
+			BroadcastBeatHandle.Reset();
+		}
+	}
+
+	if (IsValid(EventPlayer) && BeatFinishedHandle.IsValid())
+	{
+		EventPlayer->OnBeatFinished.Remove(BeatFinishedHandle);
+		BeatFinishedHandle.Reset();
+	}
+	EventPlayer = nullptr;
+
+	for (ALanHotspot* Hotspot : Hotspots)
+	{
+		if (IsValid(Hotspot))
+		{
+			Hotspot->OnHotspotClicked.Unbind();
+		}
+	}
+	Hotspots.Reset();
+}
+
+void ALanGameMode::HandleHotspotClicked(const FName EventId)
+{
+	if (IsValid(RunSubsystem))
+	{
+		RunSubsystem->FilmClip(EventId);
+	}
+}
+
+void ALanGameMode::HandleClipFilmed(const FName EventId)
+{
+	for (ALanHotspot* Hotspot : Hotspots)
+	{
+		if (IsValid(Hotspot) && Hotspot->EventId == EventId)
+		{
+			Hotspot->SetFilmed(true);
+		}
+	}
+}
+
+void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow& Row, const ETone Tone)
+{
+	if (IsValid(EventPlayer))
+	{
+		EventPlayer->PlayBeat(Row, Tone, BeatIndex);
+	}
+}
+
+void ALanGameMode::HandleBeatFinished(const int32 BeatIndex)
+{
+	if (IsValid(RunSubsystem))
+	{
+		RunSubsystem->NotifyBeatFinished(BeatIndex);
+	}
+}
