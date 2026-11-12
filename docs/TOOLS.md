@@ -35,3 +35,9 @@ Run `python <hub>\Tools\test_tools.py` after filling `<hub>\.env`; paste the res
 
 ## Cursor
 Free plan + $50 in credits that expire 7 days after claiming. Treat it as a human-driven burst tool (big refactors, a second opinion) and it is the LAST provider in every worker chain (agents.json), so credits are spent only when claude/codex/agy fail. Skip it with `-Skip cursor`.
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a sitting cat figurine, pink and cream | RawAssets\meshy\toy_cat_sit.glb |
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a tall downtown office tower with a grid of windows | RawAssets\meshy\toy_tower_a.glb |
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a small suburban house with a pitched roof and a chimney | RawAssets\meshy\toy_house_a.glb |
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a small round person figurine on a disc base, waving | RawAssets\meshy\toy_figurine_a.glb |
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a chunky toy taxi car | RawAssets\meshy\toy_car_a.glb |
+| 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a small flying saucer with a dome and three lights | RawAssets\meshy\toy_ufo_a.glb |

@@ -1,3 +1,9 @@
 name,source,license,url,target_path
 Bungee-Regular,RawAssets/fonts/Bungee-Regular.ttf,OFL,https://fonts.google.com/specimen/Bungee,/Game/_Game/UI/Fonts
 Nunito-Regular,RawAssets/fonts/Nunito-Regular.ttf,OFL,https://fonts.google.com/specimen/Nunito,/Game/_Game/UI/Fonts
+toy_tower_a,RawAssets/meshy/toy_tower_a.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy
+toy_house_a,RawAssets/meshy/toy_house_a.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy
+toy_cat_sit,RawAssets/meshy/toy_cat_sit.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy
+toy_figurine_a,RawAssets/meshy/toy_figurine_a.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy
+toy_car_a,RawAssets/meshy/toy_car_a.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy
+toy_ufo_a,RawAssets/meshy/toy_ufo_a.glb,Meshy (generated; commercial use per plan),https://www.meshy.ai,/Game/_Game/ThirdParty/Meshy

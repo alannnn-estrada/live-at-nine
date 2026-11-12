@@ -27,12 +27,12 @@ Main assigns; workers only append under *Requests*.
 | T15 | ui | broadcast feed PresentBeat (headline/ticker/chat/meter); main wired GameMode + numbered Chat.csv keys | merged |
 | T16 | tools | Meshy batch 1 (6 toy models) | running |
 | T17 | reviewer | review of T14/T15/hotspot/GetHand | running |
-| T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | dispatched; rename from T16 to avoid collision with tools task |
+| T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | committed `0e4a27f` via Cursor; review/PIE validation and merge deferred until Shipping cook finishes |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
 - Shipping package #1 and D9 zip verification wait for G1; `Tools/package.ps1` is ready.
-- T16 brief: `docs/tasks/T16-broadcast-layout.md`.
+- T18 brief: `docs/tasks/T18-broadcast-layout.md`.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z

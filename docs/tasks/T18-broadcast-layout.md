@@ -1,0 +1,3 @@
+# T18 Broadcast overlay layout (agent: UI)
+
+Inspect the existing T15 broadcast overlay and fix the issues confirmed in latest PIE: a 2-line headline overlaps chat and hides part of the ticker; the ticker also overlaps the Skip control; pausing/rebuilding Broadcast loses the current feed. Touch only `Source/*/UI/*`, reuse current widgets and helpers, and keep the headline, ticker, chat, meter, and Skip usable at 16:9. No new assets or dependencies. Do not launch Unreal Editor or use CUA; main owns editor validation and will verify in PIE after packaging. Report changed files, the cause of each issue, and what main must check.
