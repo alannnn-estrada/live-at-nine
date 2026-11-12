@@ -69,30 +69,88 @@ void ALanReconPawn::SetActive(const bool bInActive)
 		bRmbDown = false;
 		bMmbDown = false;
 		bShiftDown = false;
-		SetActorTickEnabled(false);
-		return;
 	}
 
 	UpdateTickEnabled();
 }
 
-void ALanReconPawn::Tick(const float DeltaSeconds)
+void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDistance, const float InYawOffsetDeg)
 {
-	Super::Tick(DeltaSeconds);
-	if (!bActive)
+	if (!bBroadcastFocused)
+	{
+		BroadcastHomeFocusPoint = CurrentFocusPoint;
+		BroadcastHomeDistance = CurrentDistance;
+		BroadcastHomeYaw = CurrentYaw;
+		BroadcastHomePitch = CurrentPitch;
+	}
+
+	bBroadcastFocused = true;
+	bBroadcastReturning = false;
+	BroadcastBaseYaw = BroadcastHomeYaw + InYawOffsetDeg;
+	BroadcastDriftElapsed = 0.0f;
+	TargetFocusPoint = Point;
+	TargetDistance = FMath::Clamp(InDistance > 0.0f ? InDistance : BroadcastFocusDistance, 600.0f, 4000.0f);
+	TargetYaw = BroadcastBaseYaw;
+	TargetPitch = FMath::Clamp(BroadcastFocusPitch, 20.0f, 80.0f);
+	bRmbDown = false;
+	bMmbDown = false;
+	bShiftDown = false;
+	SetActorTickEnabled(true);
+}
+
+void ALanReconPawn::EndBroadcastFocus(const bool bWide)
+{
+	if (!bBroadcastFocused)
 	{
 		return;
 	}
 
-	CurrentFocusPoint = FMath::VInterpTo(CurrentFocusPoint, TargetFocusPoint, DeltaSeconds, 10.0f);
-	CurrentDistance = FMath::FInterpTo(CurrentDistance, TargetDistance, DeltaSeconds, 10.0f);
-	CurrentYaw = FMath::FInterpTo(CurrentYaw, TargetYaw, DeltaSeconds, 12.0f);
-	CurrentPitch = FMath::FInterpTo(CurrentPitch, TargetPitch, DeltaSeconds, 12.0f);
+	bBroadcastFocused = false;
+	bBroadcastReturning = true;
+	TargetFocusPoint = BroadcastHomeFocusPoint;
+	TargetDistance = bWide ? BroadcastHomeDistance : CurrentDistance;
+	TargetYaw = BroadcastHomeYaw;
+	TargetPitch = BroadcastHomePitch;
+	BroadcastHomeFocusPoint = FVector::ZeroVector;
+	BroadcastHomeDistance = 0.0f;
+	BroadcastHomeYaw = 0.0f;
+	BroadcastHomePitch = 0.0f;
+	UpdateTickEnabled();
+}
+
+bool ALanReconPawn::IsBroadcastFocused() const
+{
+	return bBroadcastFocused;
+}
+
+void ALanReconPawn::Tick(const float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bActive && !bBroadcastFocused && !bBroadcastReturning)
+	{
+		return;
+	}
+
+	if (bBroadcastFocused)
+	{
+		BroadcastDriftElapsed += DeltaSeconds;
+		TargetYaw = BroadcastBaseYaw + BroadcastDriftDegreesPerSecond * BroadcastDriftElapsed;
+	}
+
+	const float InterpSpeed = bBroadcastFocused || bBroadcastReturning ? BroadcastFocusInterpSpeed : 10.0f;
+	CurrentFocusPoint = FMath::VInterpTo(CurrentFocusPoint, TargetFocusPoint, DeltaSeconds, InterpSpeed);
+	CurrentDistance = FMath::FInterpTo(CurrentDistance, TargetDistance, DeltaSeconds, InterpSpeed);
+	CurrentYaw = FMath::FInterpTo(CurrentYaw, TargetYaw, DeltaSeconds, InterpSpeed);
+	CurrentPitch = FMath::FInterpTo(CurrentPitch, TargetPitch, DeltaSeconds, InterpSpeed);
 
 	const FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f); // UE pitch > 0 looks UP; the orbit camera must look down
 	SetActorLocation(CurrentFocusPoint);
 	Camera->SetRelativeLocation(CameraRotation.Vector() * -CurrentDistance);
 	Camera->SetRelativeRotation(CameraRotation);
+	if (bBroadcastReturning && !IsSmoothingActive())
+	{
+		bBroadcastReturning = false;
+	}
 	UpdateTickEnabled();
 }
 
@@ -113,7 +171,7 @@ void ALanReconPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 void ALanReconPawn::BeginOrbit()
 {
-	if (!bActive)
+	if (!bActive || bBroadcastFocused)
 	{
 		return;
 	}
@@ -130,7 +188,7 @@ void ALanReconPawn::EndOrbit()
 
 void ALanReconPawn::BeginPan()
 {
-	if (!bActive)
+	if (!bActive || bBroadcastFocused)
 	{
 		return;
 	}
@@ -147,7 +205,7 @@ void ALanReconPawn::EndPan()
 
 void ALanReconPawn::BeginShift()
 {
-	if (!bActive)
+	if (!bActive || bBroadcastFocused)
 	{
 		return;
 	}
@@ -164,7 +222,7 @@ void ALanReconPawn::EndShift()
 
 void ALanReconPawn::OrbitX(const float Value)
 {
-	if (!bActive)
+	if (!bActive || bBroadcastFocused)
 	{
 		return;
 	}
@@ -185,7 +243,7 @@ void ALanReconPawn::OrbitX(const float Value)
 
 void ALanReconPawn::OrbitY(const float Value)
 {
-	if (!bActive)
+	if (!bActive || bBroadcastFocused)
 	{
 		return;
 	}
@@ -205,7 +263,7 @@ void ALanReconPawn::OrbitY(const float Value)
 
 void ALanReconPawn::Zoom(const float Value)
 {
-	if (bActive && !FMath::IsNearlyZero(Value))
+	if (bActive && !bBroadcastFocused && !FMath::IsNearlyZero(Value))
 	{
 		TargetDistance = FMath::Clamp(TargetDistance - Value * ZoomStep, 600.0f, 4000.0f);
 		SetActorTickEnabled(true);
@@ -231,7 +289,7 @@ bool ALanReconPawn::IsSmoothingActive() const
 
 void ALanReconPawn::UpdateTickEnabled()
 {
-	SetActorTickEnabled(bActive && (bRmbDown || bMmbDown || bShiftDown || IsSmoothingActive()));
+	SetActorTickEnabled(bBroadcastFocused || bBroadcastReturning || (bActive && (bRmbDown || bMmbDown || bShiftDown || IsSmoothingActive())));
 }
 
 void ALanReconPlayerController::BeginPlay()

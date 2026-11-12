@@ -89,6 +89,17 @@ void ALanEventPlayer::StopAll()
 	}
 }
 
+bool ALanEventPlayer::GetDistrictCenter(const FName District, FVector& Out) const
+{
+	if (const FVector* Center = DistrictCenters.Find(District))
+	{
+		Out = *Center;
+		return true;
+	}
+
+	return false;
+}
+
 void ALanEventPlayer::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

@@ -35,6 +35,7 @@ public:
 
 	void PlayBeat(const FLanEventRow& Row, ETone Tone, int32 BeatIndex);
 	void StopAll();
+	bool GetDistrictCenter(FName District, FVector& Out) const;
 
 protected:
 	virtual void Tick(float DeltaSeconds) override;
