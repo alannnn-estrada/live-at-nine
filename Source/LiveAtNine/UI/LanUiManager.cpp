@@ -1,25 +1,56 @@
 #include "UI/LanUiManager.h"
 
+#include "Core/LanSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
-#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/LanEditScreen.h"
 
 void ULanUiManager::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	ULanSettings::Get()->ApplyAll();
+	SettingsBinding.GetVolume = [](int32 Bus) -> float
+	{
+		const ULanSettings* S = ULanSettings::Get();
+		switch (Bus)
+		{
+		case 0: return S->MasterVolume;
+		case 1: return S->MusicVolume;
+		case 2: return S->SfxVolume;
+		default: return 1.f;
+		}
+	};
+	SettingsBinding.SetVolume = [](int32 Bus, float Value)
+	{
+		ULanSettings* S = ULanSettings::Get();
+		switch (Bus)
+		{
+		case 0: S->SetMasterVolume(Value); break;
+		case 1: S->SetMusicVolume(Value); break;
+		case 2: S->SetSfxVolume(Value); break;
+		default: return;
+		}
+		S->Save();
+	};
+	SettingsBinding.OnLanguageChanged = [](ELanLanguage Language)
+	{
+		ULanSettings* S = ULanSettings::Get();
+		S->SetLanguage(Language);
+		S->Save();
+	};
 	SettingsBinding.GetFullscreen = []() -> bool
 	{
-		const UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+		const ULanSettings* S = ULanSettings::Get();
 		return S && S->GetFullscreenMode() != EWindowMode::Windowed;
 	};
 	SettingsBinding.SetFullscreen = [](bool bFull)
 	{
-		if (UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+		if (ULanSettings* S = ULanSettings::Get())
 		{
 			S->SetFullscreenMode(bFull ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
 			S->ApplySettings(false);
+			S->Save();
 		}
 	};
 }

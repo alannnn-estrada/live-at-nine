@@ -38,9 +38,10 @@ public:
 	virtual FBroadcastResult GetLastResult() const override { return Last; }
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return Ending; }
+	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
 	virtual void StartRun(FName ContractId) override;
 	virtual void BeginRecon() override;
-	virtual void FilmClip(FName HotspotId) override;
+	virtual void FilmClip(FName EventId) override;
 	virtual void EndRecon() override;
 	virtual void PlaceCard(int32 Slot, FName EventId) override;
 	virtual void SetTone(int32 Slot, ETone Tone) override;
@@ -57,6 +58,7 @@ private:
 	int32 Strikes = 3;
 	FName Contract;
 	FName Ending;
+	bool bPerfectWeek = false;
 	FLanStats Stats;
 	TArray<FName> Hand;
 	TArray<FName> Spice;

@@ -102,6 +102,7 @@ void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)
 	Strikes = 3;
 	Contract = FName("zoompop");
 	Ending = FName("hero");
+	bPerfectWeek = Screen == ELanUiScreen::Ending;
 	Stats.Fear = 20.f;
 	Stats.Trust = 70.f;
 	Stats.Catness = 10.f;
@@ -166,7 +167,7 @@ void ULanFakeRunView::BeginRecon()
 	Changed.Broadcast();
 }
 
-void ULanFakeRunView::FilmClip(FName HotspotId)
+void ULanFakeRunView::FilmClip(FName EventId)
 {
 	if (Phase != EDayPhase::Recon)
 	{
@@ -181,27 +182,10 @@ void ULanFakeRunView::FilmClip(FName HotspotId)
 	{
 		return;
 	}
-	// The fake has no hotspots: use the hotspot id if it names a grounded row, else the next unfilmed grounded one.
-	FName Pick = NAME_None;
-	const FLanEventRow* Direct = Rows.Find(HotspotId);
-	if (Direct && Direct->bGrounded && !Hand.Contains(HotspotId))
+	const FLanEventRow* Row = Rows.Find(EventId);
+	if (Row && Row->bGrounded && !Hand.Contains(EventId))
 	{
-		Pick = HotspotId;
-	}
-	else
-	{
-		for (const TPair<FName, FLanEventRow>& P : Rows)
-		{
-			if (P.Value.bGrounded && !Hand.Contains(P.Key))
-			{
-				Pick = P.Key;
-				break;
-			}
-		}
-	}
-	if (!Pick.IsNone())
-	{
-		Hand.Add(Pick);
+		Hand.Add(EventId);
 		Changed.Broadcast();
 	}
 }

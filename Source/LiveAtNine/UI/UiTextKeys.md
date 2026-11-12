@@ -21,17 +21,10 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.title.footer | KRZY-TV - Fernwick |
 | ui.contract.header | Pick your assignment |
 | ui.contract.sub | Dolores has three ideas for this week. Choose one. |
-| ui.contract.zoompop.name | ZoomPop Mania |
-| ui.contract.zoompop.desc | Get Buzz to 70 by the end of Day 7. |
-| ui.contract.cats.name | Cat Invasion |
-| ui.contract.cats.desc | Get Catness to 80 by the end of Day 7. |
-| ui.contract.panic.name | Total Panic |
-| ui.contract.panic.desc | Get Fear to 80 by the end of Day 7. |
 | ui.brief.from | From the desk of Dolores Vance |
 | ui.brief.story | Today's real story |
 | ui.brief.quota | Quota: {0} |
 | ui.brief.complication | Complication |
-| ui.brief.nocomplication | None. Try not to mess it up. |
 | ui.brief.roll | Roll tape |
 | ui.recon.clips | Clips filmed: {0}/{1} |
 | ui.recon.hint | Click a glowing spot to film it. |
@@ -117,5 +110,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 |---|---|---|
 | day.N.story | Brief, real story of day N | day.1.story = Rain on 5th Street |
 | day.N.complication | Brief; missing key => `ui.brief.nocomplication` | (none on day 1) |
-| boss.N.pass / boss.N.fail / boss.N.great | Debrief Dolores line; missing key => line hidden | boss.1.pass = Fine. Thirty is thirty. |
+| contract.ID.name / contract.ID.desc | Contract card and progress label; IDs are `zoompop`, `cats`, `panic` | contract.zoompop.name = ZoomPop Mania |
+| boss.N.pass / boss.N.fail / boss.N.great | Debrief Dolores line; missing key renders `[key]` | boss.1.pass = Day one passed. |
 | ending.ID.title / ending.ID.text | Ending (ID = `GetEndingId()`, assumed `hero`, `mogul`, `disappointed`, `pinkslip`, `honest`) | ending.hero.title = Hero of the Airwaves |
+| ending.perfect.line | Ending line shown when `IsPerfectWeek()` is true | Seven clean days. |
