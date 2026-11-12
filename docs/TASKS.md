@@ -11,18 +11,18 @@ Main assigns; workers only append under *Requests*.
 ## Active
 | id | agent | task | contract | done when | status |
 |----|-------|------|----------|-----------|--------|
-| T1 | gameplay | types, rating calculator, LanText, RunView iface, CSV seed data, tests | EventRow, BroadcastInput/Result, Text, RunView | compiles; >= 8 rating tests | dispatched 2026-11-12 00:0x |
-| T3 | ui | code-built UMG screens + preview actor | RunView, Text, RunState | compiles; preview covers every screen | dispatched |
-| T6 | content | text seed CSVs (names, facts, anchors, days, contracts) | - | CSVs parse, counts match | dispatched |
-| T5 | world | hotspot, recon pawn, event player, city mood | BeatPlayback, Hotspot, EventRow | compiles; PlayBeat fires OnBeatFinished | dispatched |
+| B1 | main | compile check of merged T1/T3/T5 (Game target build via Build.bat; editor is open) | - | 0 errors | build 2 running (build 1 failed: CsvParser include, fixed) |
+| T2 | gameplay | `ULanRunSubsystem`, ULanSettings, full-week test | RunState, RunView v1.1 | tests pass | dispatched |
+| T3b | ui | adapt to contract v1.1 (FilmClip/EndRecon, ids, clear slot, 2x) | RunView v1.1 | compiles | dispatched |
 
 ## Queued
-- T2 gameplay run subsystem (after T1 merge) · T6 content text seed (brief ready) · T7 text content (headlines/chat/boss/endings, after T6) · T8 city-mood data · T9 asset import script
+- T7 content: headlines/chat/boss/endings text (needs caps from GAME_DESIGN 8) · T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script · T10 reviewer pass on merged T1/T5 · main: DataTable imports from CSV, GameMode + default map, fonts, replace hotspot spheres with ALanHotspot
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
 
 ## Done
+- 2026-11-12 T1 (gameplay), T3 (ui), T5 (world), T6 (content) merged. Reports reviewed; open items turned into contract v1.1 (ids, FilmClip/EndRecon).
 - 2026-11-12 L_Fernwick gray-box built via MCP (docs/art/2026-11-12/graybox_v1.png).
 - 2026-11-12 T4 tools merged (gen3d/genimg/credits, dry-run OK, reviewed by main: help + dry-run run clean). THIRD_PARTY.md seeded with Bungee + Nunito.
 - 2026-11-11 23:00 jam start; project `LiveAtNine` exists (C++ blank).
