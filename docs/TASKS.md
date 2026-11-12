@@ -75,5 +75,8 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-11 23:00 jam start; project `LiveAtNine` exists (C++ blank).
 - 2026-11-11 23:5x B0 docs bootstrap: DECISIONS D1-D8, EDITOR_NOTES, ART 1-3 locked, CONTRACTS v1 (+Text, RunView), agents.json (jam roster), DEVLOG day 0 + day0.html, `Tools/mcp.py` (HTTP MCP client), Build.cs modules. Commit `docs: ...`.
 
+## Human to-do (itch)
+- Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
+
 ## Devlog posted
 - Day 0: no (html at docs/devlog/day0.html; humans post it on itch)
