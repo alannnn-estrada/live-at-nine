@@ -1,0 +1,41 @@
+// ILanRunView: CONTRACTS "RunView v1". Pure interface; ULanRunSubsystem (T2) implements it, UI codes against it.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Core/LanTypes.h"
+#include "Core/LanEventRow.h"
+
+DECLARE_MULTICAST_DELEGATE(FOnLanRunChanged); // fired on ANY state change (phase, stats, hand, slots, result)
+
+class ILanRunView
+{
+public:
+	virtual ~ILanRunView() = default;
+
+	virtual FOnLanRunChanged& OnChanged() = 0;
+
+	// read
+	virtual EDayPhase GetPhase() const = 0;
+	virtual int32 GetDayIndex() const = 0;                 // 1-based
+	virtual int32 GetQuota() const = 0;
+	virtual int32 GetStrikes() const = 0;                  // remaining pink slips (3..0)
+	virtual FName GetContractId() const = 0;
+	virtual const FLanStats& GetStats() const = 0;
+	virtual TArray<FName> GetHand() const = 0;             // event ids (clips + dealt)
+	virtual TArray<FName> GetSpice() const = 0;            // joker ids available today
+	virtual FBeatPick GetSlot(int32 Slot) const = 0;       // EventId == NAME_None when empty
+	virtual bool IsToneUnlocked(ETone Tone) const = 0;
+	virtual bool CanGoLive() const = 0;
+	virtual FBroadcastResult GetPreview() const = 0;       // uses current slots, noise 0
+	virtual FBroadcastResult GetLastResult() const = 0;    // after Broadcast
+	virtual FLanEventRow GetEventRow(FName EventId) const = 0;
+	virtual FName GetEndingId() const = 0;
+
+	// intents (same semantics as the RunState API)
+	virtual void StartRun(FName ContractId) = 0;
+	virtual void BeginRecon() = 0;
+	virtual void PlaceCard(int32 Slot, FName EventId) = 0;
+	virtual void SetTone(int32 Slot, ETone Tone) = 0;
+	virtual void GoLive() = 0;
+	virtual void NextDay() = 0;
+};
