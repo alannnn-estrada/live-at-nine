@@ -9,6 +9,7 @@ Main assigns; workers only append under *Requests*.
 2. Shipping package #1 (`Tools/package.ps1 -TeamName DevBuild`) running; then verify D9 loose CSVs in the zip, launch it, check F3 overlay + fps.
 3. Done: T16 (Meshy generation from main; codex sandbox blocks sockets) 6 toy models imported to /Game/_Game/ThirdParty/Meshy (cat, figurine, car, UFO good; tower 10k tris + noisy -> not used); T17 review (verdict FIX FIRST, see below). Art pass v1: M_Toy + 8 palette MIs, districts tinted, key/sky light + PP volume.
 4. Then: import batch 1 + palette master material + outline PP + lighting (ART.md sec 3) in the editor; artcritic loop; fal icons; audio.
+4b. fal icon test (16 event icons) works but every image draws a city backdrop -> not usable as small card icons; keep in RawAssets/fal as itch/marketing art candidates. Card icon = code-built glyph/emoji-free shapes instead (UI worker) or re-prompt with 'on plain white, no buildings'.
 5. Open: broadcast ticker overlaps SKIP button; Pause during Broadcast loses the feed; hotspot "filmed" tint looks white.
 
 ## Review T17 follow-ups
