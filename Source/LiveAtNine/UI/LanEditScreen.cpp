@@ -262,7 +262,7 @@ namespace
 				}
 				Desc = FString::Join(TArray<FString>(Words.GetData(), FMath::Max(Keep, 1)), TEXT(" ")).TrimEnd() + TEXT("…");
 			}
-			return FMath::CeilToFloat(M->GetMaxCharacterHeight(F) * DescMaxLines) + 2.f;
+			return static_cast<float>(M->GetMaxCharacterHeight(F) * DescMaxLines) + 2.f;
 		}
 		if (Desc.Len() > DescFallbackChars)
 		{
