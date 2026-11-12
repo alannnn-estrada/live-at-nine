@@ -15,6 +15,9 @@ class LIVEATNINE_API ALanReconPawn : public APawn
 public:
 	ALanReconPawn();
 
+	UFUNCTION(BlueprintCallable, Category = "Recon Camera")
+	void SetActive(bool bInActive);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recon Camera")
 	FVector FocusPoint = FVector::ZeroVector;
 
@@ -57,6 +60,7 @@ private:
 	bool bRmbDown = false;
 	bool bMmbDown = false;
 	bool bShiftDown = false;
+	bool bActive = true;
 
 	static void RegisterInputMappings();
 	void BeginOrbit();
@@ -69,6 +73,8 @@ private:
 	void OrbitY(float Value);
 	void Zoom(float Value);
 	void ClampFocus();
+	void UpdateTickEnabled();
+	bool IsSmoothingActive() const;
 };
 
 UCLASS()

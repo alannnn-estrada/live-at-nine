@@ -20,8 +20,8 @@ ULanUiSettings::ULanUiSettings()
 		C.Target = Target;
 	};
 	Add(TEXT("zoompop"), ELanUiStat::Buzz, 70.f);        // ZoomPop Mania
-	Add(TEXT("catinvasion"), ELanUiStat::Catness, 80.f); // Cat Invasion
-	Add(TEXT("totalpanic"), ELanUiStat::Fear, 80.f);     // Total Panic
+	Add(TEXT("cats"), ELanUiStat::Catness, 80.f);        // Cat Invasion
+	Add(TEXT("panic"), ELanUiStat::Fear, 80.f);          // Total Panic
 }
 
 namespace LanUi

@@ -66,6 +66,5 @@ void ALanHotspot::HandleActorClicked(AActor* TouchedActor, FKey ButtonPressed)
 		return;
 	}
 
-	SetFilmed(true);
-	OnHotspotClicked.ExecuteIfBound(Id);
+	OnHotspotClicked.ExecuteIfBound(EventId);
 }

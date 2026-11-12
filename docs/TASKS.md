@@ -2,22 +2,21 @@
 
 Main assigns; workers only append under *Requests*.
 
-## Next actions (main, keep <= 10 lines)
-1. Gray-box `L_Fernwick` done and saved (3 districts, studio desk, 4 placeholder hotspot spheres). Next: GameMode + default map, swap spheres for `ALanHotspot` after T5 merge, shrink floor.
-2. When T1/T5 finish: review, compile (editor closed or Live Coding), merge. T1 -> then dispatch T2 (`docs/tasks/T2-run-subsystem.md`), T6 (content) can go any time.
-3. Main editor work: gray-box level `L_Fernwick` (3 districts as boxes, 4 hotspot spheres, studio desk), GameMode, orbit pawn wiring.
-4. Fonts Bungee + Nunito: human downloads (Google Fonts, OFL) into `RawAssets/fonts/` -> main imports.
+## Next actions (main, keep <= 10 lines)  [state at usage-limit stop, 2026-11-12 ~00:50]
+1. Editor is OPEN (launched by main; allowed, see memory) with the module built from merge wave 1 + T2/T3b. MCP ready (`python Tools\mcp.py`). Automation tests discovered: `LiveAtNine.Rating.*`, `.Run.*`, `.Text.*`. NEXT: run them (`AutomationTestToolset.RunTestsByFilter {"filterExpression":"LiveAtNine"}` then `GetTestResults`), fix failures.
+2. Workers running in background (dispatched 00:4x): T2b gameplay (logs `_worktrees\logs\gameplay3.out`), T3c ui (`ui3.out`), T5b world (`world3.out`). When each prints "Committed on agent/<x>": read report, merge `agent/<x>`, build Editor target with editor CLOSED (`Build.bat LiveAtNineEditor Win64 Development -Project=...`; Game target build also works with editor open), reopen editor myself.
+3. After merge: regenerate `Content/_Game/Data/Text/Ui.csv` from `UiTextKeys.md` (missing e.g. `ui.broadcast.speed`), import fonts in editor (drag `RawAssets/fonts/*.ttf` to `/Game/_Game/UI/Fonts`, names `Bungee-Regular`, `Nunito-Regular`; no font import tool exists), create GameMode + default map `L_Fernwick`, replace placeholder spheres with `ALanHotspot`, place `ALanUiPreviewActor`, first screenshots.
+4. Gate G1 target ~13:00: one full day playable. Then Shipping package #1 (verify CSV staging, D9).
 
 ## Active
-| id | agent | task | contract | done when | status |
-|----|-------|------|----------|-----------|--------|
-| T1 | gameplay | types, rating calculator, LanText, RunView iface, CSV seed data, tests | EventRow, BroadcastInput/Result, Text, RunView | compiles; >= 8 rating tests | dispatched 2026-11-12 00:0x |
-| T3 | ui | code-built UMG screens + preview actor | RunView, Text, RunState | compiles; preview covers every screen | dispatched |
-| T6 | content | text seed CSVs (names, facts, anchors, days, contracts) | - | CSVs parse, counts match | dispatched |
-| T5 | world | hotspot, recon pawn, event player, city mood | BeatPlayback, Hotspot, EventRow | compiles; PlayBeat fires OnBeatFinished | dispatched |
+| id | agent | task | status |
+|----|-------|------|--------|
+| T2b | gameplay | review fixes (finale scaling, FilmClip EventId, IsPerfectWeek, re-entrancy, no-op events, tests) | dispatched, running |
+| T3c | ui | review fixes (contract keys, settings binding, ending perfect line) | dispatched, running |
+| T5b | world | hotspot no self-dim, recon pawn tick gating | dispatched, running |
 
 ## Queued
-- T2 gameplay run subsystem (after T1 merge) · T6 content text seed (brief ready) · T7 text content (headlines/chat/boss/endings, after T6) · T8 city-mood data · T9 asset import script
+- T7 content: headlines/chat/boss/endings text (needs caps from GAME_DESIGN 8) · T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script · T10 reviewer pass on merged T1/T5 · main: DataTable imports from CSV, GameMode + default map, fonts, replace hotspot spheres with ALanHotspot
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
@@ -26,6 +25,9 @@ Main assigns; workers only append under *Requests*.
 - _(gameplay, 2026-11-12)_ main (config): `DefaultEngine.ini` `[/Script/Engine.Engine] GameUserSettingsClassName=/Script/LiveAtNine.LanSettings` (optional, falls back to CDO) and stage `Content/_Game/Data` as non-UFS (`+DirectoriesToAlwaysStageAsNonUFS=(Path="_Game/Data")`): tables + text CSVs are read from disk.
 
 ## Done
+- 2026-11-12 T7 content merged (CSV quoting fixed by main), T10 review done (verdict FIX FIRST, findings turned into T2b/T3c/T5b + D9/D10 + contracts v1.2), fonts Bungee/Nunito in RawAssets/fonts, editor target built and editor relaunched with MCP.
+- 2026-11-12 T2 (run subsystem + settings + FullWeek test) and T3b (UI v1.1) merged; main fixed 3 UI compile errors (missing includes, shadowed `Slot`) and the CsvParser include; Game target builds clean (build 4).
+- 2026-11-12 T1 (gameplay), T3 (ui), T5 (world), T6 (content) merged. Reports reviewed; open items turned into contract v1.1 (ids, FilmClip/EndRecon).
 - 2026-11-12 L_Fernwick gray-box built via MCP (docs/art/2026-11-12/graybox_v1.png).
 - 2026-11-12 T4 tools merged (gen3d/genimg/credits, dry-run OK, reviewed by main: help + dry-run run clean). THIRD_PARTY.md seeded with Bungee + Nunito.
 - 2026-11-11 23:00 jam start; project `LiveAtNine` exists (C++ blank).

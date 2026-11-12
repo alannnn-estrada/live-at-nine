@@ -102,6 +102,7 @@ void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)
 	Strikes = 3;
 	Contract = FName("zoompop");
 	Ending = FName("hero");
+	bPerfectWeek = Screen == ELanUiScreen::Ending;
 	Stats.Fear = 20.f;
 	Stats.Trust = 70.f;
 	Stats.Catness = 10.f;
@@ -166,11 +167,43 @@ void ULanFakeRunView::BeginRecon()
 	Changed.Broadcast();
 }
 
+void ULanFakeRunView::FilmClip(FName EventId)
+{
+	if (Phase != EDayPhase::Recon)
+	{
+		return;
+	}
+	int32 Clips = 0;
+	for (const FName& Id : Hand)
+	{
+		Clips += GetEventRow(Id).bGrounded ? 1 : 0;
+	}
+	if (Clips >= 3)
+	{
+		return;
+	}
+	const FLanEventRow* Row = Rows.Find(EventId);
+	if (Row && Row->bGrounded && !Hand.Contains(EventId))
+	{
+		Hand.Add(EventId);
+		Changed.Broadcast();
+	}
+}
+
+void ULanFakeRunView::EndRecon()
+{
+	if (Phase == EDayPhase::Recon)
+	{
+		Phase = EDayPhase::Edit;
+		Changed.Broadcast();
+	}
+}
+
 void ULanFakeRunView::PlaceCard(int32 Slot, FName EventId)
 {
 	for (FBeatPick& S : Slots)
 	{
-		if (S.EventId == EventId)
+		if (!EventId.IsNone() && S.EventId == EventId)
 		{
 			S.EventId = NAME_None; // a card sits in one slot only
 		}
