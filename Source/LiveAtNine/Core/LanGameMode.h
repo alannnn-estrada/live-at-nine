@@ -32,6 +32,7 @@ private:
 	void HandleHotspotClicked(FName EventId);
 	void HandleClipFilmed(FName EventId);
 	void HandlePhaseChanged(EDayPhase NewPhase);
+	class ALanReconPawn* GetReconPawn() const;
 	void HandleStatsChanged(const FLanStats& Stats);
 	void HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 	void HandleBeatFinished(int32 BeatIndex);

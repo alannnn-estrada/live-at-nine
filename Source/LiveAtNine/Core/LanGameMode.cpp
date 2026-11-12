@@ -174,6 +174,13 @@ void ALanGameMode::Unwire()
 	Hotspots.Reset();
 }
 
+ALanReconPawn* ALanGameMode::GetReconPawn() const
+{
+	const UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	return PC ? Cast<ALanReconPawn>(PC->GetPawn()) : nullptr;
+}
+
 void ALanGameMode::HandleHotspotClicked(const FName EventId)
 {
 	if (IsValid(RunSubsystem))
@@ -196,6 +203,13 @@ void ALanGameMode::HandleClipFilmed(const FName EventId)
 // Clips are per day: re-arm every hotspot when a new day's Recon starts (Day 2+ was unplayable otherwise).
 void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 {
+	if (NewPhase != EDayPhase::Broadcast)
+	{
+		if (ALanReconPawn* Pawn = GetReconPawn())
+		{
+			Pawn->EndBroadcastFocus(true); // T30: back to the wide home view
+		}
+	}
 	if (NewPhase != EDayPhase::Recon)
 	{
 		return;
@@ -222,6 +236,12 @@ void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow
 	if (IsValid(EventPlayer))
 	{
 		EventPlayer->PlayBeat(Row, Tone, BeatIndex);
+		// T30: push the broadcast camera in on this beat's district; alternate the side so shots differ.
+		FVector Center;
+		if (ALanReconPawn* Pawn = GetReconPawn(); Pawn && EventPlayer->GetDistrictCenter(Row.District, Center))
+		{
+			Pawn->BeginBroadcastFocus(Center, 0.0f, (BeatIndex % 2 == 0) ? 22.0f : -22.0f);
+		}
 	}
 	if (UiManager)
 	{
