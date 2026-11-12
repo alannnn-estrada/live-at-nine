@@ -83,7 +83,19 @@ struct FLanCityModifier
 	float WeightDelta[LanConst::NumSegments] = {};
 };
 
-/** Contracts.csv (D1): the week's goal "Stat >= Threshold at the end of the last day". Row name = contract id. */
+/** Contracts.csv (D1): DataTable row schema. Row name = contract id. */
+USTRUCT(BlueprintType)
+struct FLanContractRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** Fear | Trust | Catness | Buzz */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Stat;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Threshold = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHidden = false;
+};
+
+/** Runtime contract def built from Contracts.csv / FLanContractRow. */
 struct FLanContractDef
 {
 	FName Id;
@@ -146,7 +158,7 @@ struct FLanTables
 	float StartStrikes = 0.f;           // pink slips (3)
 	float ZoomPopBossBonus = 0.f;       // day complication zoompop_required: Rating x this if a beat is ZoomPop (1.2)
 	float ZoomPopBossPenalty = 0.f;     // ... Rating x this if ignored (0.7)
-	float FinaleDeltaMult = 0.f;        // complication finale: stat deltas x this (2 = "double rating weight")
+	float FinaleDeltaMult = 0.f;        // complication finale: Rating/segment/beat x this before quota (2); not deltas
 	float FinaleMinTags = 0.f;          // complication finale: distinct tags needed across the 3 beats (3)
 	float HeroTrustMin = 0.f;           // contract success + Trust >= this => hero, else mogul (50)
 
@@ -155,6 +167,9 @@ struct FLanTables
 
 	/** Key -> member pointer for every Tuning.csv row. Shared by both loaders. */
 	TArray<TPair<FName, float*>> BuildTuningSlots();
+
+	/** Append one Contracts.csv / FLanContractRow. Shared by CSV and DataTable loaders. False on bad Stat. */
+	bool AddContract(FName Id, const FString& StatName, float Threshold, bool bHidden, TArray<FString>* OutErrors = nullptr);
 
 	/** Hard-wired GAME_DESIGN 6/10 numbers. FOR TESTS ONLY, never used at runtime. */
 	static FLanTables MakeDefault();
@@ -167,9 +182,10 @@ struct FLanTables
 	/** Reads Events/Tones/Segments/Days/Tuning/Contracts.csv from a folder (e.g. Content/_Game/Data) and parses them. */
 	bool LoadFromDataDir(const FString& Dir, TArray<FString>* OutErrors = nullptr);
 
-	/** Builds tables from imported DataTables (row structs above). Returns Validate(). */
+	/** Builds tables from imported DataTables (row structs above). ContractsDT optional but required for contract parity. */
 	bool LoadFromDataTables(const UDataTable* EventsDT, const UDataTable* TonesDT, const UDataTable* SegmentsDT,
-		const UDataTable* DaysDT, const UDataTable* TuningDT, TArray<FString>* OutErrors = nullptr);
+		const UDataTable* DaysDT, const UDataTable* TuningDT, TArray<FString>* OutErrors = nullptr,
+		const UDataTable* ContractsDT = nullptr);
 
 	/** Checks completeness (4 tones, 3 segments, Normalizer > 0, at least one event...). */
 	bool Validate(TArray<FString>* OutErrors = nullptr) const;

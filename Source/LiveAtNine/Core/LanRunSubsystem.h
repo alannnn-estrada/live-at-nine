@@ -17,6 +17,15 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnLanBroadcastBeat, int32 /*BeatIndex*/,
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanDayResult, const FBroadcastResult&);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanRunEnded, FName /*EndingId*/);
 
+/** Pure complication modifiers (CONTRACTS v1.2). Applied to a calculator result before the quota check. */
+namespace LanRunMath
+{
+	/** Day-7 finale: scale Rating / SegmentRating / BeatRating by Mult (not stat deltas). */
+	LIVEATNINE_API void ApplyFinaleRatingWeight(FBroadcastResult& R, float Mult);
+	/** Boss ZoomPop day: scale Rating / SegmentRating / BeatRating and Buzz delta by Mult. */
+	LIVEATNINE_API void ApplyZoomPopBossMult(FBroadcastResult& R, float Mult);
+}
+
 UCLASS()
 class LIVEATNINE_API ULanRunSubsystem : public UGameInstanceSubsystem, public ILanRunView
 {
@@ -50,10 +59,11 @@ public:
 	virtual FBroadcastResult GetLastResult() const override { return LastResult; }
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return EndingId; }
+	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
 
 	virtual void StartRun(FName InContractId) override;
 	virtual void BeginRecon() override;
-	virtual void FilmClip(FName HotspotId) override;
+	virtual void FilmClip(FName EventId) override;
 	virtual void EndRecon() override;
 	virtual void PlaceCard(int32 Slot, FName EventId) override;
 	virtual void SetTone(int32 Slot, ETone Tone) override;
@@ -71,8 +81,6 @@ public:
 	int32 GetLockedSlot() const { return LockedSlot; }
 	/** Clip taken by the rival today (complication rival_steals_clip), NAME_None if none. */
 	FName GetStolenClip() const { return StolenClip; }
-	/** All days so far over quota and no strike (bonus line on hero/mogul). */
-	bool IsPerfectWeek() const { return bPerfectWeek; }
 	/** Current contract: stat value and target (Debrief progress bar). False if no run / unknown contract. */
 	bool GetContractProgress(float& OutValue, float& OutTarget) const;
 	/** Tests: swap the tables (no disk) and reset the run. */
@@ -92,6 +100,7 @@ private:
 	int32 CatBeatsSoFar = 0;
 	bool bPerfectWeek = true;
 	bool bRunActive = false;
+	int32 PhaseNotifyDepth = 0;
 
 	TArray<FName> Clips;
 	TArray<FName> Hand;

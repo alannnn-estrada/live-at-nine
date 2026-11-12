@@ -31,6 +31,24 @@ namespace
 			A.Swap(i, Rng.RandRange(0, i));
 		}
 	}
+
+	void ScaleRatings(FBroadcastResult& R, float Mult)
+	{
+		R.Rating = FMath::Clamp(R.Rating * Mult, 0.f, 100.f);
+		for (float& S : R.SegmentRating) { S = FMath::Clamp(S * Mult, 0.f, 100.f); }
+		for (float& B : R.BeatRating) { B = FMath::Clamp(B * Mult, 0.f, 100.f); }
+	}
+}
+
+void LanRunMath::ApplyFinaleRatingWeight(FBroadcastResult& R, float Mult)
+{
+	ScaleRatings(R, Mult);
+}
+
+void LanRunMath::ApplyZoomPopBossMult(FBroadcastResult& R, float Mult)
+{
+	ScaleRatings(R, Mult);
+	R.Delta.Buzz *= Mult;
 }
 
 void ULanRunSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -131,9 +149,16 @@ bool ULanRunSubsystem::CanGoLive() const
 
 void ULanRunSubsystem::SetPhase(EDayPhase NewPhase)
 {
+	// Re-entrancy: a listener may call back into the API and change phase again. Only the outermost
+	// SetPhase fires OnChanged, so a stale outer notify cannot land after an inner transition.
 	Phase = NewPhase;
+	++PhaseNotifyDepth;
 	OnPhaseChanged.Broadcast(Phase);
-	ChangedDelegate.Broadcast();
+	--PhaseNotifyDepth;
+	if (PhaseNotifyDepth == 0)
+	{
+		ChangedDelegate.Broadcast();
+	}
 }
 
 void ULanRunSubsystem::ResetDay()
@@ -182,17 +207,20 @@ void ULanRunSubsystem::BeginRecon()
 	}
 }
 
-void ULanRunSubsystem::FilmClip(FName HotspotId)
+void ULanRunSubsystem::FilmClip(FName EventId)
 {
-	// Hotspot Id == the grounded event it films (level setup: ALanHotspot::Id == EventId).
-	const FLanEventRow* Row = Tables.FindEvent(HotspotId);
-	if (Phase != EDayPhase::Recon || !Row || !Row->bGrounded || Clips.Contains(HotspotId)
-		|| Clips.Num() >= FMath::RoundToInt(Tables.MaxClips))
+	// D10: argument is the hotspot's EventId. Accept grounded events or today's NewCards set.
+	const FLanEventRow* Row = Tables.FindEvent(EventId);
+	const FLanDayRow* Today = DayRow();
+	const bool bAllowedToday = Today && Today->NewCards.Contains(EventId);
+	if (Phase != EDayPhase::Recon || !Row || Clips.Contains(EventId)
+		|| Clips.Num() >= FMath::RoundToInt(Tables.MaxClips)
+		|| (!Row->bGrounded && !bAllowedToday))
 	{
 		return;
 	}
-	Clips.Add(HotspotId);
-	OnClipFilmed.Broadcast(HotspotId);
+	Clips.Add(EventId);
+	OnClipFilmed.Broadcast(EventId);
 	ChangedDelegate.Broadcast();
 }
 
@@ -269,22 +297,22 @@ void ULanRunSubsystem::PlaceCard(int32 Slot, FName EventId)
 	{
 		return;
 	}
-	if (EventId.IsNone())
+	if (!EventId.IsNone() && !Hand.Contains(EventId) && !Spice.Contains(EventId))
 	{
-		Slots[Slot].EventId = NAME_None;
+		return;
 	}
-	else
+	if (Slots[Slot].EventId == EventId)
 	{
-		if (!Hand.Contains(EventId) && !Spice.Contains(EventId))
-		{
-			return;
-		}
+		return; // no-op: do not fire OnChanged
+	}
+	if (!EventId.IsNone())
+	{
 		for (FBeatPick& Pick : Slots) // a card (and each joker) can be used once per broadcast: placing it again moves it
 		{
 			if (Pick.EventId == EventId) { Pick.EventId = NAME_None; }
 		}
-		Slots[Slot].EventId = EventId;
 	}
+	Slots[Slot].EventId = EventId;
 	ChangedDelegate.Broadcast();
 }
 
@@ -293,6 +321,10 @@ void ULanRunSubsystem::SetTone(int32 Slot, ETone Tone)
 	if (Phase != EDayPhase::Edit || !SlotInRange(Slot) || Slot == LockedSlot || !IsToneUnlocked(Tone))
 	{
 		return;
+	}
+	if (Slots[Slot].Tone == Tone)
+	{
+		return; // no-op: do not fire OnChanged
 	}
 	Slots[Slot].Tone = Tone;
 	ChangedDelegate.Broadcast();
@@ -316,17 +348,11 @@ FBroadcastResult ULanRunSubsystem::ComputeResult(bool bNoise) const
 	const FName Kind = ComplicationKind();
 	if (Kind == CompZoomPop) // boss wants ZoomPop in a beat: bonus if used, penalty if ignored
 	{
-		const float Mult = bHasZoomPop ? Tables.ZoomPopBossBonus : Tables.ZoomPopBossPenalty;
-		R.Rating = FMath::Clamp(R.Rating * Mult, 0.f, 100.f);
-		for (float& B : R.BeatRating) { B *= Mult; }
+		LanRunMath::ApplyZoomPopBossMult(R, bHasZoomPop ? Tables.ZoomPopBossBonus : Tables.ZoomPopBossPenalty);
 	}
-	else if (Kind == CompFinale) // double weight: the finale moves the stats (and the contract) twice as much
+	else if (Kind == CompFinale) // CONTRACTS v1.2: double rating weight before quota; deltas unchanged
 	{
-		const float M = Tables.FinaleDeltaMult;
-		R.Delta.Fear = FMath::Clamp(Stats.Fear + R.Delta.Fear * M, 0.f, 100.f) - Stats.Fear;
-		R.Delta.Trust = FMath::Clamp(Stats.Trust + R.Delta.Trust * M, 0.f, 100.f) - Stats.Trust;
-		R.Delta.Catness = FMath::Clamp(Stats.Catness + R.Delta.Catness * M, 0.f, 100.f) - Stats.Catness;
-		R.Delta.Buzz = FMath::Clamp(Stats.Buzz + R.Delta.Buzz * M, 0.f, 100.f) - Stats.Buzz;
+		LanRunMath::ApplyFinaleRatingWeight(R, Tables.FinaleDeltaMult);
 	}
 	R.bPassedQuota = R.Rating >= static_cast<float>(GetQuota());
 	return R;

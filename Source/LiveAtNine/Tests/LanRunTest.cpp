@@ -27,14 +27,21 @@ namespace
 		int32 DayResults = 0;
 		int32 Clips = 0;
 		int32 EndedCount = 0;
+		int32 Changed = 0;
 		FName Ended;
 		bool bAutoBeats = true;
+		TFunction<void(EDayPhase)> OnPhaseHook;
 
 		explicit FHarness(const FLanTables& Tables)
 		{
 			Obj.Reset(NewObject<ULanRunSubsystem>(GetTransientPackage()));
 			Obj->InitForTest(Tables);
-			Obj->OnPhaseChanged.AddLambda([this](EDayPhase P) { Phases.Add(P); });
+			Obj->OnPhaseChanged.AddLambda([this](EDayPhase P)
+			{
+				Phases.Add(P);
+				if (OnPhaseHook) { OnPhaseHook(P); }
+			});
+			Obj->OnChanged().AddLambda([this]() { ++Changed; });
 			Obj->OnBroadcastBeat.AddLambda([this](int32 I, const FLanEventRow&, ETone)
 			{
 				++Beats;
@@ -236,12 +243,12 @@ LAN_RUN_TEST(FLanRunDeck, "DeterministicDeck")
 	for (int32 Seed = 1; Seed <= 6; ++Seed) { bDiffer |= HandsFor(Seed) != HandsFor(Seed + 100); }
 	TestTrue("different seeds deal differently", bDiffer);
 
-	// Clips lead the hand; only grounded events can be filmed; size 3..5, unique ids, no spice on day 1.
+	// Clips lead the hand; grounded or today's NewCards may be filmed; size 3..5, unique ids, no spice on day 1.
 	FHarness H(WithQuota(1));
 	H->StartRunSeeded("cats", 5);
 	H->BeginRecon();
 	H->FilmClip("traffic");   // grounded (not in day 1's card list, still a legal clip)
-	H->FilmClip("hurricane"); // not grounded: refused
+	H->FilmClip("ufo");       // not grounded and not in day 1 NewCards: refused
 	H->EndRecon();
 	const TArray<FName> Hand = H->GetHand();
 	LAN_EQ("first card is the clip", Hand[0], FName(TEXT("traffic")));
@@ -415,6 +422,145 @@ LAN_RUN_TEST(FLanRunDataFiles, "DataFiles")
 	}
 	TestEqual("hand size", T.HandSize, D.HandSize);
 	TestEqual("finale mult", T.FinaleDeltaMult, D.FinaleDeltaMult);
+	return true;
+}
+
+// (10) T2b: finale scales ratings (not deltas); ZoomPop scales ratings + Buzz delta; helpers are pure.
+LAN_RUN_TEST(FLanRunFinaleScaling, "FinaleScaling")
+{
+	FBroadcastResult Base;
+	Base.Rating = 40.f;
+	Base.SegmentRating[0] = 30.f; Base.SegmentRating[1] = 40.f; Base.SegmentRating[2] = 50.f;
+	Base.BeatRating[0] = 10.f; Base.BeatRating[1] = 12.f; Base.BeatRating[2] = 18.f;
+	Base.Delta.Fear = 5.f; Base.Delta.Trust = -2.f; Base.Delta.Catness = 3.f; Base.Delta.Buzz = 8.f;
+
+	FBroadcastResult Finale = Base;
+	LanRunMath::ApplyFinaleRatingWeight(Finale, 2.f);
+	TestEqual("finale Rating x2", Finale.Rating, 80.f, 0.001f);
+	TestEqual("finale segment0", Finale.SegmentRating[0], 60.f, 0.001f);
+	TestEqual("finale beat2", Finale.BeatRating[2], 36.f, 0.001f);
+	TestEqual("finale Fear delta unchanged", Finale.Delta.Fear, Base.Delta.Fear, 0.001f);
+	TestEqual("finale Buzz delta unchanged", Finale.Delta.Buzz, Base.Delta.Buzz, 0.001f);
+
+	FBroadcastResult Boss = Base;
+	LanRunMath::ApplyZoomPopBossMult(Boss, 0.5f);
+	TestEqual("boss Rating x0.5", Boss.Rating, 20.f, 0.001f);
+	TestEqual("boss segment1", Boss.SegmentRating[1], 20.f, 0.001f);
+	TestEqual("boss beat0", Boss.BeatRating[0], 5.f, 0.001f);
+	TestEqual("boss Buzz delta x0.5", Boss.Delta.Buzz, 4.f, 0.001f);
+	TestEqual("boss Fear delta unchanged", Boss.Delta.Fear, Base.Delta.Fear, 0.001f);
+
+	// Wired into ComputeResult: day-7 preview rating scales; deltas do not.
+	auto Day7 = [](float Mult)
+	{
+		FLanTables T = WithQuota(1);
+		T.FinaleDeltaMult = Mult;
+		FHarness H(T);
+		H->StartRunSeeded("cats", 8);
+		for (int32 Day = 1; Day <= 6; ++Day) { PlayDay(H); H->NextDay(); }
+		H->BeginRecon();
+		H->EndRecon();
+		PlaceFirstThree(H);
+		return H->GetPreview();
+	};
+	const FBroadcastResult One = Day7(1.f);
+	const FBroadcastResult Two = Day7(2.f);
+	TestTrue("day7 base rating > 0", One.Rating > 0.f);
+	TestEqual("day7 Rating x2", Two.Rating, FMath::Min(100.f, One.Rating * 2.f), 0.05f);
+	TestEqual("day7 Fear delta not scaled", Two.Delta.Fear, One.Delta.Fear, 0.05f);
+	TestTrue("day7 quota uses scaled rating", Two.bPassedQuota == (Two.Rating >= 1.f));
+	return true;
+}
+
+// (11) T2b: perfect week, no-op PlaceCard/SetTone, FilmClip validation, re-entrant SetPhase.
+LAN_RUN_TEST(FLanRunReviewFixes, "ReviewFixes")
+{
+	// Perfect week: all days over quota => true; one miss => false.
+	{
+		FHarness H(WithQuota(1));
+		H->StartRunSeeded("cats", 1);
+		TestTrue("starts perfect", H->IsPerfectWeek());
+		TestTrue("day1", PlayDay(H));
+		TestTrue("still perfect after pass", H->IsPerfectWeek());
+		H->NextDay();
+	}
+	{
+		FHarness H(WithQuota(1000));
+		H->StartRunSeeded("cats", 1);
+		TestTrue("day under quota", PlayDay(H));
+		TestFalse("perfect cleared on strike", H->IsPerfectWeek());
+	}
+
+	// FilmClip: wrong phase / unknown / over limit / not allowed => no state, no OnChanged / OnClipFilmed.
+	{
+		FHarness H(WithQuota(1));
+		H->StartRunSeeded("cats", 2);
+		H.Changed = 0;
+		H->FilmClip("rain");
+		TestEqual("FilmClip ignored in Brief", H.Clips, 0);
+		TestEqual("no Changed in Brief", H.Changed, 0);
+
+		H->BeginRecon();
+		H.Changed = 0;
+		H->FilmClip("no_such_event");
+		TestEqual("unknown refused", H.Clips, 0);
+		TestEqual("unknown no Changed", H.Changed, 0);
+
+		H->FilmClip("hurricane"); // day 1 NewCards, not grounded
+		TestEqual("today NewCards allowed", H.Clips, 1);
+		TestTrue("Changed after valid clip", H.Changed > 0);
+
+		H.Changed = 0;
+		H->FilmClip("hurricane");
+		TestEqual("duplicate refused", H.Clips, 1);
+		TestEqual("duplicate no Changed", H.Changed, 0);
+
+		H->FilmClip("rain");
+		H->FilmClip("traffic");
+		TestEqual("max 3 clips", H.Clips, 3);
+		H.Changed = 0;
+		H->FilmClip("crowd");
+		TestEqual("over limit refused", H.Clips, 3);
+		TestEqual("over limit no Changed", H.Changed, 0);
+	}
+
+	// No-op PlaceCard / SetTone: no OnChanged.
+	{
+		FHarness H(WithQuota(1));
+		H->StartRunSeeded("cats", 3);
+		H->BeginRecon();
+		H->EndRecon();
+		const TArray<FName> Hand = H->GetHand();
+		H->PlaceCard(0, Hand[0]);
+		H.Changed = 0;
+		H->PlaceCard(0, Hand[0]);
+		TestEqual("PlaceCard no-op silent", H.Changed, 0);
+		H->SetTone(0, ETone::Cute);
+		H.Changed = 0;
+		H->SetTone(0, ETone::Cute);
+		TestEqual("SetTone no-op silent", H.Changed, 0);
+		H->PlaceCard(0, NAME_None);
+		H.Changed = 0;
+		H->PlaceCard(0, NAME_None);
+		TestEqual("clear no-op silent", H.Changed, 0);
+	}
+
+	// Re-entrancy: listener advances Brief->Recon->Edit; only one trailing OnChanged, final phase Edit.
+	{
+		FHarness H(WithQuota(1));
+		H->StartRunSeeded("cats", 4);
+		H.OnPhaseHook = [&H](EDayPhase P)
+		{
+			if (P == EDayPhase::Recon) { H->EndRecon(); }
+		};
+		H.Phases.Reset();
+		H.Changed = 0;
+		H->BeginRecon();
+		LAN_EQ("final phase Edit", H->GetPhase(), EDayPhase::Edit);
+		TestTrue("saw Recon then Edit", H.Phases.Num() == 2
+			&& H.Phases[0] == EDayPhase::Recon && H.Phases[1] == EDayPhase::Edit);
+		TestEqual("one OnChanged after nested transition", H.Changed, 1);
+	}
 	return true;
 }
 

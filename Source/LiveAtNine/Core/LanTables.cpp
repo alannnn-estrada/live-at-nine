@@ -78,6 +78,28 @@ namespace
 	}
 }
 
+bool FLanTables::AddContract(FName Id, const FString& StatName, float Threshold, bool bHidden, TArray<FString>* OutErrors)
+{
+	static const TCHAR* StatNames[] = { TEXT("Fear"), TEXT("Trust"), TEXT("Catness"), TEXT("Buzz") };
+	FLanContractDef C;
+	C.Id = Id;
+	C.Stat = INDEX_NONE;
+	const FString Trimmed = StatName.TrimStartAndEnd();
+	for (int32 i = 0; i < 4; ++i)
+	{
+		if (Trimmed.Equals(StatNames[i], ESearchCase::IgnoreCase)) { C.Stat = i; }
+	}
+	if (C.Stat == INDEX_NONE)
+	{
+		AddError(OutErrors, FString::Printf(TEXT("Contracts: row '%s' bad Stat '%s'"), *Id.ToString(), *Trimmed));
+		return false;
+	}
+	C.Threshold = Threshold;
+	C.bHidden = bHidden;
+	Contracts.Add(C);
+	return true;
+}
+
 TArray<TPair<FName, float*>> FLanTables::BuildTuningSlots()
 {
 	TArray<TPair<FName, float*>> S;
@@ -236,25 +258,10 @@ bool FLanTables::LoadFromCsvStrings(const FString& EventsCsv, const FString& Ton
 
 	if (!ContractsCsv.IsEmpty() && LanCsv::Parse(ContractsCsv, Tab))
 	{
-		static const TCHAR* StatNames[] = { TEXT("Fear"), TEXT("Trust"), TEXT("Catness"), TEXT("Buzz") };
 		for (int32 R = 0; R < Tab.Rows.Num(); ++R)
 		{
-			FLanContractDef C;
-			C.Id = Tab.RowName(R);
-			const FString StatName = Tab.Get(R, TEXT("Stat")).TrimStartAndEnd();
-			C.Stat = INDEX_NONE;
-			for (int32 i = 0; i < 4; ++i)
-			{
-				if (StatName.Equals(StatNames[i], ESearchCase::IgnoreCase)) { C.Stat = i; }
-			}
-			if (C.Stat == INDEX_NONE)
-			{
-				AddError(OutErrors, FString::Printf(TEXT("Contracts: row '%s' bad Stat '%s'"), *C.Id.ToString(), *StatName));
-				continue;
-			}
-			C.Threshold = LanCsv::ToFloat(Tab.Get(R, TEXT("Threshold")));
-			C.bHidden = LanCsv::ToBool(Tab.Get(R, TEXT("bHidden")));
-			Contracts.Add(C);
+			AddContract(Tab.RowName(R), Tab.Get(R, TEXT("Stat")), LanCsv::ToFloat(Tab.Get(R, TEXT("Threshold"))),
+				LanCsv::ToBool(Tab.Get(R, TEXT("bHidden"))), OutErrors);
 		}
 	}
 
@@ -277,7 +284,7 @@ bool FLanTables::LoadFromDataDir(const FString& Dir, TArray<FString>* OutErrors)
 }
 
 bool FLanTables::LoadFromDataTables(const UDataTable* EventsDT, const UDataTable* TonesDT, const UDataTable* SegmentsDT,
-	const UDataTable* DaysDT, const UDataTable* TuningDT, TArray<FString>* OutErrors)
+	const UDataTable* DaysDT, const UDataTable* TuningDT, TArray<FString>* OutErrors, const UDataTable* ContractsDT)
 {
 	*this = FLanTables();
 	EnsureShape(*this);
@@ -296,6 +303,13 @@ bool FLanTables::LoadFromDataTables(const UDataTable* EventsDT, const UDataTable
 	TMap<FName, float> Tuning;
 	TuningDT->ForeachRow<FLanTuningRow>(Ctx, [&](const FName& Key, const FLanTuningRow& Row) { Tuning.Add(Key, Row.Value); });
 	ApplyTuning(*this, Tuning, OutErrors);
+	if (ContractsDT)
+	{
+		ContractsDT->ForeachRow<FLanContractRow>(Ctx, [&](const FName& Key, const FLanContractRow& Row)
+		{
+			AddContract(Key, Row.Stat, Row.Threshold, Row.bHidden, OutErrors);
+		});
+	}
 
 	return Validate(OutErrors) && (!OutErrors || OutErrors->Num() == 0);
 }
