@@ -12,7 +12,7 @@
 
 namespace
 {
-	constexpr float Tol = 0.0001f;
+	constexpr float CityMoodTol = 0.0001f;
 
 	FLanStats MakeStats(float Fear, float Trust, float Catness, float Buzz)
 	{
@@ -50,11 +50,11 @@ LAN_MOOD_TEST(FLanCityMoodShowGiantCat, "ShowGiantCat")
 // FearTint: clamp((Fear - 60) / 40, 0, 1).
 LAN_MOOD_TEST(FLanCityMoodFearTint, "FearTint")
 {
-	TestEqual("below 60", ALanCityMood::FearTint(MakeStats(60.f, 0.f, 0.f, 0.f)), 0.f, Tol);
-	TestEqual("40", ALanCityMood::FearTint(MakeStats(40.f, 0.f, 0.f, 0.f)), 0.f, Tol);
-	TestEqual("80", ALanCityMood::FearTint(MakeStats(80.f, 0.f, 0.f, 0.f)), 0.5f, Tol);
-	TestEqual("100", ALanCityMood::FearTint(MakeStats(100.f, 0.f, 0.f, 0.f)), 1.f, Tol);
-	TestEqual("above 100 clamps", ALanCityMood::FearTint(MakeStats(140.f, 0.f, 0.f, 0.f)), 1.f, Tol);
+	TestEqual("below 60", ALanCityMood::FearTint(MakeStats(60.f, 0.f, 0.f, 0.f)), 0.f, CityMoodTol);
+	TestEqual("40", ALanCityMood::FearTint(MakeStats(40.f, 0.f, 0.f, 0.f)), 0.f, CityMoodTol);
+	TestEqual("80", ALanCityMood::FearTint(MakeStats(80.f, 0.f, 0.f, 0.f)), 0.5f, CityMoodTol);
+	TestEqual("100", ALanCityMood::FearTint(MakeStats(100.f, 0.f, 0.f, 0.f)), 1.f, CityMoodTol);
+	TestEqual("above 100 clamps", ALanCityMood::FearTint(MakeStats(140.f, 0.f, 0.f, 0.f)), 1.f, CityMoodTol);
 	return true;
 }
 
