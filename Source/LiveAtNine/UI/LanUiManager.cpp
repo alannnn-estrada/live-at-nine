@@ -106,6 +106,7 @@ void ULanUiManager::SetView(ILanRunView* InView)
 	if (View)
 	{
 		ChangedHandle = View->OnChanged().AddUObject(this, &ULanUiManager::HandleViewChanged);
+		LastPhase = View->GetPhase();
 	}
 	if (Current)
 	{
@@ -180,8 +181,34 @@ void ULanUiManager::ShowForPhase()
 	}
 }
 
+void ULanUiManager::ResetFeed()
+{
+	const bool bWasFast = Pending.Speed != 1;
+	Pending = FLanBroadcastData(); // broadcast content is per day
+	UsedChat.Reset();
+	if (bWasFast)
+	{
+		OnSpeed.Broadcast(1); // main restores normal time
+	}
+}
+
 void ULanUiManager::HandleViewChanged()
 {
+	// Phase transition into or out of Broadcast: reset the feed whatever screen is visible
+	// (Settings/Pause open, Skip, etc.). Runs before PlayBeat(0), so the new day starts empty.
+	// ILanRunView has no phase delegate; OnChanged fires after every SetPhase, so diff the phase here.
+	if (View)
+	{
+		const EDayPhase NewPhase = View->GetPhase();
+		if (NewPhase != LastPhase)
+		{
+			if (NewPhase == EDayPhase::Broadcast || LastPhase == EDayPhase::Broadcast)
+			{
+				ResetFeed();
+			}
+			LastPhase = NewPhase;
+		}
+	}
 	if (!bRunActive || !View || CurrentId == ELanUiScreen::Settings || CurrentId == ELanUiScreen::Credits)
 	{
 		return;
@@ -201,19 +228,7 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	{
 		return;
 	}
-	// Reset the day's feed only when leaving Broadcast for a real phase change.
-	// Pause/Settings (and Credits) must keep Pending so Show(Broadcast) restores headline/ticker/chat/meter.
-	if (bHasCurrent && CurrentId == ELanUiScreen::Broadcast && Screen != ELanUiScreen::Broadcast
-		&& Screen != ELanUiScreen::Settings && Screen != ELanUiScreen::Credits)
-	{
-		const bool bWasFast = Pending.Speed != 1;
-		Pending = FLanBroadcastData(); // broadcast content is per day
-		UsedChat.Reset();
-		if (bWasFast)
-		{
-			OnSpeed.Broadcast(1); // main restores normal time
-		}
-	}
+	// Feed reset lives in HandleViewChanged (phase transitions), not here: Pause/Settings keep Pending.
 	HideAll();
 
 	ULanScreenBase* S = CreateWidget<ULanScreenBase>(PC, Class);

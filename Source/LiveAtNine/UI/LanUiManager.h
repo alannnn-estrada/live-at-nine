@@ -45,7 +45,7 @@ public:
 	 *   void ALanGameMode::HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
 	 *   { GetGameInstance()->GetSubsystem<ULanUiManager>()->PresentBeat(BeatIndex, Row, Tone); }
 	 * Row must be the resolved row OnBroadcastBeat already passes. BeatIndex 0 resets the feed (new broadcast);
-	 * leaving Broadcast for another phase (not Pause/Settings/Credits) resets it too. Needs SetView() so it can
+	 * any phase change into or out of Broadcast resets it too (independent of the visible screen; Pause/Settings keep it). Needs SetView() so it can
 	 * read GetPreview() (meter + chat segments).
 	 * Text keys: headline.tpl.1-12, reaction.<fear|cute|outrage|humor>.1-10, district.<downtown|harbor|suburb>,
 	 * anchor.generic.1-6 (when the event has no AnchorLine), chat.<families|skeptics|thrill>.<low|mid|high>.1-6.
@@ -68,9 +68,12 @@ private:
 	void Show(ELanUiScreen Screen);
 	void ShowForPhase();
 	void HandleViewChanged();
+	/** Clears Pending feed + UsedChat and restores speed 1 (OnSpeed). Called on phase change into/out of Broadcast. */
+	void ResetFeed();
 	APlayerController* GetPC() const;
 
 	ILanRunView* View = nullptr;
+	EDayPhase LastPhase = EDayPhase::Brief;
 	FDelegateHandle ChangedHandle;
 	bool bRunActive = false;
 	ELanUiScreen CurrentId = ELanUiScreen::Title;
