@@ -3,14 +3,14 @@
 Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12]
-0. Shipping package #1 was killed by low memory; no ZIP exists. It is waiting for the user's go and free RAM; rerun only with the editor closed.
+0. Shipping package #1 was killed by low memory; no ZIP exists. User authorized a rerun. Wait until Unreal is closed and RAM is sufficient; the editor currently has a recovery prompt for M_Sky and the user asked to leave it open.
 0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE. Second full real-click pass: Recon 3/3, Edit preview 34, Debrief 33 vs quota 23, all 3 slips; Cat Invasion 13/80.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); the last 33/33 automation run predates the new tone-chip pictograms. Current art-review notes: docs/art/2026-11-12/artcritic_round2.txt. Existing `broadcast_r2.png` actually shows Edit; it is not a Broadcast capture.
-2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
+2. Package #1 and D9 loose-CSV verification are authorized but not running because of memory pressure. Use `LiveAtNine` as the local ZIP label (formal team name unknown).
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
 4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. PIE confirms readable edit HUD and working Broadcast 2x/Skip over the CRT layer.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
-5. Open: verify T26 pictograms in PIE and rerun automation; verify CityMood runtime response and human audio. Shipping/D9 is authorized, but wait for sufficient free RAM and the exact team name for the required ZIP filename.
+5. Open: verify T26 pictograms in PIE and rerun automation; verify CityMood runtime response and human audio. Current Unreal `Restore Packages` dialog lists an M_Sky autosave; user chose to leave it open. No build, PIE, or cook until the dialog is resolved and RAM is sufficient.
 6. Implemented on `develop` and pushed (`0e02e5c`): semi-matte rubber-like art guidance and related contract pictograms; Editor build and manual PIE visual check pass. Promotion to `test` can follow the normal review/push step.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
@@ -93,7 +93,7 @@ Main assigns; workers only append under *Requests*.
 
 - 2026-11-12 Main (Claude): T26 (edit chips/card text) merged into `develop` + short tone keys in Ui.csv; Editor target builds. Test run + PIE check of T26 were stopped by the system for low memory (editor 2.7 GB open); NOT rerun. Pending: run `LiveAtNine` automation tests and a PIE look at the Edit screen (`edit_t26.png`) once RAM is free.
 - 2026-11-12 Main (Codex): Claude artcritic round 2 reviewed `recon_r2.png`, `broadcast_r2.png`, and `edit_icons.png`. It found the latter two are Edit captures (no valid Broadcast/CRT shot), Recon composition remains weak, and T26 still needs a fresh PIE check. Claude recommends CityMood visual verification, a concise Debrief attribution line, and tone pictograms only after T26 legibility is verified; report: `docs/art/2026-11-12/artcritic_round2.txt`. Current free RAM is ~0.63 GB with UnrealEditor open; no build or cook started.
-- 2026-11-12 Main (Codex): user clarified tone chips should show emoji-like symbols before each Fear/Cute/Outrage/Humor label. Claude reviewed the attached screenshot, explained Unicode emoji are not guaranteed by Bungee/Nunito or the Shipping font fallback, and implemented palette-drawn pictograms (ghost/heart/angry/grin) on `agent/ui`; merged and pushed as `c57f4f6`. PIE and automation remain pending: latest sample shows ~1.34 GB free RAM and no UnrealEditor process. Shipping/D9 is explicitly authorized; package script still requires the exact team name for the ZIP.
+- 2026-11-12 Main (Codex): user clarified tone chips should show emoji-like symbols before each Fear/Cute/Outrage/Humor label. Claude reviewed the attached screenshot, explained Unicode emoji are not guaranteed by Bungee/Nunito or the Shipping font fallback, and implemented palette-drawn pictograms (ghost/heart/angry/grin) on `agent/ui`; merged and pushed as `c57f4f6`. PIE and automation remain pending: UnrealEditor is using ~7.05 GB and only ~1.34 GB is free. Its `Restore Packages` dialog lists an M_Sky autosave; user asked to leave the prompt open. Shipping/D9 is authorized; use `LiveAtNine` as a local output label since no formal team name is known.
 
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
