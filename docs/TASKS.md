@@ -90,6 +90,8 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-12 Main (Codex): created local `develop`, `test`, and protected `master` snapshot branches from the pushed stable baseline; active work is on `develop`. New art direction specifies a subtle soft-touch rubber/coated-vinyl finish and related pictograms for game choices.
 - 2026-11-12 Main (Claude): art round 2 in L_Fernwick: floor scaled to 40x so the void is never visible in the recon/broadcast framing, decor toys re-tinted via MI_Pink/MI_Cream/MI_Accent (flat palette + outline), fog density 0.004, vignette 0.35, bloom 0.25. NOTE: my first try (manual exposure + intensity 3.2) made the scene near-black; the Codex main session compensated with 10000 lux; I restored 4.5 lux + auto exposure (see PIE `recon_r2.png`). Sky dome attempt dropped (opaque dome blocks SkyLight; `M_Sky` unused, do not commit). Active branch is `develop` (Codex created it); dispatch merges from the current branch.
 
+- 2026-11-12 Main (Claude): T26 (edit chips/card text) merged into `develop` + short tone keys in Ui.csv; Editor target builds. Test run + PIE check of T26 were stopped by the system for low memory (editor 2.7 GB open); NOT rerun. Pending: run `LiveAtNine` automation tests and a PIE look at the Edit screen (`edit_t26.png`) once RAM is free.
+
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
 
