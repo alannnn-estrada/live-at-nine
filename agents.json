@@ -23,6 +23,7 @@
       "owns": [
         "Source/*/Core/*",
         "Source/*/Economy/*",
+        "Source/*/Audio/*",
         "Source/*/Tests/*",
         "Content/_Game/Data/*"
       ],
