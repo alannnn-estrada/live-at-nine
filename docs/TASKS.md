@@ -41,12 +41,12 @@ Main assigns; workers only append under *Requests*.
 | T21 | gameplay | balance test: locked-tone/rival constraints + title jingle in GameMode | merged; 33/33 tests |
 | T22 | ui | code-built card icons | merged; PIE edit_icons.png OK |
 | T23 | world | filmed hotspot look (dark ink sphere, no pulse) | merged; PIE recon_filmed_t23.png OK |
-| T24 | ui | Edit legibility + Broadcast CRT frame | merged; main review fixed preview label color and overlay hit-testing; PIE pending |
-| T25 | world | hotspot visibility and filmed affordance | merged `93f5fcf`; main review done; PIE pending |
+| T24 | ui | Edit legibility + Broadcast CRT frame | merged; main review fixed preview label color and overlay hit-testing; second full PIE pass confirmed readable Edit/Broadcast and 2x/Skip |
+| T25 | world | hotspot visibility and filmed affordance | merged `93f5fcf`; second full PIE pass confirmed 3/3 hotspot filming and lit diorama |
 | T26 | reviewer | review T24/T25 against briefs and ART.md | completed by main after delegated review providers returned no usable report |
 
 ## Queued
-- Build and verify T24/T25 in PIE after editor release; inspect CityMood response.
+- Inspect CityMood visual response in PIE; T24/T25 full-day PIE verification is done.
 - Shipping package #1 and D9 zip verification wait for the user's go and free RAM.
 
 ## Requests (worker -> main)
