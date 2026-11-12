@@ -227,8 +227,8 @@ UWidget* ULanEditScreen::BuildContent()
 	{
 		ULanSlotWidget* SW = CreateWidget<ULanSlotWidget>(this, ULanSlotWidget::StaticClass());
 		SW->Index = s;
-		SW->OnClicked = [this](int32 Slot) { PlaceSelected(Slot); };
-		SW->OnDropped = [this](int32 Slot, FName Id) { PlaceCard(Slot, Id); };
+		SW->OnClicked = [this](int32 SlotIdx) { PlaceSelected(SlotIdx); };
+		SW->OnDropped = [this](int32 SlotIdx, FName Id) { PlaceCard(SlotIdx, Id); };
 		SW->OnFeedback.AddWeakLambda(this, [this](FName Sound) { Feedback(Sound); });
 		SlotWidgets[s] = SW;
 
@@ -303,9 +303,9 @@ UWidget* ULanEditScreen::BuildContent()
 	return ScreenFrame(Sized(V, 1500.f), 0.92f);
 }
 
-void ULanEditScreen::StyleToneButton(int32 Slot, int32 ToneIdx, bool bSelected)
+void ULanEditScreen::StyleToneButton(int32 SlotIdx, int32 ToneIdx, bool bSelected)
 {
-	if (UButton* B = ToneButtons[Slot * 4 + ToneIdx])
+	if (UButton* B = ToneButtons[SlotIdx * 4 + ToneIdx])
 	{
 		const FLinearColor C = ToneColor(static_cast<ETone>(ToneIdx));
 		B->SetStyle(ButtonStyle(bSelected ? C : Tint(C, Cream(), 0.6f), 12.f, bSelected ? 5.f : 2.f));
@@ -363,7 +363,7 @@ void ULanEditScreen::OnCardPressed(ULanCardWidget* Card)
 	UpdateSelection();
 }
 
-void ULanEditScreen::PlaceSelected(int32 Slot)
+void ULanEditScreen::PlaceSelected(int32 SlotIdx)
 {
 	if (!View)
 	{
@@ -371,21 +371,21 @@ void ULanEditScreen::PlaceSelected(int32 Slot)
 	}
 	if (!Selected.IsNone())
 	{
-		PlaceCard(Slot, Selected);
+		PlaceCard(SlotIdx, Selected);
 	}
-	else if (!View->GetSlot(Slot).EventId.IsNone())
+	else if (!View->GetSlot(SlotIdx).EventId.IsNone())
 	{
-		PlaceCard(Slot, NAME_None); // click a filled slot with nothing selected: take the card back
+		PlaceCard(SlotIdx, NAME_None); // click a filled slot with nothing selected: take the card back
 	}
 }
 
-void ULanEditScreen::PlaceCard(int32 Slot, FName EventId)
+void ULanEditScreen::PlaceCard(int32 SlotIdx, FName EventId)
 {
 	if (!View)
 	{
 		return;
 	}
-	View->PlaceCard(Slot, EventId);
+	View->PlaceCard(SlotIdx, EventId);
 	Selected = NAME_None;
 	Feedback(FName("ui.place"));
 	MarkDirty();

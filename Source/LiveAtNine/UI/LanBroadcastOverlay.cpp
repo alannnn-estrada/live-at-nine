@@ -1,6 +1,8 @@
 #include "UI/LanBroadcastOverlay.h"
 
 #include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/SizeBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Overlay.h"
 #include "Components/TextBlock.h"
