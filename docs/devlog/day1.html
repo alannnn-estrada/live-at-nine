@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Day 1</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Day 1 (Nov 12)</h2>
+<h3>23:00-00:15 Kickoff and first parallel wave</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new; D1-D6 from the pre-jam plan were applied. D7/D8 (tools rewritten from scratch, cursor as last fallback) were main's calls.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude Sonnet 5.5) wrote DECISIONS, CONTRACTS v1, art bible sections 1-3, agent roster and 6 task briefs, then dispatched four workers in parallel in separate git worktrees: <code>gameplay</code> (Claude Sonnet, rating core + text registry + CSV data + tests), <code>ui</code> (Claude Sonnet, 10 code-built UMG screens), <code>world</code> (Codex, hotspot / orbit camera / event player / city mood), <code>tools</code> (Codex, Meshy + fal + credits scripts), later <code>content</code> (Codex, text keys). All five reported back within minutes.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) Unreal rewrote our <code>.uproject</code> on first open and silently dropped 5 MCP toolset plugins, so the MCP server answered but exposed only one toolset; fixed by restoring the plugin list and a full editor restart. (2) Claude Code's own MCP connection failed because the session started before the editor was listening; we wrote a 70-line stdlib MCP client (<code>Tools/mcp.py</code>) and drove the editor with it. (3) The MCP toolsets have no "create level"/"save level" tool and <code>AssetTools.duplicate</code> of an engine map reported success while creating nothing, so a human had to click File &gt; New Level once. (4) The prototype helper scripts promised by the plan no longer existed on disk.
+</li><li>
+<strong>Numbers:</strong> 4 branches merged, ~5.4k lines of C++ written by agents, 0 lines compiled at the time of the merge (compile check in progress).
+</li><li>
+<strong>Screens:</strong> gray-box diorama <code>docs/art/2026-11-12/graybox_v1.png</code> (3 districts, studio desk, hotspot spheres, built by <code>main</code> through MCP calls).
+</li><li>
+Added dependency-free Meshy and fal asset-generation helpers with dry-run modes, plus a credits generator that creates the third-party catalogue on first use. No network requests or credits were used during implementation.
+</li><li>
+<strong>T9 asset importer:</strong> added <code>Tools/import_assets.py</code> driven by <code>docs/ASSETS.csv</code> (name,source,license,url,target_path). Stdlib <code>--dry-run</code> validates every source file, prints deterministic IMPORT plan + CREDIT add/skip lines (dedupe by name, URL, or stem against <code>docs/THIRD_PARTY.md</code>), and never writes. Real import path uses <code>unreal.AssetImportTask</code> with <code>replace_existing=False</code> and skips existing destination assets; outside the Unreal Python runtime it exits with a clear error (main owns editor imports). <code>--self-test</code> covers malformed columns, empty fields, duplicate names, and credit planning. Current manifest: Bungee-Regular + Nunito-Regular TTFs under <code>RawAssets/fonts/</code> → <code>/Game/_Game/UI/Fonts</code>. Learned: prototype <code>ue_import_glb.py</code>/<code>sfpipe.py</code> are gone; one AssetImportTask wrapper replaces them. Font <code>.ttf</code> factory class name is report-only — editor must confirm Font Face import via AssetImportTask or manual Font Editor.
+</li><li>
+<strong>P1 package helper:</strong> rewrote <code>Tools/package.ps1</code> from scratch (prototype packager gone, D7). Win64 Shipping <code>BuildCookRun</code> wrapper: cook/build/stage/pak/archive → <code>&lt;TeamName&gt;_LiveAtNine.zip</code>, refuse overwrite, reject &gt;1 GB, then verify D9 loose CSVs in the zip (<code>Content/_Game/Data/Events.csv</code>, <code>Days.csv</code>, <code>Text/Ui.csv</code>). <code>-TeamName</code> required (never guessed); <code>-EngineDir</code> or env <code>UE_ENGINE_DIR</code> required for a real run (no silent default; DryRun can hint <code>C:\Program Files\Epic Games\UE_5.8</code> when RunUAT.bat is there). <code>-DryRun</code> prints the exact UAT command and paths without cooking. Real cook deferred until G1. Learned: NonUFS staging is already in <code>DefaultGame.ini</code>; the packager's job is to fail the zip if those loose files did not land in the archive.
+</li></ul>
+<h3>12:00 First full playable day (gate G1 in sight)</h3>
+<ul><li>
+<strong>What worked:</strong> one complete day now runs in the editor: Title, contract pick, Brief, Recon (film 3 clips by clicking hotspots), Edit (cards into Open/Middle/Close, tone per slot, live predicted rating), Broadcast (events play on the diorama), Debrief with stats and the boss line. Screens: <code>docs/art/2026-11-12/recon_glow.png</code>, <code>edit_phase.png</code>, <code>broadcast2.png</code>.
+</li><li>
+<strong>What failed first (honest list):</strong> (1) every glyph rendered as boxes: a <code>UFontFace</code> cannot be handed to <code>FSlateFontInfo</code> directly, it has to be wrapped in a composite font. (2) The recon camera looked up from under the floor: in Unreal a positive pitch looks up, so the orbit camera needs a negated pitch. (3) Clicking a hotspot "did nothing". We instrumented the click path with logs and found the hotspot, game mode and <code>FilmClip</code> all worked; the HUD counter read the card hand, which is empty during Recon. One line in <code>GetHand()</code> fixed it. Lesson: log each hop before suspecting the engine.
+</li><li>
+<strong>Still rough:</strong> the day-1 quota (30) was missed by a natural hand (rating 23), so tuning is next; the broadcast lower-third is empty; hotspots and events are placeholder spheres until the art pass.
+</li></ul>
+<h3>T16 Generated asset batch 1 (2026-11-12)</h3>
+<ul><li>
+Updated <code>Tools/gen3d.py</code> to use Meshy preview GLBs only; the refine step is intentionally skipped for this low-poly batch.
+</li><li>
+Ran dry-runs for all six planned toy models with the locked warm cream/navy/red-orange/pink prompt prefix and a 3,000-triangle target.
+</li><li>
+The first real request (<code>toy_tower_a</code>) stopped immediately with <code>WinError 10013</code> because this environment does not permit the outbound socket. No Meshy task was created, no credits were reported, and no files were produced. The remaining five generations were not attempted.
+</li></ul>
+<h3>06:00-08:00 Balance, broadcast feed, first art pass</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new this block.
+</li><li>
+<strong>AI agents:</strong> <code>gameplay</code> (Claude Sonnet) wrote a brute-force balance test and re-tuned quotas (day 1: 30 to 23; finale 60 to 85) after our own first playthrough missed day 1; <code>ui</code> (Claude Sonnet) built the broadcast feed (templated headlines, ticker, segment chat bubbles, animated rating meter) that was blank in the first full run; a Codex <code>reviewer</code> flagged four issues (we fixed the Recon clip counter bug it found). <code>main</code> merged, wired the feed to the beat event, and did the editor work.
+</li><li>
+<strong>Art pass v1 (by <code>main</code> through MCP):</strong> one master toy material <code>M_Toy</code> (colour + tone tint parameters) with eight palette instances taken straight from <code>docs/ART.md</code>, districts re-tinted, a warm key light, cool sky light and an unbound post volume. Result: <code>docs/art/2026-11-12/recon_palette.png</code>, <code>broadcast_toy_v1.png</code>.
+</li><li>
+<strong>Generated assets:</strong> six Meshy text-to-3D toys (cat, figurine, taxi, UFO, house, tower). The cat, figurine and taxi are good (1.5-2k triangles for cat/figurine); the tower came out noisy at 10k triangles so we kept grey boxes there. Meshy returns untextured previews, which is perfect for us: we tint them with the palette materials. 16 fal event icons were also generated, but every image drew a city backdrop, so they are unusable as small card icons (kept as possible marketing art).
+</li><li>
+<strong>What failed or surprised us:</strong> (1) the Codex worker sandbox blocks outbound sockets (<code>WinError 10013</code>), so image/3D generation had to run from <code>main</code>. (2) The first Shipping package was killed by the OS for low memory (13.8 GB RAM, several agent sessions running); it will be re-run with other sessions closed. (3) Imported materials looked dark brown inside the instanced-mesh pools until the master material was flagged "used with instanced static meshes".
+</li><li>
+<strong>Numbers:</strong> 32 automation tests passing; day-1 natural hand now rates 35-37 against quota 23.
+</li></ul></main></body></html>
