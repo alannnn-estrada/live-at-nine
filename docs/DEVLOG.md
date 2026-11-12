@@ -50,3 +50,11 @@
 - **AI agents:** `main` (Claude) closed the editor, then ran `Tools/package.ps1` (UE 5.8 BuildCookRun, Win64 Shipping). Build, cook, stage and pak took 5 min 45 s; the zip is 392 MB and the script confirmed the three loose CSV files (events, days, UI text) are inside it.
 - **What worked:** the packaged `LiveAtNine.exe` starts on the dev laptop; Title, contract pick and the Day 1 brief render, including the lit 3D diorama behind the UI (`docs/art/2026-11-12/ship_contract.png`, `ship_brief.png`).
 - **What failed or surprised us:** the first attempt on this day had been killed by low memory because the editor and two agent sessions were open at once; with the editor closed it ran without trouble. One card description (ZoomPop) clips at the card's lower edge in the smaller window. We have not yet played a full day, or measured fps, in the Shipping build.
+
+### 16:00-16:45 Day 2 groundwork and second Shipping package
+- **Humans decided:** asked for the card overflow to be fixed and for package #2 for their own playtest; asked an honest read on fun and on the look of the 3D diorama.
+- **AI agents:** `ui` (Claude Sonnet) shipped the Day-1 tutorial, then two layout passes (tutorial placement, measured card text fit, stat labels that can no longer overlap their pips). `main` (Claude) played Day 2-5 by scripted real clicks and found that hotspots stayed filmed after Day 1, so Day 2 recon was unplayable; fixed in the game mode.
+- **What worked:** Humor unlocks on Day 2 with new cards; the Pink Slip ending and Back to Title work; 33/33 headless automation tests; package #2 built and launches.
+- **What failed or surprised us:** the Day 2 blocker slipped through every earlier test because tests never played a second day with the real level. Package #2 was killed once by low memory and succeeded when run in the foreground with other apps closed.
+- **Honest status:** nobody has won a full 7-day run by hand yet, and the 3D diorama still reads as generic blocks; the next art round targets the broadcast camera and a visibly changing city.
+
