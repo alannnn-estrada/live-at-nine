@@ -3,7 +3,7 @@
 Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)
-1. MCP OK (23:42, via `python Tools\mcp.py`). Human must open `/Game/_Game/Maps/L_Fernwick` once (Content Browser, "Don't Save" the Untitled level); then main builds the gray-box.
+1. Gray-box `L_Fernwick` done and saved (3 districts, studio desk, 4 placeholder hotspot spheres). Next: GameMode + default map, swap spheres for `ALanHotspot` after T5 merge, shrink floor.
 2. When T1/T5 finish: review, compile (editor closed or Live Coding), merge. T1 -> then dispatch T2 (`docs/tasks/T2-run-subsystem.md`), T6 (content) can go any time.
 3. Main editor work: gray-box level `L_Fernwick` (3 districts as boxes, 4 hotspot spheres, studio desk), GameMode, orbit pawn wiring.
 4. Fonts Bungee + Nunito: human downloads (Google Fonts, OFL) into `RawAssets/fonts/` -> main imports.
@@ -23,6 +23,7 @@ Main assigns; workers only append under *Requests*.
 - _(agent, date)_ need X from Y because Z
 
 ## Done
+- 2026-11-12 L_Fernwick gray-box built via MCP (docs/art/2026-11-12/graybox_v1.png).
 - 2026-11-12 T4 tools merged (gen3d/genimg/credits, dry-run OK, reviewed by main: help + dry-run run clean). THIRD_PARTY.md seeded with Bungee + Nunito.
 - 2026-11-11 23:00 jam start; project `LiveAtNine` exists (C++ blank).
 - 2026-11-11 23:5x B0 docs bootstrap: DECISIONS D1-D8, EDITOR_NOTES, ART 1-3 locked, CONTRACTS v1 (+Text, RunView), agents.json (jam roster), DEVLOG day 0 + day0.html, `Tools/mcp.py` (HTTP MCP client), Build.cs modules. Commit `docs: ...`.
