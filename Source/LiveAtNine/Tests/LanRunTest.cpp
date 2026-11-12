@@ -58,6 +58,8 @@ namespace
 		}
 		FHarness(const FHarness&) = delete;
 		ULanRunSubsystem* operator->() const { return Obj.Get(); }
+		/** Contract surface used by UI; prefer this for ILanRunView methods. */
+		ILanRunView* View() const { return Obj.Get(); }
 	};
 
 	FLanTables WithQuota(int32 Quota)
@@ -304,13 +306,18 @@ LAN_RUN_TEST(FLanRunEditRules, "EditRules")
 	TestEqual("second beat", H.Beats, 2);
 	H->NotifyBeatFinished(0); // stale: ignored
 	TestEqual("still second", H.Beats, 2);
-	H->SkipBroadcast();
-	LAN_EQ("skip -> Debrief", H->GetPhase(), EDayPhase::Debrief);
+	H.View()->SkipBroadcast();
+	LAN_EQ("skip -> Debrief", H.View()->GetPhase(), EDayPhase::Debrief);
 	TestEqual("result published", H.DayResults, 1);
 	H->NotifyBeatFinished(1);
-	LAN_EQ("late report ignored", H->GetPhase(), EDayPhase::Debrief);
+	LAN_EQ("late report ignored", H.View()->GetPhase(), EDayPhase::Debrief);
 
-	const FLanStats S = H->GetStats();
+	float ProgressValue = -1.f, ProgressTarget = -1.f;
+	TestTrue("contract progress after debrief", H.View()->GetContractProgress(ProgressValue, ProgressTarget));
+	TestEqual("cats target", ProgressTarget, 80.f, 0.001f);
+	TestEqual("cats value is Catness", ProgressValue, H.View()->GetStats().Catness, 0.001f);
+
+	const FLanStats S = H.View()->GetStats();
 	TestTrue("stats in range", S.Fear >= 0.f && S.Fear <= 100.f && S.Trust >= 0.f && S.Trust <= 100.f
 		&& S.Catness >= 0.f && S.Catness <= 100.f && S.Buzz >= 0.f && S.Buzz <= 100.f);
 	return true;
@@ -329,11 +336,11 @@ LAN_RUN_TEST(FLanRunComplications, "Complications")
 	H->FilmClip("rain");
 	H->FilmClip("traffic");
 	H->EndRecon();
-	const FName Stolen = H->GetStolenClip();
+	const FName Stolen = H.View()->GetStolenClip();
 	TestTrue("one clip stolen", Stolen == FName(TEXT("rain")) || Stolen == FName(TEXT("traffic")));
-	TestFalse("stolen clip not in hand", H->GetHand().Contains(Stolen));
-	TestTrue("other clip kept", H->GetHand().Contains(Stolen == FName(TEXT("rain")) ? FName(TEXT("traffic")) : FName(TEXT("rain"))));
-	TestEqual("no locked tone on day 5", H->GetLockedSlot(), static_cast<int32>(INDEX_NONE));
+	TestFalse("stolen clip not in hand", H.View()->GetHand().Contains(Stolen));
+	TestTrue("other clip kept", H.View()->GetHand().Contains(Stolen == FName(TEXT("rain")) ? FName(TEXT("traffic")) : FName(TEXT("rain"))));
+	TestEqual("no locked tone on day 5", H.View()->GetLockedSlot(), static_cast<int32>(INDEX_NONE));
 	PlaceFirstThree(H);
 	H->GoLive();
 	H->NextDay();
@@ -341,16 +348,16 @@ LAN_RUN_TEST(FLanRunComplications, "Complications")
 	// Day 6: locked tone
 	H->BeginRecon();
 	H->EndRecon();
-	LAN_EQ("rival only on day 5", H->GetStolenClip(), FName(NAME_None));
-	const int32 Locked = H->GetLockedSlot();
+	LAN_EQ("rival only on day 5", H.View()->GetStolenClip(), FName(NAME_None));
+	const int32 Locked = H.View()->GetLockedSlot();
 	TestTrue("a slot is locked", Locked >= 0 && Locked < 3);
-	const ETone LockedTone = H->GetSlot(Locked).Tone;
-	TestTrue("locked tone is an unlocked tone", H->IsToneUnlocked(LockedTone));
-	for (int32 t = 0; t < LanConst::NumTones; ++t) { H->SetTone(Locked, static_cast<ETone>(t)); }
-	LAN_EQ("locked tone does not change", H->GetSlot(Locked).Tone, LockedTone);
+	const ETone LockedTone = H.View()->GetSlot(Locked).Tone;
+	TestTrue("locked tone is an unlocked tone", H.View()->IsToneUnlocked(LockedTone));
+	for (int32 t = 0; t < LanConst::NumTones; ++t) { H.View()->SetTone(Locked, static_cast<ETone>(t)); }
+	LAN_EQ("locked tone does not change", H.View()->GetSlot(Locked).Tone, LockedTone);
 	const int32 Other = (Locked + 1) % 3;
-	H->SetTone(Other, ETone::Cute);
-	LAN_EQ("other slots stay free", H->GetSlot(Other).Tone, ETone::Cute);
+	H.View()->SetTone(Other, ETone::Cute);
+	LAN_EQ("other slots stay free", H.View()->GetSlot(Other).Tone, ETone::Cute);
 	return true;
 }
 

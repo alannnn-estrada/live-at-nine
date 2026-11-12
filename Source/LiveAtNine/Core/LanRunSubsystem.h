@@ -60,6 +60,9 @@ public:
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return EndingId; }
 	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
+	virtual int32 GetLockedSlot() const override { return LockedSlot; }
+	virtual FName GetStolenClip() const override { return StolenClip; }
+	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const override;
 
 	virtual void StartRun(FName InContractId) override;
 	virtual void BeginRecon() override;
@@ -68,21 +71,14 @@ public:
 	virtual void PlaceCard(int32 Slot, FName EventId) override;
 	virtual void SetTone(int32 Slot, ETone Tone) override;
 	virtual void GoLive() override;
+	virtual void SkipBroadcast() override;
 	virtual void NextDay() override;
 
-	// --- Beyond ILanRunView (subsystem-only; see report: candidates for the contract)
+	// --- Beyond ILanRunView (subsystem-only)
 	/** World reports a finished beat (ALanEventPlayer::OnBeatFinished). Stale / out-of-order indices are ignored. */
 	void NotifyBeatFinished(int32 BeatIndex);
-	/** Skip / timeout path: jumps from Broadcast straight to Debrief. */
-	void SkipBroadcast();
 	/** Same as StartRun with a fixed seed (reproducible deck + noise). StartRun picks a random seed. */
 	void StartRunSeeded(FName InContractId, int32 Seed);
-	/** Slot whose tone is locked today (complication locked_tone), INDEX_NONE if none. Its tone is fixed. */
-	int32 GetLockedSlot() const { return LockedSlot; }
-	/** Clip taken by the rival today (complication rival_steals_clip), NAME_None if none. */
-	FName GetStolenClip() const { return StolenClip; }
-	/** Current contract: stat value and target (Debrief progress bar). False if no run / unknown contract. */
-	bool GetContractProgress(float& OutValue, float& OutTarget) const;
 	/** Tests: swap the tables (no disk) and reset the run. */
 	void InitForTest(const FLanTables& InTables);
 	const FLanTables& GetTables() const { return Tables; }

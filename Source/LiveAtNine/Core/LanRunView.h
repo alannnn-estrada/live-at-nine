@@ -31,6 +31,10 @@ public:
 	virtual FLanEventRow GetEventRow(FName EventId) const = 0;
 	virtual FName GetEndingId() const = 0;
 	virtual bool IsPerfectWeek() const = 0;                // all days passed quota, no strike (shows ending.perfect.line)
+	virtual int32 GetLockedSlot() const = 0;               // locked-tone day slot, INDEX_NONE if none
+	virtual FName GetStolenClip() const = 0;               // rival_steals_clip, NAME_None if none
+	/** Contract progress for the Debrief bar. False if no run / unknown contract. */
+	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const = 0;
 
 	// intents (same semantics as the RunState API)
 	virtual void StartRun(FName ContractId) = 0;
@@ -40,5 +44,6 @@ public:
 	virtual void PlaceCard(int32 Slot, FName EventId) = 0; // NAME_None clears the slot
 	virtual void SetTone(int32 Slot, ETone Tone) = 0;
 	virtual void GoLive() = 0;
+	virtual void SkipBroadcast() = 0;                      // Broadcast -> Debrief (skip / timeout)
 	virtual void NextDay() = 0;
 };
