@@ -1,0 +1,5 @@
+Name,Stat,Threshold,bHidden
+zoompop,Buzz,70,false
+cats,Catness,80,false
+panic,Fear,80,false
+honest,Trust,85,true

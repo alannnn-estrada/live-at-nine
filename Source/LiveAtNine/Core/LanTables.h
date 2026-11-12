@@ -83,9 +83,31 @@ struct FLanCityModifier
 	float WeightDelta[LanConst::NumSegments] = {};
 };
 
+/** Contracts.csv (D1): the week's goal "Stat >= Threshold at the end of the last day". Row name = contract id. */
+struct FLanContractDef
+{
+	FName Id;
+	int32 Stat = 0;          // 0 Fear, 1 Trust, 2 Catness, 3 Buzz
+	float Threshold = 0.f;
+	bool bHidden = false;    // Honest Hour: not offered on the contract screen
+
+	float Value(const FLanStats& S) const
+	{
+		switch (Stat)
+		{
+		case 0: return S.Fear;
+		case 1: return S.Trust;
+		case 2: return S.Catness;
+		default: return S.Buzz;
+		}
+	}
+	bool IsMet(const FLanStats& S) const { return Value(S) >= Threshold; }
+};
+
 struct FLanTables
 {
 	TMap<FName, FLanEventRow> Events;   // by Id
+	TArray<FLanContractDef> Contracts;  // Contracts.csv (not required by Validate)
 	TArray<FLanToneRow> Tones;          // index = (int32)ETone
 	TArray<FLanSegmentRow> Segments;    // index = LanSegment::*
 	TArray<FLanDayRow> Days;            // index = Day - 1
@@ -118,7 +140,18 @@ struct FLanTables
 	FLanCityModifier FearHigh;          // Fear >= Threshold
 	FLanCityModifier TrustLow;          // Trust <= Threshold
 
+	// Run state (T2)
+	float HandSize = 0.f;               // cards in the hand (5)
+	float MaxClips = 0.f;               // clips per Recon (3)
+	float StartStrikes = 0.f;           // pink slips (3)
+	float ZoomPopBossBonus = 0.f;       // day complication zoompop_required: Rating x this if a beat is ZoomPop (1.2)
+	float ZoomPopBossPenalty = 0.f;     // ... Rating x this if ignored (0.7)
+	float FinaleDeltaMult = 0.f;        // complication finale: stat deltas x this (2 = "double rating weight")
+	float FinaleMinTags = 0.f;          // complication finale: distinct tags needed across the 3 beats (3)
+	float HeroTrustMin = 0.f;           // contract success + Trust >= this => hero, else mogul (50)
+
 	const FLanEventRow* FindEvent(FName Id) const { return Events.Find(Id); }
+	const FLanContractDef* FindContract(FName Id) const { return Contracts.FindByPredicate([Id](const FLanContractDef& C) { return C.Id == Id; }); }
 
 	/** Key -> member pointer for every Tuning.csv row. Shared by both loaders. */
 	TArray<TPair<FName, float*>> BuildTuningSlots();
@@ -128,7 +161,11 @@ struct FLanTables
 
 	/** Builds tables from CSV text (same columns as Content/_Game/Data/*.csv). Returns Validate(). */
 	bool LoadFromCsvStrings(const FString& EventsCsv, const FString& TonesCsv, const FString& SegmentsCsv,
-		const FString& DaysCsv, const FString& TuningCsv, TArray<FString>* OutErrors = nullptr);
+		const FString& DaysCsv, const FString& TuningCsv, TArray<FString>* OutErrors = nullptr,
+		const FString& ContractsCsv = FString());
+
+	/** Reads Events/Tones/Segments/Days/Tuning/Contracts.csv from a folder (e.g. Content/_Game/Data) and parses them. */
+	bool LoadFromDataDir(const FString& Dir, TArray<FString>* OutErrors = nullptr);
 
 	/** Builds tables from imported DataTables (row structs above). Returns Validate(). */
 	bool LoadFromDataTables(const UDataTable* EventsDT, const UDataTable* TonesDT, const UDataTable* SegmentsDT,

@@ -30,3 +30,11 @@ CityTrustLow_Threshold,30
 CityTrustLow_Families,0
 CityTrustLow_Skeptics,-0.10
 CityTrustLow_Thrill,0.10
+HandSize,5
+MaxClips,3
+StartStrikes,3
+ZoomPopBossBonus,1.2
+ZoomPopBossPenalty,0.7
+FinaleDeltaMult,2
+FinaleMinTags,3
+HeroTrustMin,50

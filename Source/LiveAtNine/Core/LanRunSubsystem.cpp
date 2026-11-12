@@ -1,0 +1,445 @@
+#include "Core/LanRunSubsystem.h"
+#include "Core/LanSettings.h"
+#include "Core/RatingCalculator.h"
+#include "Math/RandomStream.h"
+#include "Misc/Paths.h"
+#include "Templates/TypeHash.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogLanRun, Log, All);
+
+namespace
+{
+	// Identifiers the rules refer to (GAME_DESIGN 6.1 jokers, 9 complications, 12 endings). Not tunables.
+	const FName ZoomPopId(TEXT("zoompop"));
+	const FName ExpertId(TEXT("expert"));
+	const FName CompZoomPop(TEXT("zoompop_required"));
+	const FName CompRival(TEXT("rival_steals_clip"));
+	const FName CompLockedTone(TEXT("locked_tone"));
+	const FName CompFinale(TEXT("finale"));
+	const FName EndHero(TEXT("hero"));
+	const FName EndMogul(TEXT("mogul"));
+	const FName EndDisappointed(TEXT("disappointed"));
+	const FName EndPinkSlip(TEXT("pinkslip"));
+	const FName EndHonest(TEXT("honest"));
+
+	bool IsJoker(FName Id) { return Id == ZoomPopId || Id == ExpertId; }
+
+	void Shuffle(TArray<FName>& A, FRandomStream& Rng)
+	{
+		for (int32 i = A.Num() - 1; i > 0; --i)
+		{
+			A.Swap(i, Rng.RandRange(0, i));
+		}
+	}
+}
+
+void ULanRunSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+
+	TArray<FString> Errors;
+	if (!Tables.LoadFromDataDir(FPaths::ProjectContentDir() / TEXT("_Game/Data"), &Errors))
+	{
+		for (const FString& E : Errors) { UE_LOG(LogLanRun, Error, TEXT("Data: %s"), *E); }
+	}
+	ULanSettings::Get()->ApplyAll(); // persisted language (D6) + master volume
+}
+
+void ULanRunSubsystem::InitForTest(const FLanTables& InTables)
+{
+	Tables = InTables;
+	bRunActive = false;
+	Phase = EDayPhase::Brief;
+	Day = 1;
+}
+
+int32 ULanRunSubsystem::DaySeed() const
+{
+	return static_cast<int32>(HashCombineFast(static_cast<uint32>(RunSeed), static_cast<uint32>(Day)));
+}
+
+const FLanDayRow* ULanRunSubsystem::DayRow() const
+{
+	return Tables.Days.IsValidIndex(Day - 1) ? &Tables.Days[Day - 1] : nullptr;
+}
+
+FName ULanRunSubsystem::ComplicationKind() const
+{
+	const FLanDayRow* Row = DayRow();
+	return Row ? Row->ComplicationKind : NAME_None;
+}
+
+int32 ULanRunSubsystem::GetQuota() const
+{
+	const FLanDayRow* Row = DayRow();
+	return Row ? Row->Quota : 0;
+}
+
+FBeatPick ULanRunSubsystem::GetSlot(int32 Slot) const
+{
+	return SlotInRange(Slot) ? Slots[Slot] : FBeatPick();
+}
+
+bool ULanRunSubsystem::IsToneUnlocked(ETone Tone) const
+{
+	const int32 Idx = static_cast<int32>(Tone);
+	return Tables.Tones.IsValidIndex(Idx) && Tables.Tones[Idx].UnlockDay <= Day;
+}
+
+FLanEventRow ULanRunSubsystem::GetEventRow(FName EventId) const
+{
+	if (const FLanEventRow* Row = Tables.FindEvent(EventId))
+	{
+		return Row->Resolved();
+	}
+	FLanEventRow Empty;
+	Empty.Id = EventId;
+	return Empty;
+}
+
+bool ULanRunSubsystem::GetContractProgress(float& OutValue, float& OutTarget) const
+{
+	const FLanContractDef* C = Tables.FindContract(ContractId);
+	if (!bRunActive || !C)
+	{
+		return false;
+	}
+	OutValue = C->Value(Stats);
+	OutTarget = C->Threshold;
+	return true;
+}
+
+bool ULanRunSubsystem::CanGoLive() const
+{
+	if (Phase != EDayPhase::Edit)
+	{
+		return false;
+	}
+	TSet<FName> Tags;
+	for (const FBeatPick& Pick : Slots)
+	{
+		const FLanEventRow* Row = Pick.EventId.IsNone() ? nullptr : Tables.FindEvent(Pick.EventId);
+		if (!Row)
+		{
+			return false;
+		}
+		Tags.Append(Row->Tags);
+	}
+	// Finale: mandatory distinct tags across the three beats
+	return ComplicationKind() != CompFinale || Tags.Num() >= FMath::RoundToInt(Tables.FinaleMinTags);
+}
+
+void ULanRunSubsystem::SetPhase(EDayPhase NewPhase)
+{
+	Phase = NewPhase;
+	OnPhaseChanged.Broadcast(Phase);
+	ChangedDelegate.Broadcast();
+}
+
+void ULanRunSubsystem::ResetDay()
+{
+	Clips.Reset();
+	Hand.Reset();
+	Spice.Reset();
+	for (FBeatPick& Pick : Slots) { Pick = FBeatPick(); }
+	LockedSlot = INDEX_NONE;
+	StolenClip = NAME_None;
+	CurrentBeat = 0;
+	LastResult = FBroadcastResult();
+}
+
+void ULanRunSubsystem::StartRun(FName InContractId)
+{
+	StartRunSeeded(InContractId, FMath::Rand());
+}
+
+void ULanRunSubsystem::StartRunSeeded(FName InContractId, int32 Seed)
+{
+	if (!Tables.FindContract(InContractId) || NumDays() == 0)
+	{
+		UE_LOG(LogLanRun, Error, TEXT("StartRun: unknown contract '%s' or no day data"), *InContractId.ToString());
+		return;
+	}
+	ContractId = InContractId;
+	RunSeed = Seed;
+	Day = 1;
+	Strikes = FMath::RoundToInt(Tables.StartStrikes);
+	Stats = Tables.StartStats;
+	CatBeatsSoFar = 0;
+	bPerfectWeek = true;
+	bRunActive = true;
+	EndingId = NAME_None;
+	ResetDay();
+	OnStatsChanged.Broadcast(Stats);
+	SetPhase(EDayPhase::Brief);
+}
+
+void ULanRunSubsystem::BeginRecon()
+{
+	if (Phase == EDayPhase::Brief && bRunActive)
+	{
+		SetPhase(EDayPhase::Recon);
+	}
+}
+
+void ULanRunSubsystem::FilmClip(FName HotspotId)
+{
+	// Hotspot Id == the grounded event it films (level setup: ALanHotspot::Id == EventId).
+	const FLanEventRow* Row = Tables.FindEvent(HotspotId);
+	if (Phase != EDayPhase::Recon || !Row || !Row->bGrounded || Clips.Contains(HotspotId)
+		|| Clips.Num() >= FMath::RoundToInt(Tables.MaxClips))
+	{
+		return;
+	}
+	Clips.Add(HotspotId);
+	OnClipFilmed.Broadcast(HotspotId);
+	ChangedDelegate.Broadcast();
+}
+
+void ULanRunSubsystem::EndRecon()
+{
+	if (Phase != EDayPhase::Recon)
+	{
+		return;
+	}
+	BuildHand();
+	SetPhase(EDayPhase::Edit);
+}
+
+void ULanRunSubsystem::BuildHand()
+{
+	FRandomStream Rng(static_cast<int32>(HashCombineFast(static_cast<uint32>(DaySeed()), 0x9E3779B9u)));
+	const FName Kind = ComplicationKind();
+
+	// Rival steals one clip (seeded pick)
+	if (Kind == CompRival && Clips.Num() > 0)
+	{
+		StolenClip = Clips[Rng.RandRange(0, Clips.Num() - 1)];
+		Clips.Remove(StolenClip);
+	}
+
+	// Cards unlocked so far (Days.csv NewCards, cumulative)
+	TArray<FName> Unlocked;
+	for (int32 d = 0; d < Day && d < Tables.Days.Num(); ++d)
+	{
+		for (const FName& Id : Tables.Days[d].NewCards)
+		{
+			if (Tables.FindEvent(Id)) { Unlocked.AddUnique(Id); }
+		}
+	}
+
+	Hand = Clips;
+	Spice.Reset();
+	TArray<FName> Dealable, TopUp;
+	for (const FName& Id : Unlocked)
+	{
+		if (IsJoker(Id)) { Spice.Add(Id); }
+		else if (Hand.Contains(Id) || Id == StolenClip) { continue; }
+		else if (Tables.FindEvent(Id)->bGrounded) { TopUp.Add(Id); }
+		else { Dealable.Add(Id); }
+	}
+	// Chaos cards first; if the day has too few, stock footage (unlocked grounded cards) fills the hand so 3 slots can be filled.
+	Shuffle(Dealable, Rng);
+	Shuffle(TopUp, Rng);
+	const int32 Size = FMath::RoundToInt(Tables.HandSize);
+	for (const TArray<FName>* Source : { &Dealable, &TopUp })
+	{
+		for (const FName& Id : *Source)
+		{
+			if (Hand.Num() < Size) { Hand.Add(Id); }
+		}
+	}
+
+	// Locked tone: one random slot is fixed to a random unlocked tone
+	if (Kind == CompLockedTone)
+	{
+		TArray<ETone> Open;
+		for (int32 t = 0; t < LanConst::NumTones; ++t)
+		{
+			if (IsToneUnlocked(static_cast<ETone>(t))) { Open.Add(static_cast<ETone>(t)); }
+		}
+		LockedSlot = Rng.RandRange(0, LanConst::NumBeats - 1);
+		if (Open.Num() > 0) { Slots[LockedSlot].Tone = Open[Rng.RandRange(0, Open.Num() - 1)]; }
+	}
+}
+
+void ULanRunSubsystem::PlaceCard(int32 Slot, FName EventId)
+{
+	if (Phase != EDayPhase::Edit || !SlotInRange(Slot))
+	{
+		return;
+	}
+	if (EventId.IsNone())
+	{
+		Slots[Slot].EventId = NAME_None;
+	}
+	else
+	{
+		if (!Hand.Contains(EventId) && !Spice.Contains(EventId))
+		{
+			return;
+		}
+		for (FBeatPick& Pick : Slots) // a card (and each joker) can be used once per broadcast: placing it again moves it
+		{
+			if (Pick.EventId == EventId) { Pick.EventId = NAME_None; }
+		}
+		Slots[Slot].EventId = EventId;
+	}
+	ChangedDelegate.Broadcast();
+}
+
+void ULanRunSubsystem::SetTone(int32 Slot, ETone Tone)
+{
+	if (Phase != EDayPhase::Edit || !SlotInRange(Slot) || Slot == LockedSlot || !IsToneUnlocked(Tone))
+	{
+		return;
+	}
+	Slots[Slot].Tone = Tone;
+	ChangedDelegate.Broadcast();
+}
+
+FBroadcastResult ULanRunSubsystem::ComputeResult(bool bNoise) const
+{
+	FBroadcastInput In;
+	bool bHasZoomPop = false;
+	for (int32 i = 0; i < LanConst::NumBeats; ++i)
+	{
+		In.Beats[i] = Slots[i];
+		bHasZoomPop |= Slots[i].EventId == ZoomPopId;
+	}
+	In.Stats = Stats;
+	In.CatBeatsSoFar = CatBeatsSoFar;
+	In.DayIndex = Day;
+	In.Seed = DaySeed();
+	FBroadcastResult R = bNoise ? URatingCalculator::Evaluate(In, Tables) : URatingCalculator::Preview(In, Tables);
+
+	const FName Kind = ComplicationKind();
+	if (Kind == CompZoomPop) // boss wants ZoomPop in a beat: bonus if used, penalty if ignored
+	{
+		const float Mult = bHasZoomPop ? Tables.ZoomPopBossBonus : Tables.ZoomPopBossPenalty;
+		R.Rating = FMath::Clamp(R.Rating * Mult, 0.f, 100.f);
+		for (float& B : R.BeatRating) { B *= Mult; }
+	}
+	else if (Kind == CompFinale) // double weight: the finale moves the stats (and the contract) twice as much
+	{
+		const float M = Tables.FinaleDeltaMult;
+		R.Delta.Fear = FMath::Clamp(Stats.Fear + R.Delta.Fear * M, 0.f, 100.f) - Stats.Fear;
+		R.Delta.Trust = FMath::Clamp(Stats.Trust + R.Delta.Trust * M, 0.f, 100.f) - Stats.Trust;
+		R.Delta.Catness = FMath::Clamp(Stats.Catness + R.Delta.Catness * M, 0.f, 100.f) - Stats.Catness;
+		R.Delta.Buzz = FMath::Clamp(Stats.Buzz + R.Delta.Buzz * M, 0.f, 100.f) - Stats.Buzz;
+	}
+	R.bPassedQuota = R.Rating >= static_cast<float>(GetQuota());
+	return R;
+}
+
+void ULanRunSubsystem::GoLive()
+{
+	if (!CanGoLive())
+	{
+		return;
+	}
+	LastResult = ComputeResult(true);
+	CurrentBeat = 0;
+	SetPhase(EDayPhase::Broadcast);
+	PlayBeat(0);
+}
+
+void ULanRunSubsystem::PlayBeat(int32 BeatIndex)
+{
+	OnBroadcastBeat.Broadcast(BeatIndex, GetEventRow(Slots[BeatIndex].EventId), Slots[BeatIndex].Tone);
+}
+
+void ULanRunSubsystem::NotifyBeatFinished(int32 BeatIndex)
+{
+	if (Phase != EDayPhase::Broadcast || BeatIndex != CurrentBeat)
+	{
+		return;
+	}
+	++CurrentBeat; // before PlayBeat: a synchronous listener may report the next beat from inside the delegate
+	if (CurrentBeat < LanConst::NumBeats)
+	{
+		PlayBeat(CurrentBeat);
+	}
+	else
+	{
+		EnterDebrief();
+	}
+}
+
+void ULanRunSubsystem::SkipBroadcast()
+{
+	if (Phase == EDayPhase::Broadcast)
+	{
+		CurrentBeat = LanConst::NumBeats;
+		EnterDebrief();
+	}
+}
+
+void ULanRunSubsystem::EnterDebrief()
+{
+	// Stat deltas, then natural drift toward the start values
+	Stats.Fear += LastResult.Delta.Fear;
+	Stats.Trust += LastResult.Delta.Trust;
+	Stats.Catness += LastResult.Delta.Catness;
+	Stats.Buzz += LastResult.Delta.Buzz;
+	const FLanStats& Start = Tables.StartStats;
+	Stats.Fear += (Start.Fear - Stats.Fear) * Tables.DriftRate;
+	Stats.Trust += (Start.Trust - Stats.Trust) * Tables.DriftRate;
+	Stats.Catness += (Start.Catness - Stats.Catness) * Tables.DriftRate;
+	Stats.Buzz += (Start.Buzz - Stats.Buzz) * Tables.DriftRate;
+	Stats.Clamp();
+
+	if (!LastResult.bPassedQuota)
+	{
+		Strikes = FMath::Max(0, Strikes - 1);
+		bPerfectWeek = false;
+	}
+	for (const FBeatPick& Pick : Slots) // cat decay counts beats aired in earlier days
+	{
+		const FLanEventRow* Row = Tables.FindEvent(Pick.EventId);
+		if (Row && Row->Tags.Contains(LanIds::CatTag)) { ++CatBeatsSoFar; }
+	}
+
+	OnStatsChanged.Broadcast(Stats);
+	OnDayResult.Broadcast(LastResult);
+	SetPhase(EDayPhase::Debrief);
+}
+
+void ULanRunSubsystem::NextDay()
+{
+	if (Phase != EDayPhase::Debrief)
+	{
+		return;
+	}
+	if (Strikes <= 0 || Day >= NumDays())
+	{
+		EnterEnding();
+		return;
+	}
+	++Day;
+	ResetDay();
+	SetPhase(EDayPhase::Brief);
+}
+
+void ULanRunSubsystem::EnterEnding()
+{
+	const FLanContractDef* Chosen = Tables.FindContract(ContractId);
+	const bool bMet = Chosen && Chosen->IsMet(Stats);
+	if (Strikes <= 0)
+	{
+		EndingId = EndPinkSlip;
+	}
+	else if (bMet)
+	{
+		EndingId = ContractId == EndHonest ? EndHonest : (Stats.Trust >= Tables.HeroTrustMin ? EndHero : EndMogul);
+	}
+	else
+	{
+		// Honest Hour (hidden): Trust target reached although the chosen contract failed
+		const FLanContractDef* Honest = Tables.FindContract(EndHonest);
+		EndingId = (Honest && Honest->IsMet(Stats)) ? EndHonest : EndDisappointed;
+	}
+	bRunActive = false;
+	SetPhase(EDayPhase::Ending);
+	OnRunEnded.Broadcast(EndingId);
+}

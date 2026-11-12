@@ -1,6 +1,7 @@
 #include "Core/LanTables.h"
 #include "Core/LanCsv.h"
 #include "Engine/Texture2D.h"
+#include "Misc/FileHelper.h"
 
 namespace
 {
@@ -112,6 +113,14 @@ TArray<TPair<FName, float*>> FLanTables::BuildTuningSlots()
 	Add(TEXT("CityTrustLow_Families"), TrustLow.WeightDelta[LanSegment::Families]);
 	Add(TEXT("CityTrustLow_Skeptics"), TrustLow.WeightDelta[LanSegment::Skeptics]);
 	Add(TEXT("CityTrustLow_Thrill"), TrustLow.WeightDelta[LanSegment::Thrill]);
+	Add(TEXT("HandSize"), HandSize);
+	Add(TEXT("MaxClips"), MaxClips);
+	Add(TEXT("StartStrikes"), StartStrikes);
+	Add(TEXT("ZoomPopBossBonus"), ZoomPopBossBonus);
+	Add(TEXT("ZoomPopBossPenalty"), ZoomPopBossPenalty);
+	Add(TEXT("FinaleDeltaMult"), FinaleDeltaMult);
+	Add(TEXT("FinaleMinTags"), FinaleMinTags);
+	Add(TEXT("HeroTrustMin"), HeroTrustMin);
 	return S;
 }
 
@@ -137,7 +146,7 @@ bool FLanTables::Validate(TArray<FString>* OutErrors) const
 }
 
 bool FLanTables::LoadFromCsvStrings(const FString& EventsCsv, const FString& TonesCsv, const FString& SegmentsCsv,
-	const FString& DaysCsv, const FString& TuningCsv, TArray<FString>* OutErrors)
+	const FString& DaysCsv, const FString& TuningCsv, TArray<FString>* OutErrors, const FString& ContractsCsv)
 {
 	*this = FLanTables();
 	EnsureShape(*this);
@@ -225,7 +234,46 @@ bool FLanTables::LoadFromCsvStrings(const FString& EventsCsv, const FString& Ton
 	}
 	ApplyTuning(*this, Tuning, OutErrors);
 
+	if (!ContractsCsv.IsEmpty() && LanCsv::Parse(ContractsCsv, Tab))
+	{
+		static const TCHAR* StatNames[] = { TEXT("Fear"), TEXT("Trust"), TEXT("Catness"), TEXT("Buzz") };
+		for (int32 R = 0; R < Tab.Rows.Num(); ++R)
+		{
+			FLanContractDef C;
+			C.Id = Tab.RowName(R);
+			const FString StatName = Tab.Get(R, TEXT("Stat")).TrimStartAndEnd();
+			C.Stat = INDEX_NONE;
+			for (int32 i = 0; i < 4; ++i)
+			{
+				if (StatName.Equals(StatNames[i], ESearchCase::IgnoreCase)) { C.Stat = i; }
+			}
+			if (C.Stat == INDEX_NONE)
+			{
+				AddError(OutErrors, FString::Printf(TEXT("Contracts: row '%s' bad Stat '%s'"), *C.Id.ToString(), *StatName));
+				continue;
+			}
+			C.Threshold = LanCsv::ToFloat(Tab.Get(R, TEXT("Threshold")));
+			C.bHidden = LanCsv::ToBool(Tab.Get(R, TEXT("bHidden")));
+			Contracts.Add(C);
+		}
+	}
+
 	return Validate(OutErrors) && (!OutErrors || OutErrors->Num() == 0);
+}
+
+bool FLanTables::LoadFromDataDir(const FString& Dir, TArray<FString>* OutErrors)
+{
+	auto Read = [&](const TCHAR* File)
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *(Dir / File)))
+		{
+			AddError(OutErrors, FString::Printf(TEXT("Cannot read %s/%s"), *Dir, File));
+		}
+		return Text;
+	};
+	return LoadFromCsvStrings(Read(TEXT("Events.csv")), Read(TEXT("Tones.csv")), Read(TEXT("Segments.csv")),
+		Read(TEXT("Days.csv")), Read(TEXT("Tuning.csv")), OutErrors, Read(TEXT("Contracts.csv")));
 }
 
 bool FLanTables::LoadFromDataTables(const UDataTable* EventsDT, const UDataTable* TonesDT, const UDataTable* SegmentsDT,
@@ -281,6 +329,14 @@ FLanTables FLanTables::MakeDefault()
 	T.TrustLow.Threshold = 30.f;
 	T.TrustLow.WeightDelta[LanSegment::Skeptics] = -0.10f;
 	T.TrustLow.WeightDelta[LanSegment::Thrill] = 0.10f;
+	T.HandSize = 5.f;
+	T.MaxClips = 3.f;
+	T.StartStrikes = 3.f;
+	T.ZoomPopBossBonus = 1.2f;
+	T.ZoomPopBossPenalty = 0.7f;
+	T.FinaleDeltaMult = 2.f;
+	T.FinaleMinTags = 3.f;
+	T.HeroTrustMin = 50.f;
 
 	EnsureShape(T);
 	auto Tone = [&T](ETone Id, const TCHAR* Key, int32 Unlock, float FearGain)
@@ -330,8 +386,35 @@ FLanTables FLanTables::MakeDefault()
 	Ev(TEXT("zoompop"), 2, 1, TEXT("product"), EEventPattern::Pop, false);
 	Ev(TEXT("expert"), 1, 3, TEXT("talk"), EEventPattern::Pop, false);
 
-	T.Days.SetNum(1);
-	T.Days[0].Day = 1;
-	T.Days[0].Quota = 30;
+	// GAME_DESIGN 9 (same numbers as Days.csv)
+	struct FDayDef { int32 Quota; const TCHAR* Kind; const TCHAR* Cards; };
+	const FDayDef DayDefs[] = {
+		{ 30, TEXT("none"), TEXT("rain,cat,hurricane") },
+		{ 35, TEXT("none"), TEXT("traffic,pigeons") },
+		{ 40, TEXT("none"), TEXT("blackout,fishrain,catparade") },
+		{ 45, TEXT("zoompop_required"), TEXT("zoompop") },
+		{ 50, TEXT("rival_steals_clip"), TEXT("ufo,sinkhole") },
+		{ 55, TEXT("locked_tone"), TEXT("giantcat,expert") },
+		{ 60, TEXT("finale"), TEXT("flying") },
+	};
+	T.Days.SetNum(UE_ARRAY_COUNT(DayDefs));
+	for (int32 i = 0; i < T.Days.Num(); ++i)
+	{
+		T.Days[i].Day = i + 1;
+		T.Days[i].Quota = DayDefs[i].Quota;
+		T.Days[i].ComplicationKind = FName(DayDefs[i].Kind);
+		T.Days[i].NewCards = LanCsv::ToNameArray(DayDefs[i].Cards);
+	}
+
+	auto Contract = [&T](const TCHAR* Id, int32 Stat, float Threshold, bool bHidden)
+	{
+		FLanContractDef C;
+		C.Id = FName(Id); C.Stat = Stat; C.Threshold = Threshold; C.bHidden = bHidden;
+		T.Contracts.Add(C);
+	};
+	Contract(TEXT("zoompop"), 3, 70.f, false);
+	Contract(TEXT("cats"), 2, 80.f, false);
+	Contract(TEXT("panic"), 0, 80.f, false);
+	Contract(TEXT("honest"), 1, 85.f, true);
 	return T;
 }
