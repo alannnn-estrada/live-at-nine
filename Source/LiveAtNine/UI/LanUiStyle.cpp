@@ -55,6 +55,13 @@ namespace LanUi
 		}
 	}
 
+	FText ToneShortName(ETone Tone)
+	{
+		static const TCHAR* Short[] = { TEXT("ui.tone.fear.short"), TEXT("ui.tone.cute.short"), TEXT("ui.tone.outrage.short"), TEXT("ui.tone.humor.short") };
+		const int32 Idx = FMath::Clamp(static_cast<int32>(Tone), 0, 3);
+		return HasText(Short[Idx]) ? T(Short[Idx]) : ToneName(Tone); // falls back until content adds the keys
+	}
+
 	FText StatName(ELanUiStat Stat)
 	{
 		switch (Stat)
