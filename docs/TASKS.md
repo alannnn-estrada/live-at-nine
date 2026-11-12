@@ -12,6 +12,8 @@ Main assigns; workers only append under *Requests*.
 4b. fal icon test (16 event icons) works but every image draws a city backdrop -> not usable as small card icons; keep in RawAssets/fal as itch/marketing art candidates. Card icon = code-built glyph/emoji-free shapes instead (UI worker) or re-prompt with 'on plain white, no buildings'.
 5. Open: broadcast ticker overlaps SKIP button; Pause during Broadcast loses the feed; hotspot "filmed" tint looks white.
 
+- 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
+
 ## Review T17 follow-ups
 - FIXED by main: CountClips counts all Recon clips; ticker offset reset on new text (uncompiled, build pending).
 - OPEN: feed reset + 2x speed restore depend on Broadcast being the visible screen (Settings during Broadcast leaves stale state) -> reset on phase transition (ui). OPEN: LanBalanceTest ignores locked-tone/rival constraints (upper bounds).
