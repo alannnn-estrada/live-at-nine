@@ -1,0 +1,5 @@
+Name,Tone,DisplayName,UnlockDay,ColorHex,FearGain
+fear,Fear,tone.fear.name,1,#FF5A3C,1.5
+cute,Cute,tone.cute.name,1,#FF8FB8,0.2
+outrage,Outrage,tone.outrage.name,3,#FF7A45,1.0
+humor,Humor,tone.humor.name,2,#FFF27A,0.2

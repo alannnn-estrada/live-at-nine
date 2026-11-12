@@ -1,0 +1,4 @@
+Name,Index,DisplayName,Weight,AffFear,AffCute,AffOutrage,AffHumor,bTruthFactor
+families,0,segment.families.name,0.40,0.2,1.5,0.5,1.2,false
+skeptics,1,segment.skeptics.name,0.30,0.5,0.8,0.6,1.0,true
+thrill,2,segment.thrill.name,0.30,1.5,0.4,1.3,1.0,false
