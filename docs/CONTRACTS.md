@@ -84,3 +84,11 @@ virtual void SetTone(int32 Slot, ETone Tone) = 0; virtual void GoLive() = 0; vir
 
 ### RunView additions  (owner: gameplay, consumers: ui)  v1.1
 `ILanRunView` gains: `virtual void FilmClip(FName HotspotId) = 0;` and `virtual void EndRecon() = 0;` (Recon -> Edit, used by the Skip button and after 3 clips). `PlaceCard(Slot, NAME_None)` clears the slot. `GetStrikes()` etc. unchanged. UI forwards Skip to `EndRecon()`.
+
+### v1.2 (2026-11-12, after T10 review)
+- `ILanRunView::FilmClip(FName EventId)`: argument is the hotspot's EventId (see D10). `ALanHotspot::OnHotspotClicked` broadcasts `EventId`; the hotspot no longer dims itself, main calls `SetFilmed(true)` on `OnClipFilmed`.
+- `ILanRunView` gains `virtual bool IsPerfectWeek() const = 0;` (true when every finished day passed quota with no strike; Ending screen shows `ending.perfect.line` when true).
+- Finale (day 7): the DOUBLE RATING WEIGHT applies to `Rating`/segment/beat ratings BEFORE the quota check, not to stat deltas.
+- Boss ZoomPop bonus/penalty must scale Rating, segment and beat ratings consistently and the Buzz delta.
+- `PlaceCard`/`SetTone` that do not change state must not fire `OnChanged`.
+- Contract UI keys are `contract.<id>.name|desc` (Contracts.csv), not `ui.contract.*`.

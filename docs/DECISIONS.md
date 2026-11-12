@@ -17,3 +17,7 @@ D6 2026-11-11 | The game is 100% English by default and for everything public. O
 D7 2026-11-11 | Reusable prototype tools (`mcp.py`, `cap.py`, `sf*.py`, `package.ps1`, ...) are NOT on disk (`Projects\MyFirstProject` no longer exists). `tools` agent rewrites the minimal ones from scratch (T4 + later). | Plan assumed they could be copied. | Skip them.
 
 D8 2026-11-11 | agents.json = JAM_PLAN section 5, plus `cursor/auto` appended LAST to every worker chain (per docs/TOOLS.md). | Keeps the jam credit usable as last-resort failover. | Omit cursor.
+
+D9 2026-11-12 | Game data CSVs (`Content/_Game/Data/*.csv`, `Data/Text/*.csv`) are read as loose files at runtime (`FLanTables::LoadFromDataDir`, `LanText`), NOT imported as DataTables. Packaging stages them via `DirectoriesToAlwaysStageAsNonUFS=_Game/Data` (Config/DefaultGame.ini). | Reviewer T10 flagged the Shipping risk; staging loose files is the cheapest fix, saves editor import work, and keeps CSV edits instant. Must be verified in the first Shipping package (EDITOR_NOTES checklist item 3). | DataTable import per CSV (more editor steps, one more place to desync).
+
+D10 2026-11-12 | `ILanRunView::FilmClip(FName EventId)` takes the EventId of the clicked hotspot (not a hotspot id); `ALanHotspot` passes its `EventId`; `bFilmed` is set by main/UI only after the run accepted the clip. Perfect week exposed as `IsPerfectWeek()` on the view. | T10 findings: the per-day story changes which event each hotspot shows, so hotspot ids are stable but events are not. | Keeping a hotspot->event map in the subsystem.
