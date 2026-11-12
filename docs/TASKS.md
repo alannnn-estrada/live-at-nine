@@ -45,6 +45,8 @@ Main assigns; workers only append under *Requests*.
 | T24 | ui | Edit legibility + Broadcast CRT frame | merged; main review fixed preview label color and overlay hit-testing; second full PIE pass confirmed readable Edit/Broadcast and 2x/Skip |
 | T25 | world | hotspot visibility and filmed affordance | merged `93f5fcf`; second full PIE pass confirmed 3/3 hotspot filming and lit diorama |
 | T26 | reviewer | review T24/T25 against briefs and ART.md | completed by main after delegated review providers returned no usable report |
+| A1 | artcritic | round 1 (FIX FIRST; report docs/art/2026-11-12/artcritic_round1.txt) | done; fixes: T24/T25 (merged by Codex main), ground/props round 2 (Claude, committed `look_r2_*`) |
+| T26 | ui | edit chips clip, card text clip, slotted card icons | dispatched |
 
 ## Queued
 - Inspect CityMood visual response in PIE; T24/T25 full-day PIE verification is done.
@@ -86,6 +88,8 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-12 Main (Codex continuation): fixed the dark world by saving DirectionalLight from 3.2 to 10000 lux. Editor viewport and PIE Recon show the diorama clearly; second full real-click pass reached Debrief (rating 33/quota 23, all 3 slips), after a 34 Edit preview. Broadcast 2x/1x and Skip worked. Edit assignments appeared on the following UI refresh; no code defect reproduced. Day 1 stats: Fear 28 (+8.4), Trust 71 (+0.7), Catness 13 (+3), Buzz 0; Cat Invasion 13/80. CityMood visual response and human audio remain unverified; package/D9 still wait for user go and free RAM.
 - 2026-11-12 Main (Codex): opened `LiveAtNine` in UE 5.8 and ran a fresh real-click PIE pass through Day 1 and Day 2 (Title -> Assignment -> Brief -> Recon -> Edit -> Broadcast -> Debrief -> Next Day). Recon advanced at 3/3 on Day 1; both broadcasts and debriefs rendered and Next Day reached Day 2. This sample run missed both quotas (17/23 and 31/32), leaving 1 pink slip; Cat Invasion stayed 10/80, so CityMood threshold visuals remain unverified. No runtime `Error:` or `Fatal error` entries appeared in `Saved/Logs/LiveAtNine.log`; existing warnings are the UE plugin license notice and layout migration. Captures were shown inline for review; no PNG export was written. Edit card descriptions visibly clip at the lower edge.
 - 2026-11-12 Main (Codex): created local `develop`, `test`, and protected `master` snapshot branches from the pushed stable baseline; active work is on `develop`. New art direction specifies a subtle soft-touch rubber/coated-vinyl finish and related pictograms for game choices.
+- 2026-11-12 Main (Claude): art round 2 in L_Fernwick: floor scaled to 40x so the void is never visible in the recon/broadcast framing, decor toys re-tinted via MI_Pink/MI_Cream/MI_Accent (flat palette + outline), fog density 0.004, vignette 0.35, bloom 0.25. NOTE: my first try (manual exposure + intensity 3.2) made the scene near-black; the Codex main session compensated with 10000 lux; I restored 4.5 lux + auto exposure (see PIE `recon_r2.png`). Sky dome attempt dropped (opaque dome blocks SkyLight; `M_Sky` unused, do not commit). Active branch is `develop` (Codex created it); dispatch merges from the current branch.
+
 ## Human to-do (itch)
 - Post `docs/devlog/day0.html` and `docs/devlog/day1.html` as itch devlogs. Images to upload with day 1: docs/art/2026-11-12/recon_outline.png, deco_v2.png, broadcast_toy_v1.png, edit_tones.png.
 
