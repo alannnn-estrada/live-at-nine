@@ -196,6 +196,10 @@ void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow
 	{
 		EventPlayer->PlayBeat(Row, Tone, BeatIndex);
 	}
+	if (UiManager)
+	{
+		UiManager->PresentBeat(BeatIndex, Row, Tone); // headline / ticker / meter / chat (T15)
+	}
 }
 
 void ALanGameMode::HandleBeatFinished(const int32 BeatIndex)
