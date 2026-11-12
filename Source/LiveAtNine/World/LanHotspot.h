@@ -10,6 +10,10 @@ class UMaterialInstanceDynamic;
 
 DECLARE_DELEGATE_OneParam(FOnHotspotClicked, FName);
 
+/**
+ * Main must bind OnHotspotClicked to ILanRunView::FilmClip(EventId), then bind
+ * ULanRunSubsystem::OnClipFilmed to SetFilmed so accepted clips dim the hotspot.
+ */
 UCLASS()
 class LIVEATNINE_API ALanHotspot : public AActor
 {
