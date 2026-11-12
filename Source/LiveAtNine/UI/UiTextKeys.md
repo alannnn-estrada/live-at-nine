@@ -41,6 +41,9 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.edit.hand | Your cards |
 | ui.edit.spice | Spice |
 | ui.edit.locked | Tone locked |
+| ui.tutorial.next | Next |
+| ui.tutorial.skip | Skip tutorial |
+| ui.tutorial.done | Got it |
 | ui.card.power | Power |
 | ui.card.truth | Truth |
 | ui.tone.fear | Fear |
@@ -120,4 +123,5 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | contract.ID.name / contract.ID.desc | Contract card and progress label; IDs are `zoompop`, `cats`, `panic` | contract.zoompop.name = ZoomPop Mania |
 | boss.N.pass / boss.N.fail / boss.N.great | Debrief Dolores line; missing key renders `[key]` | boss.1.pass = Day one passed. |
 | ending.ID.title / ending.ID.text | Ending (ID = `GetEndingId()`, assumed `hero`, `mogul`, `disappointed`, `pinkslip`, `honest`) | ending.hero.title = Hero of the Airwaves |
+| tutorial.1 .. tutorial.5 | Day-1 Edit tutorial steps (`Text/Tutorial.csv`, already present) | tutorial.1 = A card is a story beat for your broadcast. |
 | ending.perfect.line | Ending line shown when `IsPerfectWeek()` is true | Seven clean days. |

@@ -202,6 +202,10 @@ void ULanUiManager::HandleViewChanged()
 		const EDayPhase NewPhase = View->GetPhase();
 		if (NewPhase != LastPhase)
 		{
+			if (NewPhase == EDayPhase::Brief && View->GetDayIndex() == 1)
+			{
+				Tutorial = FLanTutorialState(); // new run (StartRun / Restart run)
+			}
 			if (NewPhase == EDayPhase::Broadcast || LastPhase == EDayPhase::Broadcast)
 			{
 				ResetFeed();
@@ -238,6 +242,10 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	{
 		P->Binding = SettingsBinding;
 		P->bShowRestart = bRunActive;
+	}
+	else if (ULanEditScreen* E = Cast<ULanEditScreen>(S))
+	{
+		E->Tutorial = (bRunActive && View && View->GetDayIndex() == 1 && Tutorial.bPending) ? &Tutorial : nullptr;
 	}
 	else if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(S))
 	{

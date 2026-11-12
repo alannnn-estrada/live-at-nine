@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Core/LanRunView.h"
 #include "UI/LanScreenBase.h"
+#include "UI/LanEditScreen.h"
 #if __has_include("Core/LanEventRow.h")
 #include "Core/LanEventRow.h"
 #endif
@@ -84,6 +85,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Preview")
 	ELanUiScreen StartScreen = ELanUiScreen::Title;
 
+	/** Edit screen preview: show the Day-1 tutorial overlay (fake data stays on its own day). Restarts at step 1 each time Edit is presented fresh. */
+	UPROPERTY(EditAnywhere, Category = "Preview")
+	bool bPreviewTutorial = false;
+
 	UPROPERTY(EditAnywhere, Category = "Preview")
 	bool bShowOnBeginPlay = true;
 
@@ -115,6 +120,7 @@ private:
 
 	ELanUiScreen CurrentId = ELanUiScreen::Title;
 	ELanUiScreen ReturnTo = ELanUiScreen::Title;
+	FLanTutorialState Tutorial;
 	FDelegateHandle ChangedHandle;
 	float FakeVolume[3] = { 1.f, 0.8f, 0.8f };
 	bool bFakeFullscreen = false;

@@ -410,6 +410,14 @@ void ALanUiPreviewActor::Present(ELanUiScreen Screen)
 		P->Binding.GetFullscreen = [this]() { return bFakeFullscreen; };
 		P->Binding.SetFullscreen = [this](bool b) { bFakeFullscreen = b; };
 	}
+	if (ULanEditScreen* E = Cast<ULanEditScreen>(S))
+	{
+		if (CurrentId != ELanUiScreen::Settings && CurrentId != ELanUiScreen::Credits)
+		{
+			Tutorial = FLanTutorialState(); // fresh entry, not a Settings round trip
+		}
+		E->Tutorial = bPreviewTutorial && Tutorial.bPending ? &Tutorial : nullptr;
+	}
 	S->SetView(FakeView);
 	S->AddToViewport(10);
 	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(S))

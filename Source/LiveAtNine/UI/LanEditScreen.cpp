@@ -590,7 +590,96 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(V, Cards);
 
 	HandSignature.Reset(); // force a hand rebuild on next Refresh
-	return ScreenFrame(Sized(V, 1500.f), 0.70f);
+	UWidget* Frame = ScreenFrame(Sized(V, 1500.f), 0.70f);
+
+	TutorialRoot = nullptr;
+	if (!Tutorial || !Tutorial->bPending)
+	{
+		return Frame;
+	}
+	// Tutorial floats above the screen, top-center: clear of the slots (middle) and Go Live (lower right).
+	UOverlay* Root = W<UOverlay>();
+	AddO(Root, Frame);
+	AddO(Root, BuildTutorial(), HAlign_Center, VAlign_Top, FMargin(0.f, 12.f, 0.f, 0.f));
+	return Root;
+}
+
+UWidget* ULanEditScreen::BuildTutorial()
+{
+	TutorialText = Txt(FText::GetEmpty(), 22, Cream(), false, ETextJustify::Left, true);
+	TutorialPips = W<UBorder>();
+	TutorialPips->SetBrush(FSlateNoResource());
+	TutorialNextLabel = InkTxt(FText::GetEmpty(), 22, true, ETextJustify::Center);
+	UButton* Next = ClickPanel(TutorialNextLabel, Key(), [this]() { AdvanceTutorial(); }, FName("ui.click"), FMargin(20.f, 8.f));
+	UButton* Skip = Button(T(TEXT("ui.tutorial.skip")), [this]() { EndTutorial(); }, Cream(), 18);
+	TutorialSkip = Skip;
+
+	UVerticalBox* Left = W<UVerticalBox>();
+	AddV(Left, TutorialPips, FMargin(0.f, 0.f, 0.f, 6.f));
+	AddV(Left, TutorialText);
+	UVerticalBox* Btns = W<UVerticalBox>();
+	AddV(Btns, Next, FMargin(0.f, 0.f, 0.f, 8.f));
+	AddV(Btns, Skip);
+	UHorizontalBox* Row = W<UHorizontalBox>();
+	AddH(Row, Left, FMargin(0.f, 0.f, 20.f, 0.f), true);
+	AddH(Row, Btns);
+
+	const FLinearColor& Outline = Cream();
+	UBorder* P = Panel(Row, Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, FMargin(18.f, 14.f));
+	P->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, &Outline));
+	P->SetVisibility(ESlateVisibility::SelfHitTestInvisible); // panel body lets clicks through; the two buttons stay clickable
+	USizeBox* Box_ = Sized(P, 860.f);
+	Box_->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	TutorialRoot = W<UBorder>();
+	TutorialRoot->SetBrush(FSlateNoResource());
+	TutorialRoot->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	TutorialRoot->SetContent(Box_);
+	ApplyTutorialStep();
+	return TutorialRoot;
+}
+
+void ULanEditScreen::ApplyTutorialStep()
+{
+	if (!Tutorial || !TutorialText)
+	{
+		return;
+	}
+	const int32 Step = FMath::Clamp(Tutorial->Step, 0, FLanTutorialState::NumSteps - 1);
+	const bool bLast = Step == FLanTutorialState::NumSteps - 1;
+	TutorialText->SetText(T(FString::Printf(TEXT("tutorial.%d"), Step + 1)));
+	TutorialPips->SetContent(Pips(Step + 1, FLanTutorialState::NumSteps, Key()));
+	TutorialNextLabel->SetText(T(bLast ? TEXT("ui.tutorial.done") : TEXT("ui.tutorial.next")));
+	if (TutorialSkip)
+	{
+		TutorialSkip->SetVisibility(bLast ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	}
+}
+
+void ULanEditScreen::AdvanceTutorial()
+{
+	if (!Tutorial)
+	{
+		return;
+	}
+	if (Tutorial->Step + 1 >= FLanTutorialState::NumSteps)
+	{
+		EndTutorial();
+		return;
+	}
+	++Tutorial->Step;
+	ApplyTutorialStep();
+}
+
+void ULanEditScreen::EndTutorial()
+{
+	if (Tutorial)
+	{
+		Tutorial->bPending = false;
+	}
+	if (TutorialRoot)
+	{
+		TutorialRoot->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 void ULanEditScreen::StyleToneButton(int32 SlotIdx, int32 ToneIdx, bool bSelected)
