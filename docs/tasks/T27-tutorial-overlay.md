@@ -1,0 +1,9 @@
+# T27 Day-1 tutorial overlay (agent: ui)
+
+Context: read AGENTS.md, docs/GAME_DESIGN.md (§ days table, Day 1 row: "tutorial overlay explains 3 slots, tones, go live"), docs/CONTRACTS.md (ILanRunView), docs/ART.md, Source/LiveAtNine/UI/*.
+Goal: on Day 1 only, the first time the Edit screen is shown in a run, show a small dismissable overlay that steps through the five lines in `Content/_Game/Data/Text/Tutorial.csv` (keys `tutorial.1`..`tutorial.5`, already present; load through the existing LanText lookup, never literal strings). One line at a time, with a "Next" button and a "Skip tutorial" button (new keys `ui.tutorial.next`, `ui.tutorial.skip`, `ui.tutorial.done`: add them to UiTextKeys.md with the English text; main adds them to Ui.csv). The last step's button reads "Got it" (`ui.tutorial.done`). Overlay is a code-built UMG panel in the existing palette, must not cover the three slots or the Go Live button for steps that point at them (anchor the panel top-center or above the hand); it must not block clicks outside its own buttons. Show again only on a new run (reset when a new run starts); never on Day 2+.
+Files you may create/edit: Source/LiveAtNine/UI/* (including a new LanTutorialOverlay.{h,cpp} or inside LanEditScreen), UiTextKeys.md.
+Consume: ILanRunView (day index / phase getters only; do not change the interface, file a Request if you need something).
+Done when: compiles (main builds); a small automation test or a pure helper test if you add logic (step index advance/skip) under Source/LiveAtNine/Tests is NOT yours (gameplay owns Tests), so keep logic trivial; report exactly what main must check in PIE at 1280x720 and 1920x1080.
+Do not: add colours/styles outside ART.md, touch Core/World, edit CSVs, block Go Live permanently.
+Report: files changed, keys added, what main must do in the editor, open questions. Short.

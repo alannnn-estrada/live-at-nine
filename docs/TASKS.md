@@ -101,3 +101,4 @@ Main assigns; workers only append under *Requests*.
 
 ## Devlog posted
 - Day 0: no (html at docs/devlog/day0.html; humans post it on itch)
+- 2026-11-12 Main (Claude): COORDINATION: two mains (Claude + Codex) share this repo and one editor. Rule from now: whichever session already has UnrealEditor open owns the editor/MCP; the other does code/docs/worker dispatch only and never opens, builds against, or kills the editor. Claude does NOT touch the editor while Codex's session holds it (RAM 0.8 GB free, editor 6.7 GB). Claude took T27 (Day-1 tutorial overlay, ui worker, docs/tasks/T27) and drafted docs/ITCH_PAGE.md. Humans: only one /goal at a time to avoid double-driving; tell me which session is lead.
