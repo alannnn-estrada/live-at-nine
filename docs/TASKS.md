@@ -17,10 +17,12 @@ Main assigns; workers only append under *Requests*.
 | T11 | gameplay | expose subsystem's skip/complication/contract-progress API through `ILanRunView` | merged `a824a50` |
 | T12 | ui | bind broadcast skip, locked slot, stolen clip and contract progress after T11 | merged `a089d95`; Ui.csv regenerated |
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
+| T8 | gameplay | wire optional CityMood to run stats and add threshold tests | dispatched |
+| T9 | tools | implement manifest-driven importer with dry-run | dispatched |
 
 ## Queued
 - Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
-- T8 world: wire event data (Events.csv placeholders: Mesh/Count/Radius...) · T9 tools: import_assets script
+- None beyond T8/T9 and the main/editor follow-up above.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
