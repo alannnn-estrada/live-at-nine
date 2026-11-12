@@ -223,6 +223,18 @@ void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 	}
 }
 
+void ALanGameMode::LanMood(const float Fear, const float Trust, const float Catness, const float Buzz)
+{
+#if !UE_BUILD_SHIPPING
+	FLanStats Stats;
+	Stats.Fear = Fear;
+	Stats.Trust = Trust;
+	Stats.Catness = Catness;
+	Stats.Buzz = Buzz;
+	HandleStatsChanged(Stats);
+#endif
+}
+
 void ALanGameMode::HandleStatsChanged(const FLanStats& Stats)
 {
 	if (IsValid(CityMood))

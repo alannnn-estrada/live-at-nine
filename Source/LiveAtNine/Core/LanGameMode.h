@@ -32,6 +32,13 @@ private:
 	void HandleHotspotClicked(FName EventId);
 	void HandleClipFilmed(FName EventId);
 	void HandlePhaseChanged(EDayPhase NewPhase);
+
+public:
+	/** Dev cheat (console: LanMood Fear Trust Catness Buzz): drives the CityMood directly to preview the world response. */
+	UFUNCTION(Exec)
+	void LanMood(float Fear, float Trust, float Catness, float Buzz);
+
+private:
 	class ALanReconPawn* GetReconPawn() const;
 	void HandleStatsChanged(const FLanStats& Stats);
 	void HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
