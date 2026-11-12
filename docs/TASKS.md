@@ -13,6 +13,7 @@ Main assigns; workers only append under *Requests*.
 5. Open: broadcast ticker overlaps SKIP button; Pause during Broadcast loses the feed; hotspot "filmed" tint looks white.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
+- 2026-11-12 Main (Claude): decor toys placed in L_Fernwick (Deco_toy_cat_sit/figurine_a/car_a on open ground at island edges; docs/art/2026-11-12/deco_v2.png). Credits lines updated (Meshy/fal disclosure, no Kenney/Quaternius). Next: filmed-hotspot tint, audio (SFX synth + hooks), card icons.
 
 ## Review T17 follow-ups
 - FIXED by main: CountClips counts all Recon clips; ticker offset reset on new text (uncompiled, build pending).
