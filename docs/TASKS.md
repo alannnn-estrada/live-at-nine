@@ -8,7 +8,7 @@ Main assigns; workers only append under *Requests*.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); latest automation suite is 33/33. Shots in docs/art/2026-11-12/.
 2. Package #1 and D9 loose-CSV verification are waiting for the user's go; package is not running.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
-4. T24 and T25 are committed; T26 Codex attempt could not read files, so retry with alternate provider. Do not merge before a real review; then validate in PIE.
+4. T24 and T25 are committed; Codex could not read files and Agy returned no review. Retry T26 via Cursor. Do not merge before a real review; then validate in PIE.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
 5. Open: review/PIE for T24-T25, CityMood visual response, and human audio check. Shipping package/D9 remain pending user go and free RAM.
 
@@ -43,7 +43,7 @@ Main assigns; workers only append under *Requests*.
 | T23 | world | filmed hotspot look (dark ink sphere, no pulse) | merged; PIE recon_filmed_t23.png OK |
 | T24 | ui | Edit legibility + Broadcast CRT frame | committed `49e1a71`, `b5027b1`; review/PIE pending |
 | T25 | world | hotspot visibility and filmed affordance | committed `93f5fcf`; review/PIE pending |
-| T26 | reviewer | review T24/T25 against briefs and ART.md | retrying via fallback; first Codex attempt failed before reading files |
+| T26 | reviewer | review T24/T25 against briefs and ART.md | retrying via Cursor after Codex/Agy produced no usable review |
 
 ## Queued
 - Finish T26 review, merge approved T24/T25 changes, then verify their visuals in PIE and inspect CityMood response.
