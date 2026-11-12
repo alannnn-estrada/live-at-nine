@@ -19,10 +19,11 @@ Main assigns; workers only append under *Requests*.
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
 | T8 | gameplay | wire optional CityMood to run stats and add threshold tests | merged `679945d`; Game target builds clean |
 | T9 | tools | implement manifest-driven importer with dry-run | merged `2f5331e`; help/self-test/dry-run pass |
+| P1 | tools | create Windows Shipping BuildCookRun + D9 verification wrapper | dispatched |
 
 ## Queued
 - Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
-- None beyond T8/T9 and the main/editor follow-up above.
+- P1 tools: implement `Tools/package.ps1` for the first Shipping package; only dry-run before G1.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
