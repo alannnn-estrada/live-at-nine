@@ -4,6 +4,8 @@
 #include "Core/LanText.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/PackageName.h"
+#include "Engine/FontFace.h"
+#include "Fonts/CompositeFont.h"
 #include "Styling/CoreStyle.h"
 
 ULanUiSettings::ULanUiSettings()
@@ -130,6 +132,7 @@ namespace LanUi
 		struct FFontSlot
 		{
 			TWeakObjectPtr<UObject> Obj;
+			TSharedPtr<FStandaloneCompositeFont> Composite; // UFontFace is not an IFontProviderInterface: wrap it (else Slate shows the LastResort tofu font)
 			double RetryAt = 0.0;
 		};
 
@@ -160,10 +163,21 @@ namespace LanUi
 	FSlateFontInfo Font(bool bDisplay, int32 Size)
 	{
 		static FFontSlot Display, Body;
+		FFontSlot& Slot = bDisplay ? Display : Body;
 		const ULanUiSettings* S = ULanUiSettings::Get();
-		if (UObject* F = bDisplay ? Resolve(S->DisplayFont, Display) : Resolve(S->BodyFont, Body))
+		if (UObject* F = Resolve(bDisplay ? S->DisplayFont : S->BodyFont, Slot))
 		{
-			return FSlateFontInfo(F, static_cast<float>(Size));
+			if (!Cast<UFontFace>(F))
+			{
+				return FSlateFontInfo(F, static_cast<float>(Size)); // a UFont asset works directly
+			}
+			if (!Slot.Composite.IsValid() || Slot.Composite->DefaultTypeface.Fonts.Num() == 0)
+			{
+				Slot.Composite = MakeShared<FStandaloneCompositeFont>();
+				FTypefaceEntry& E = Slot.Composite->DefaultTypeface.Fonts.Emplace_GetRef(FName(TEXT("Default")));
+				E.Font = FFontData(F);
+			}
+			return FSlateFontInfo(Slot.Composite, static_cast<float>(Size));
 		}
 		return FCoreStyle::GetDefaultFontStyle(bDisplay ? "Bold" : "Regular", Size);
 	}

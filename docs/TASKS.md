@@ -34,6 +34,7 @@ Main assigns; workers only append under *Requests*.
 - _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
 
 ## Done
+- 2026-11-12 Main (Claude, resumed): PIE title screen rendered every glyph as LastResort tofu; root cause UFontFace not usable via FSlateFontInfo(UObject*). Fixed in `LanUiStyle.cpp` (composite font wrapper), Editor target rebuilt, PIE shows Bungee title + subtitle (docs/art/2026-11-12/pie_title_fontfix.png). Next: click through a full day in PIE (Title -> Contract -> Brief -> Recon -> Edit -> Broadcast -> Debrief) and capture shots; floating Message Log tab covers the view (close it).
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
 - 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Refreshed GUI PIE starts with `LanGameMode`; CityMood behavior still needs in-game interaction.
 - 2026-11-12 P1 package helper merged (`1a578a0`); main added a refusal for non-empty prior archive output. `-Help`, `-DryRun`, and the stale-archive guard self-check pass; no real cook before G1.

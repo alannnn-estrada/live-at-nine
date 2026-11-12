@@ -19,6 +19,9 @@ Write every trick here. A cold Codex main resumes from this file.
 ## Log
 - 2026-11-11 23:30: Claude session's `unreal`/`unreal-mcp` failed (ECONNREFUSED, session started before the editor listened). Resolved via Tools\mcp.py. 23:42 MCP verified after full restart with the 8-plugin .uproject: `SceneTools.get_current_level` -> `/Temp/Untitled_1`.
 
+- UI fonts: a `UFontFace` asset is NOT an `IFontProviderInterface`; `FSlateFontInfo(UObject*)` with it silently falls back to the LastResort font (every glyph drawn as a boxed "A" with a unicode-block label). `LanUi::Font` now wraps FontFace assets in an `FStandaloneCompositeFont` (fixed 2026-11-12).
+- Editor startup opens `/Temp/Untitled_1`; after relaunch call `SceneTools.load_level /Game/_Game/Maps/L_Fernwick`. `CaptureEditorImage` shows the whole editor window (a floating Message Log tab can cover the PIE view); close floating tabs manually.
+
 ## Shipping checklist (fill as we learn)
 1. Editor-only properties guarded with `#if WITH_EDITORONLY_DATA`.
 2. No `stat fps` / logs in Shipping: own F3 frame-time overlay.
