@@ -21,6 +21,9 @@ Main assigns; workers only append under *Requests*.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
+- _(gameplay, 2026-11-12)_ main: add to CONTRACTS/`ILanRunView` (I did NOT touch the interface, UI fake would break): `SkipBroadcast()` (Broadcast -> Debrief, UI "skip" button), `GetLockedSlot()` (locked-tone day), `GetContractProgress(float&, float&)` (Debrief bar), `IsPerfectWeek()` (ending bonus line), `GetStolenClip()`. All exist on `ULanRunSubsystem` already.
+- _(gameplay, 2026-11-12)_ main/world: `FilmClip(HotspotId)` resolves the id as a grounded event id, so set `ALanHotspot::Id == EventId` in the level. Wire world: `Run->OnBroadcastBeat` -> `Player->PlayBeat`, `Player->OnBeatFinished` -> `Run->NotifyBeatFinished`.
+- _(gameplay, 2026-11-12)_ main (config): `DefaultEngine.ini` `[/Script/Engine.Engine] GameUserSettingsClassName=/Script/LiveAtNine.LanSettings` (optional, falls back to CDO) and stage `Content/_Game/Data` as non-UFS (`+DirectoriesToAlwaysStageAsNonUFS=(Path="_Game/Data")`): tables + text CSVs are read from disk.
 
 ## Done
 - 2026-11-12 L_Fernwick gray-box built via MCP (docs/art/2026-11-12/graybox_v1.png).
