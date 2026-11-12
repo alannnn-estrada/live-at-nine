@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Dev log</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Dev Log</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
 @media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px}
@@ -66,4 +66,14 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 <strong>What failed or surprised us:</strong> (1) the Codex worker sandbox blocks outbound sockets (<code>WinError 10013</code>), so image/3D generation had to run from <code>main</code>. (2) The first Shipping package was killed by the OS for low memory (13.8 GB RAM, several agent sessions running); it will be re-run with other sessions closed. (3) Imported materials looked dark brown inside the instanced-mesh pools until the master material was flagged "used with instanced static meshes".
 </li><li>
 <strong>Numbers:</strong> 32 automation tests passing; day-1 natural hand now rates 35-37 against quota 23.
+</li></ul>
+<h3>08:00-10:00 Outline, decor, sound, card icons</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new this block.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) added a depth-edge outline post-process (<code>M_Outline</code> on the post volume) and placed three generated toys (cat, figurine, taxi) on open ground between the islands; <code>gameplay</code> (Claude Sonnet) wrote a procedural sound-effect synth (no audio files: sine/square/noise with envelopes, bound to game events) and extended the balance test with the locked-tone and rival-clip rules; <code>ui</code> (Claude Sonnet) made the feed reset on phase changes and drew code-built card icons (shapes only); <code>world</code> (Codex) gave filmed hotspots a clear "done" look (small dark ink sphere, no pulse).
+</li><li>
+<strong>What worked:</strong> the outline gives the diorama its toy-box look at no asset cost (<code>docs/art/2026-11-12/recon_outline.png</code>, <code>deco_v2.png</code>); icons from plain shapes read better than the generated images did (<code>edit_icons.png</code>). 33 automation tests pass.
+</li><li>
+<strong>What failed or surprised us:</strong> the generated house mesh sat tilted on the ground, so we cut it rather than spend credits on a re-roll. We cannot hear the synthesized sounds from the build tool, so they still need a human listen.
 </li></ul></main></body></html>

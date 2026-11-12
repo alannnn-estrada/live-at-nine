@@ -38,3 +38,9 @@
 - **What failed or surprised us:** (1) the Codex worker sandbox blocks outbound sockets (`WinError 10013`), so image/3D generation had to run from `main`. (2) The first Shipping package was killed by the OS for low memory (13.8 GB RAM, several agent sessions running); it will be re-run with other sessions closed. (3) Imported materials looked dark brown inside the instanced-mesh pools until the master material was flagged "used with instanced static meshes".
 - **Numbers:** 32 automation tests passing; day-1 natural hand now rates 35-37 against quota 23.
 
+
+### 08:00-10:00 Outline, decor, sound, card icons
+- **Humans decided:** nothing new this block.
+- **AI agents:** `main` (Claude) added a depth-edge outline post-process (`M_Outline` on the post volume) and placed three generated toys (cat, figurine, taxi) on open ground between the islands; `gameplay` (Claude Sonnet) wrote a procedural sound-effect synth (no audio files: sine/square/noise with envelopes, bound to game events) and extended the balance test with the locked-tone and rival-clip rules; `ui` (Claude Sonnet) made the feed reset on phase changes and drew code-built card icons (shapes only); `world` (Codex) gave filmed hotspots a clear "done" look (small dark ink sphere, no pulse).
+- **What worked:** the outline gives the diorama its toy-box look at no asset cost (`docs/art/2026-11-12/recon_outline.png`, `deco_v2.png`); icons from plain shapes read better than the generated images did (`edit_icons.png`). 33 automation tests pass.
+- **What failed or surprised us:** the generated house mesh sat tilted on the ground, so we cut it rather than spend credits on a re-roll. We cannot hear the synthesized sounds from the build tool, so they still need a human listen.
