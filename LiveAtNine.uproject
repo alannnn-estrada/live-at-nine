@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "{55ABA12E-41DD-3C30-9C05-E6B0D99A8A0D}",
+	"Category": "",
+	"Description": "",
+	"Modules": [
+		{
+			"Name": "LiveAtNine",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ModelingToolsEditorMode",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		}
+	]
+}

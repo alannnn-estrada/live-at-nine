@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "meshy": {
+      "command": "npx",
+      "args": ["-y", "@meshy-ai/meshy-mcp-server"],
+      "env": { "MESHY_API_KEY": "${MESHY_API_KEY}" }
+    },
+    "fal": {
+      "type": "http",
+      "url": "https://mcp.fal.ai/mcp",
+      "headers": { "Authorization": "Bearer ${FAL_KEY}" }
+    }
+  }
+}

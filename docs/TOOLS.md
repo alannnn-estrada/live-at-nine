@@ -1,0 +1,37 @@
+# Tools available (jam perks). Agents may use these without asking the human, within the rules below.
+
+Keys live in `<hub>\.env` (loaded by `Tools\dispatch.ps1` / `Tools\main.ps1` as environment variables). Never write a key into a repo file, chat, log or DEVLOG. If a variable is empty, the tool is not available: say so, do not guess.
+
+## Rules
+1. **Log every use** in the "Used" table at the bottom (tool, what for, date). The submission form has a "Tools you used" field and some prizes depend on it (Hyper3D Rodin cash pool, NVIDIA).
+2. **Credits are limited.** Generate in small batches (1-3 candidates), look at the result, then spend more. Prefer low-poly / small texture settings: target is a laptop iGPU.
+3. **Only `main` imports into the editor.** Workers may call web APIs or scripts to generate files into `RawAssets/<tool>/`, never `Content/`. main imports, re-tints through the master material (ART.md) and lists them in `docs/THIRD_PARTY.md`.
+4. Generated assets must match `docs/ART.md` (palette, detail level). If they do not, re-tint or reject.
+5. No personal data or unreleased IP in prompts or uploads.
+
+## Tool table
+| Tool | Use | Programmatic access | Env var | Notes |
+|---|---|---|---|---|
+| Meshy | text/image -> 3D, texture, rig, animate | REST API + official MCP (`@meshy-ai/meshy-mcp-server`, npm) | `MESHY_API_KEY` | Pro 1 month / 1000 credits; auto-renews, cancel after the jam |
+| Tripo | text/image -> 3D, auto-rig | REST API (platform.tripo3d.ai); only community MCP servers found | `TRIPO_API_KEY` | Perk valid until Nov 17; official Unreal plugin unverified |
+| Hyper3D Rodin | image/text -> 3D, smart low-poly | REST API (`api.hyper3d.com/api/v2/rodin`); a DeemosTech Rodin3D skill and Rodin MCP exist (unverified) | `HYPER3D_API_KEY` | Perk expires Nov 20; list "Rodin" in Tools used |
+| fal | image, video, audio, 3D models via one API | REST API + official MCP (`https://mcp.fal.ai/mcp`, Bearer `FAL_KEY`) | `FAL_KEY` | Personal account, $30 |
+| PBRgen | tileable PBR materials from text/image | web app only (no API/MCP found) | - | Valid until Nov 15; human downloads maps into `RawAssets/pbrgen/` |
+| WeLoveIndies | sound + music | web download only (account needed; no API/MCP) | - | Project-based licence, see `docs/AUDIO.md` for the flow; list in THIRD_PARTY.md |
+| Claude API credits | extra LLM budget ($25) | Anthropic API | `ANTHROPIC_API_KEY_RESERVE` | Emergency only; setting `ANTHROPIC_API_KEY` makes Claude Code bill the API instead of the subscription |
+| Cursor CLI (`cursor-agent`) | extra coding agent ($50 credits, 7 days, free plan) | installed, logged in (verified), provider `cursor` in `dispatch.ps1` | - (uses the logged-in account) | LAST in every worker chain, model `auto`; costs credits |
+| iClone Personal / Rokoko | animation tools | desktop apps | - | only if the game needs mocap |
+| Diversion | cloud version control | plugin | - | not used: project is git + LFS |
+
+## MCP servers (optional, add to the project's `.mcp.json`, which is gitignored)
+Only add one when its key is set, otherwise Claude Code logs a failing server. Template: `docs/mcp.tools.example.json`. Claude Code expands `${VAR}` from the environment, so main must be started via `Tools\main.ps1`.
+
+## Used (fill in)
+| Date | Tool | What for | Asset / file |
+|---|---|---|---|
+
+## Smoke test
+Run `python <hub>\Tools\test_tools.py` after filling `<hub>\.env`; paste the result here.
+
+## Cursor
+Free plan + $50 in credits that expire 7 days after claiming. Treat it as a human-driven burst tool (big refactors, a second opinion) and it is the LAST provider in every worker chain (agents.json), so credits are spent only when claude/codex/agy fail. Skip it with `-Skip cursor`.

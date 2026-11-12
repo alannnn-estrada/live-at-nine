@@ -1,0 +1,164 @@
+{
+  "main": {
+    "chain": [
+      {
+        "provider": "claude",
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      },
+      {
+        "provider": "codex",
+        "model": "gpt-5.6-luna"
+      }
+    ],
+    "note": "Human-launched session, not dispatched. Claude model + effort are set in .claude/settings.json (Sonnet 5.5, high; use medium to save quota). If the first is out of quota, open the next one in the project folder: it resumes from docs/TASKS.md + docs/CONTRACTS.md."
+  },
+  "agents": {
+    "physics": {
+      "role": "agents/physics.md",
+      "owns": [
+        "Source/*/Physics/*",
+        "Content/_Game/Physics/*"
+      ],
+      "chain": [
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna"
+        },
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    },
+    "gameplay": {
+      "role": "agents/gameplay.md",
+      "owns": [
+        "Source/*/Core/*",
+        "Source/*/Economy/*",
+        "Content/_Game/Data/*",
+        "Content/_Game/Economy/*"
+      ],
+      "chain": [
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    },
+    "ui": {
+      "role": "agents/ui.md",
+      "owns": [
+        "Source/*/UI/*",
+        "Content/_Game/UI/*"
+      ],
+      "chain": [
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    },
+    "tools": {
+      "role": "agents/tools.md",
+      "owns": [
+        "Tools/*",
+        "docs/DEVLOG.md",
+        "Source/*/Tests/*"
+      ],
+      "chain": [
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna",
+          "effort": "low"
+        },
+        {
+          "provider": "claude",
+          "model": "haiku"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    },
+    "reviewer": {
+      "role": "agents/reviewer.md",
+      "sandbox": "read-only",
+      "owns": [],
+      "chain": [
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna"
+        },
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    },
+    "artcritic": {
+      "role": "agents/artcritic.md",
+      "sandbox": "read-only",
+      "owns": [],
+      "chain": [
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
+    }
+  }
+}
