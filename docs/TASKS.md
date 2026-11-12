@@ -10,10 +10,10 @@ Main assigns; workers only append under *Requests*.
 - Log every decision and every verification (or its absence) here, never only in chat.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12]
-0. Shipping package #1 was killed by low memory; no ZIP exists. User authorized a rerun. Wait until Unreal is closed and RAM is sufficient; the editor currently has a recovery prompt for M_Sky and the user asked to leave it open.
+0. DONE 2026-11-12 15:30 (user said go, editor closed): Shipping package #1 built from `develop` (`df43eee`+), `Saved/Packages/LiveAtNine_LiveAtNine.zip` = 392 MB, D9 loose-CSV check passed (Events/Days/Ui.csv inside the zip). G2 partly verified: the packaged `LiveAtNine.exe` launches, Title -> Assignment -> Brief render in-game (docs/art/2026-11-12/ship_contract.png, ship_brief.png). NOT yet verified in Shipping: full day, audio, F3/fps. Zip is NOT uploaded; rename to `<TeamName>_LiveAtNine.zip` once the humans know the team name. Note: ZoomPop card description clips at the card bottom in Shipping 1296x759 window.
 0b. Editor rebuild succeeded. DirectionalLight was 3.2 lux; saved at 10000 lux. `L_Fernwick` is visibly lit in Editor and PIE. Second full real-click pass: Recon 3/3, Edit preview 34, Debrief 33 vs quota 23, all 3 slips; Cat Invasion 13/80.
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); the last 33/33 automation run predates the new tone-chip pictograms. Current art-review notes: docs/art/2026-11-12/artcritic_round2.txt. Existing `broadcast_r2.png` actually shows Edit; it is not a Broadcast capture.
-2. Package #1 and D9 loose-CSV verification are authorized but not running because of memory pressure. Use `LiveAtNine` as the local ZIP label (formal team name unknown).
+2. Package #2 is due at G3 (full 7-day run). Rebuild only with editor closed and RAM free; do not restart a killed package unasked.
 3. Done: T16 Meshy batch (cat, figurine, car, UFO kept; tower rejected), T17 review, art pass v1, outline PP, decor, audio, card icons, and T20-T23 fixes.
 4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. PIE confirms readable edit HUD and working Broadcast 2x/Skip over the CRT layer.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.

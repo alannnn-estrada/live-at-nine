@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Dev Log</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Dev log</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
 @media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px}
@@ -76,4 +76,14 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 <strong>What worked:</strong> the outline gives the diorama its toy-box look at no asset cost (<code>docs/art/2026-11-12/recon_outline.png</code>, <code>deco_v2.png</code>); icons from plain shapes read better than the generated images did (<code>edit_icons.png</code>). 33 automation tests pass.
 </li><li>
 <strong>What failed or surprised us:</strong> the generated house mesh sat tilted on the ground, so we cut it rather than spend credits on a re-roll. We cannot hear the synthesized sounds from the build tool, so they still need a human listen.
+</li></ul>
+<h3>15:00-15:35 First Shipping package</h3>
+<ul><li>
+<strong>Humans decided:</strong> gave the go for the first Shipping package and closed the editor for it.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) closed the editor, then ran <code>Tools/package.ps1</code> (UE 5.8 BuildCookRun, Win64 Shipping). Build, cook, stage and pak took 5 min 45 s; the zip is 392 MB and the script confirmed the three loose CSV files (events, days, UI text) are inside it.
+</li><li>
+<strong>What worked:</strong> the packaged <code>LiveAtNine.exe</code> starts on the dev laptop; Title, contract pick and the Day 1 brief render, including the lit 3D diorama behind the UI (<code>docs/art/2026-11-12/ship_contract.png</code>, <code>ship_brief.png</code>).
+</li><li>
+<strong>What failed or surprised us:</strong> the first attempt on this day had been killed by low memory because the editor and two agent sessions were open at once; with the editor closed it ran without trouble. One card description (ZoomPop) clips at the card's lower edge in the smaller window. We have not yet played a full day, or measured fps, in the Shipping build.
 </li></ul></main></body></html>
