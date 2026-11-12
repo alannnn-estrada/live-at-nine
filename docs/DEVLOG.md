@@ -9,3 +9,4 @@
 
 ## Day 1 (Nov 12)
 <!-- entries are appended as the day progresses -->
+- Added dependency-free Meshy and fal asset-generation helpers with dry-run modes, plus a credits generator that creates the third-party catalogue on first use. No network requests or credits were used during implementation.
