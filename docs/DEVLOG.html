@@ -98,4 +98,14 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 <strong>What failed or surprised us:</strong> the Day 2 blocker slipped through every earlier test because tests never played a second day with the real level. Package #2 was killed once by low memory and succeeded when run in the foreground with other apps closed.
 </li><li>
 <strong>Honest status:</strong> nobody has won a full 7-day run by hand yet, and the 3D diorama still reads as generic blocks; the next art round targets the broadcast camera and a visibly changing city.
+</li></ul>
+<h3>17:00-19:00 Art round 3: make the world the star</h3>
+<ul><li>
+<strong>Humans decided:</strong> after reading our honest assessment ("it reads as generic blocks; the pitch is only half delivered") they approved four fixes: a broadcast camera that pushes in on each event, three landmark buildings, windows plus a better composition, and a city that visibly changes with what is aired. The last one is an experiment, kept on its own branch.
+</li><li>
+<strong>AI agents:</strong> <code>world</code> (Codex) wrote the camera director (<code>BeginBroadcastFocus</code> / <code>EndBroadcastFocus</code>, slow yaw drift); <code>main</code> (Claude) wired it to the broadcast beats, generated three landmarks with Meshy (TV tower, school, harbor lighthouse with crane), imported them with the manifest tool run headless, tinted them with the palette materials and added a world-space window grid to the master toy material through the editor MCP. <code>world</code> is now building the experimental "city changes with your stats" system (cats that multiply and grow, fog and vignette that darken with Fear).
+</li><li>
+<strong>What worked:</strong> a wide perspective capture showed the landmarks give each district an identity; the camera push-in made rain/cat beats feel like events in a place, not numbers.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) the Meshy GLBs could not go through the generic mesh import tool (FBX/OBJ only); the Editor Python import task is what works. (2) The first push-in was too close (event props are small), so we widened it. (3) A sky dome still does not work with our lighting; we left the sky flat. (4) The district centres in the level (x = -2400 / 0 / 2400) differed from the code defaults (+-900), which would have pointed the camera at empty ground if we had trusted the code.
 </li></ul></main></body></html>
