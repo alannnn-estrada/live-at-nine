@@ -1,0 +1,244 @@
+#include "UI/LanUiManager.h"
+
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/GameUserSettings.h"
+#include "GameFramework/PlayerController.h"
+#include "UI/LanEditScreen.h"
+
+void ULanUiManager::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	SettingsBinding.GetFullscreen = []() -> bool
+	{
+		const UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+		return S && S->GetFullscreenMode() != EWindowMode::Windowed;
+	};
+	SettingsBinding.SetFullscreen = [](bool bFull)
+	{
+		if (UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+		{
+			S->SetFullscreenMode(bFull ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+			S->ApplySettings(false);
+		}
+	};
+}
+
+void ULanUiManager::Deinitialize()
+{
+	SetView(nullptr);
+	HideAll();
+	Super::Deinitialize();
+}
+
+TSubclassOf<ULanScreenBase> ULanUiManager::ClassFor(ELanUiScreen Screen)
+{
+	switch (Screen)
+	{
+	case ELanUiScreen::Title: return ULanTitleScreen::StaticClass();
+	case ELanUiScreen::Contract: return ULanContractScreen::StaticClass();
+	case ELanUiScreen::Brief: return ULanBriefScreen::StaticClass();
+	case ELanUiScreen::Recon: return ULanReconHud::StaticClass();
+	case ELanUiScreen::Edit: return ULanEditScreen::StaticClass();
+	case ELanUiScreen::Broadcast: return ULanBroadcastOverlay::StaticClass();
+	case ELanUiScreen::Debrief: return ULanDebriefScreen::StaticClass();
+	case ELanUiScreen::Ending: return ULanEndingScreen::StaticClass();
+	case ELanUiScreen::Settings: return ULanPauseSettings::StaticClass();
+	case ELanUiScreen::Credits: return ULanCreditsScreen::StaticClass();
+	default: return nullptr;
+	}
+}
+
+ELanUiScreen ULanUiManager::ScreenForPhase(EDayPhase Phase)
+{
+	switch (Phase)
+	{
+	case EDayPhase::Brief: return ELanUiScreen::Brief;
+	case EDayPhase::Recon: return ELanUiScreen::Recon;
+	case EDayPhase::Edit: return ELanUiScreen::Edit;
+	case EDayPhase::Broadcast: return ELanUiScreen::Broadcast;
+	case EDayPhase::Debrief: return ELanUiScreen::Debrief;
+	default: return ELanUiScreen::Ending;
+	}
+}
+
+void ULanUiManager::SetView(ILanRunView* InView)
+{
+	if (View && ChangedHandle.IsValid())
+	{
+		View->OnChanged().Remove(ChangedHandle);
+	}
+	ChangedHandle.Reset();
+	View = InView;
+	if (View)
+	{
+		ChangedHandle = View->OnChanged().AddUObject(this, &ULanUiManager::HandleViewChanged);
+	}
+	if (Current)
+	{
+		Current->SetView(View);
+	}
+}
+
+APlayerController* ULanUiManager::GetPC() const
+{
+	UGameInstance* GI = GetGameInstance();
+	return GI ? GI->GetFirstLocalPlayerController() : nullptr;
+}
+
+void ULanUiManager::HideAll()
+{
+	if (Current)
+	{
+		Current->RemoveFromParent();
+		Current = nullptr;
+	}
+	bHasCurrent = false;
+}
+
+void ULanUiManager::Navigate(ELanUiScreen Target)
+{
+	switch (Target)
+	{
+	case ELanUiScreen::Back:
+		if (bRunActive && View)
+		{
+			ShowForPhase();
+		}
+		else
+		{
+			Show(ELanUiScreen::Title);
+		}
+		return;
+	case ELanUiScreen::Brief: // contract picked: the run starts, the phase drives the screens
+		bRunActive = true;
+		ShowForPhase();
+		return;
+	case ELanUiScreen::Title:
+		bRunActive = false;
+		Show(ELanUiScreen::Title);
+		return;
+	default:
+		Show(Target);
+	}
+}
+
+void ULanUiManager::TogglePause()
+{
+	if (!bHasCurrent)
+	{
+		return;
+	}
+	if (CurrentId == ELanUiScreen::Settings)
+	{
+		Navigate(ELanUiScreen::Back);
+	}
+	else if (bRunActive)
+	{
+		Show(ELanUiScreen::Settings);
+	}
+}
+
+void ULanUiManager::ShowForPhase()
+{
+	if (View)
+	{
+		Show(ScreenForPhase(View->GetPhase()));
+	}
+}
+
+void ULanUiManager::HandleViewChanged()
+{
+	if (!bRunActive || !View || CurrentId == ELanUiScreen::Settings || CurrentId == ELanUiScreen::Credits)
+	{
+		return;
+	}
+	const ELanUiScreen Wanted = ScreenForPhase(View->GetPhase());
+	if (!bHasCurrent || Wanted != CurrentId)
+	{
+		Show(Wanted);
+	}
+}
+
+void ULanUiManager::Show(ELanUiScreen Screen)
+{
+	const TSubclassOf<ULanScreenBase> Class = ClassFor(Screen);
+	APlayerController* PC = GetPC();
+	if (!Class || !PC)
+	{
+		return;
+	}
+	if (bHasCurrent && CurrentId == ELanUiScreen::Broadcast && Screen != ELanUiScreen::Broadcast)
+	{
+		Pending = FLanBroadcastData(); // broadcast content is per day
+	}
+	HideAll();
+
+	ULanScreenBase* S = CreateWidget<ULanScreenBase>(PC, Class);
+	S->OnFeedback.AddWeakLambda(this, [this](FName Sound) { OnFeedback.Broadcast(Sound); });
+	S->OnNavigate.AddUObject(this, &ULanUiManager::Navigate);
+	if (ULanPauseSettings* P = Cast<ULanPauseSettings>(S))
+	{
+		P->Binding = SettingsBinding;
+		P->bShowRestart = bRunActive;
+	}
+	else if (ULanReconHud* R = Cast<ULanReconHud>(S))
+	{
+		R->OnSkip.AddWeakLambda(this, [this]() { OnSkipRecon.Broadcast(); });
+	}
+	else if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(S))
+	{
+		B->SetData(Pending);
+	}
+	S->SetView(View);
+	S->AddToViewport(10);
+
+	Current = S;
+	CurrentId = Screen;
+	bHasCurrent = true;
+
+	PC->SetShowMouseCursor(true);
+	PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+}
+
+void ULanUiManager::SetHeadline(const FText& Text)
+{
+	Pending.Headline = Text;
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->SetHeadline(Text);
+	}
+}
+
+void ULanUiManager::SetTicker(const FText& Text)
+{
+	Pending.Ticker = Text;
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->SetTicker(Text);
+	}
+}
+
+void ULanUiManager::SetMeter(float Rating)
+{
+	Pending.Meter = Rating;
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->SetMeter(Rating);
+	}
+}
+
+void ULanUiManager::PushChat(const FText& Text, int32 Segment)
+{
+	FLanChatLine& L = Pending.Chat.AddDefaulted_GetRef();
+	L.Text = Text;
+	L.Segment = Segment;
+	if (Pending.Chat.Num() > ULanBroadcastOverlay::MaxChatBubbles)
+	{
+		Pending.Chat.RemoveAt(0);
+	}
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->PushChat(Text, Segment);
+	}
+}

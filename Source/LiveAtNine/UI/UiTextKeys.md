@@ -1,0 +1,120 @@
+# UI text keys
+
+Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv` (`Key,en,es`; `es` optional).
+`{0}`, `{1}` are `FText::Format` arguments (numbers). No literals exist in the UI C++.
+
+## UI-owned keys (go into Ui.csv)
+
+| Key | en |
+|---|---|
+| ui.common.live | LIVE |
+| ui.common.day | Day {0} |
+| ui.common.menu | Menu |
+| ui.common.back | Back |
+| ui.common.on | On |
+| ui.common.off | Off |
+| ui.title.name | LIVE AT NINE |
+| ui.title.tagline | Edit the news. The city becomes what you air. |
+| ui.title.start | Start |
+| ui.title.settings | Settings |
+| ui.title.credits | Credits |
+| ui.title.footer | KRZY-TV - Fernwick |
+| ui.contract.header | Pick your assignment |
+| ui.contract.sub | Dolores has three ideas for this week. Choose one. |
+| ui.contract.zoompop.name | ZoomPop Mania |
+| ui.contract.zoompop.desc | Get Buzz to 70 by the end of Day 7. |
+| ui.contract.catinvasion.name | Cat Invasion |
+| ui.contract.catinvasion.desc | Get Catness to 80 by the end of Day 7. |
+| ui.contract.totalpanic.name | Total Panic |
+| ui.contract.totalpanic.desc | Get Fear to 80 by the end of Day 7. |
+| ui.brief.from | From the desk of Dolores Vance |
+| ui.brief.story | Today's real story |
+| ui.brief.quota | Quota: {0} |
+| ui.brief.complication | Complication |
+| ui.brief.nocomplication | None. Try not to mess it up. |
+| ui.brief.roll | Roll tape |
+| ui.recon.clips | Clips filmed: {0}/{1} |
+| ui.recon.hint | Click a glowing spot to film it. |
+| ui.recon.skip | Skip recon |
+| ui.edit.slot.open | OPEN |
+| ui.edit.slot.middle | MIDDLE |
+| ui.edit.slot.close | CLOSE |
+| ui.edit.drop | Drop a card here, or click a card then this slot |
+| ui.edit.slips | Pink slips |
+| ui.edit.quota | Quota {0} |
+| ui.edit.rating | RATING |
+| ui.edit.golive | Go live |
+| ui.edit.preview | Predicted audience |
+| ui.edit.hand | Your cards |
+| ui.edit.spice | Spice |
+| ui.card.power | Power |
+| ui.card.truth | Truth |
+| ui.tone.fear | Fear |
+| ui.tone.cute | Cute |
+| ui.tone.outrage | Outrage |
+| ui.tone.humor | Humor |
+| ui.stat.fear | Fear |
+| ui.stat.trust | Trust |
+| ui.stat.catness | Catness |
+| ui.stat.buzz | Buzz |
+| ui.seg.families | Families |
+| ui.seg.skeptics | Skeptics |
+| ui.seg.thrill | Thrill-seekers |
+| ui.broadcast.rating | RATING |
+| ui.debrief.title | Day {0} report |
+| ui.debrief.rating | Rating |
+| ui.debrief.passed | Quota {0}: passed |
+| ui.debrief.missed | Quota {0}: missed |
+| ui.debrief.strike | You lost a pink slip. |
+| ui.debrief.slips | Pink slips left |
+| ui.debrief.progress | {0} / {1} |
+| ui.debrief.next | Next day |
+| ui.ending.mittens | Mr. Mittens was watching. |
+| ui.ending.back | Back to title |
+| ui.settings.title | Settings |
+| ui.settings.master | Master volume |
+| ui.settings.music | Music |
+| ui.settings.sfx | Effects |
+| ui.settings.fullscreen | Fullscreen |
+| ui.settings.language | Language |
+| ui.settings.lang.en | English |
+| ui.settings.lang.es | Español |
+| ui.settings.resume | Resume |
+| ui.settings.restart | Restart run |
+| ui.credits.title | Credits |
+| ui.credits.team | Made for the Epic AI MegaJam 2026 |
+| ui.credits.engine | Built with Unreal Engine |
+| ui.credits.fonts | Fonts: Bungee and Nunito (SIL Open Font License) |
+| ui.credits.kenney | 3D kits: Kenney (CC0) |
+| ui.credits.quaternius | Animals: Quaternius (CC0) |
+| ui.credits.thanks | Thanks for watching. Cats are mandatory. |
+
+## Preview-only keys (used by `ULanFakeRunView` / `ALanUiPreviewActor`; can live in a separate `UiPreview.csv`)
+
+| Key | en |
+|---|---|
+| ui.preview.ev.rain | Heavy Rain |
+| ui.preview.ev.cat | Cat on a Roof |
+| ui.preview.ev.traffic | Traffic Jam |
+| ui.preview.ev.hurricane | Hurricane |
+| ui.preview.ev.ufo | UFO Sighting |
+| ui.preview.ev.giantcat | Giant Cat |
+| ui.preview.ev.zoompop | ZoomPop Moment |
+| ui.preview.ev.expert | Expert Interview |
+| ui.preview.fact.rain | Wet. Very wet. |
+| ui.preview.fact.cat | It will not come down. |
+| ui.preview.fact.traffic | Cars, but slowly. |
+| ui.preview.headline | Giant Cat hits Downtown: citizens politely concerned! |
+| ui.preview.ticker | BREAKING: local pothole refuses to comment |
+| ui.preview.chat1 | aww it is so fluffy |
+| ui.preview.chat2 | source? |
+| ui.preview.chat3 | RUN!!! |
+
+## Keys the UI READS but content/gameplay owns (naming convention the UI assumes)
+
+| Key pattern | Used by | Sample en (so the preview is not bracketed) |
+|---|---|---|
+| day.N.story | Brief, real story of day N | day.1.story = Rain on 5th Street |
+| day.N.complication | Brief; missing key => `ui.brief.nocomplication` | (none on day 1) |
+| boss.N.pass / boss.N.fail / boss.N.great | Debrief Dolores line; missing key => line hidden | boss.1.pass = Fine. Thirty is thirty. |
+| ending.ID.title / ending.ID.text | Ending (ID = `GetEndingId()`, assumed `hero`, `mogul`, `disappointed`, `pinkslip`, `honest`) | ending.hero.title = Hero of the Airwaves |
