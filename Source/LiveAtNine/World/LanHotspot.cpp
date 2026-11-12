@@ -24,10 +24,23 @@ ALanHotspot::ALanHotspot()
 	GlowMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale));
 
+	FilmedAccentMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FilmedAccentMesh"));
+	FilmedAccentMesh->SetupAttachment(Collision);
+	FilmedAccentMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FilmedAccentMesh->SetRelativeLocation(FilmedAccentLocation);
+	FilmedAccentMesh->SetRelativeScale3D(FilmedAccentScale);
+	FilmedAccentMesh->SetVisibility(false);
+
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	if (SphereMesh.Succeeded())
 	{
 		GlowMesh->SetStaticMesh(SphereMesh.Object);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh.Succeeded())
+	{
+		FilmedAccentMesh->SetStaticMesh(CylinderMesh.Object);
 	}
 
 	// Hard reference so cooking pulls it in. Placeholder emissive "Color" material until the art pass.
@@ -35,6 +48,7 @@ ALanHotspot::ALanHotspot()
 	if (GlowMat.Succeeded())
 	{
 		GlowMesh->SetMaterial(0, GlowMat.Object);
+		FilmedAccentMesh->SetMaterial(0, GlowMat.Object);
 	}
 
 	OnClicked.AddDynamic(this, &ALanHotspot::HandleActorClicked);
@@ -53,6 +67,9 @@ void ALanHotspot::BeginPlay()
 	{
 		GlowMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
 		GlowMesh->SetMaterial(0, GlowMaterial);
+
+		FilmedAccentMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
+		FilmedAccentMesh->SetMaterial(0, FilmedAccentMaterial);
 	}
 
 	SetFilmed(bFilmed);
@@ -63,12 +80,20 @@ void ALanHotspot::SetFilmed(const bool bInFilmed)
 	bFilmed = bInFilmed;
 	PulseTime = 0.0f;
 	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? FilmedScaleMultiplier : 1.0f)));
+	FilmedAccentMesh->SetRelativeLocation(FilmedAccentLocation);
+	FilmedAccentMesh->SetRelativeScale3D(FilmedAccentScale);
+	FilmedAccentMesh->SetVisibility(bFilmed);
 	SetActorTickEnabled(!bFilmed);
 
 	if (GlowMaterial)
 	{
 		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.0f : PulseMaxGlow);
 		GlowMaterial->SetVectorParameterValue(TEXT("Color"), bFilmed ? FilmedColor : UnfilmedColor);
+	}
+	if (FilmedAccentMaterial)
+	{
+		FilmedAccentMaterial->SetScalarParameterValue(TEXT("Glow"), 0.0f);
+		FilmedAccentMaterial->SetVectorParameterValue(TEXT("Color"), FilmedAccentColor);
 	}
 }
 
@@ -80,6 +105,7 @@ void ALanHotspot::Tick(const float DeltaSeconds)
 	{
 		PulseTime += DeltaSeconds;
 		const float Pulse = 0.5f + 0.5f * FMath::Sin(PulseTime * PulseSpeed);
+		GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * FMath::Lerp(PulseMinScale, PulseMaxScale, Pulse)));
 		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(PulseMinGlow, PulseMaxGlow, Pulse));
 	}
 }
