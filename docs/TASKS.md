@@ -55,6 +55,8 @@ Main assigns; workers only append under *Requests*.
 | A1 | artcritic | round 1 (FIX FIRST; report docs/art/2026-11-12/artcritic_round1.txt) | done; fixes: T24/T25 (merged by Codex main), ground/props round 2 (Claude, committed `look_r2_*`) |
 | T26 | ui | edit chips clip, card text clip, slotted card icons + tone pictograms | merged `c57f4f6`; labels retained with palette-drawn emoji-like icons; PIE + automation verification pending sufficient memory |
 
+| T27 | ui | Day-1 tutorial overlay (5 steps from Tutorial.csv, Next/Skip/Got it, top-center) | merged; Editor target builds; headless `UnrealEditor-Cmd` 33/33 tests pass (includes T26 pictograms); PIE look of tutorial + Edit pending (needs editor) |
+
 ## Queued
 - Inspect CityMood visual response in PIE; T24/T25 full-day PIE verification is done.
 - Shipping package #1 and D9 zip verification wait for the user's go and free RAM.
@@ -109,3 +111,4 @@ Main assigns; workers only append under *Requests*.
 ## Devlog posted
 - Day 0: no (html at docs/devlog/day0.html; humans post it on itch)
 - 2026-11-12 Main (Claude): COORDINATION: two mains (Claude + Codex) share this repo and one editor. Rule from now: whichever session already has UnrealEditor open owns the editor/MCP; the other does code/docs/worker dispatch only and never opens, builds against, or kills the editor. Claude does NOT touch the editor while Codex's session holds it (RAM 0.8 GB free, editor 6.7 GB). Claude took T27 (Day-1 tutorial overlay, ui worker, docs/tasks/T27) and drafted docs/ITCH_PAGE.md. Humans: only one /goal at a time to avoid double-driving; tell me which session is lead.
+- 2026-11-12 Main (Claude): merged T27 (tutorial overlay), added `ui.tutorial.*` keys to Ui.csv, rebuilt Editor target (Succeeded) and ran `LiveAtNine` automation headless via `UnrealEditor-Cmd -nullrhi` with editor closed: 33/33 pass, exit 0 (no editor needed, ~1 GB). Not yet verified visually: tutorial overlay and T26 pictograms in PIE. Editor currently CLOSED; whoever opens it next owns MCP (see Coordination rules).
