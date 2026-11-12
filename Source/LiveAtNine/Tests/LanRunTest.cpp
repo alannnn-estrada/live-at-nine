@@ -4,6 +4,7 @@
 #include "Misc/AutomationTest.h"
 #include "Core/LanRunSubsystem.h"
 #include "Core/RatingCalculator.h"
+#include "Engine/GameInstance.h"
 #include "Misc/Paths.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -18,9 +19,12 @@
 
 namespace
 {
-	/** Subsystem + counters + a fake world. Not copyable (listeners capture this). */
+	/** Subsystem + counters + a fake world. Not copyable (listeners capture this).
+	 *  UGameInstanceSubsystem::GetGameInstance() CastChecked-requires a UGameInstance Outer;
+	 *  keep that owner alive for the harness lifetime (GetTransientPackage Outer Ensures). */
 	struct FHarness
 	{
+		TStrongObjectPtr<UGameInstance> GameInstance;
 		TStrongObjectPtr<ULanRunSubsystem> Obj;
 		TArray<EDayPhase> Phases;
 		int32 Beats = 0;
@@ -34,7 +38,8 @@ namespace
 
 		explicit FHarness(const FLanTables& Tables)
 		{
-			Obj.Reset(NewObject<ULanRunSubsystem>(GetTransientPackage()));
+			GameInstance.Reset(NewObject<UGameInstance>());
+			Obj.Reset(NewObject<ULanRunSubsystem>(GameInstance.Get()));
 			Obj->InitForTest(Tables);
 			Obj->OnPhaseChanged.AddLambda([this](EDayPhase P)
 			{
