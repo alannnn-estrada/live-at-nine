@@ -201,7 +201,10 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	{
 		return;
 	}
-	if (bHasCurrent && CurrentId == ELanUiScreen::Broadcast && Screen != ELanUiScreen::Broadcast)
+	// Reset the day's feed only when leaving Broadcast for a real phase change.
+	// Pause/Settings (and Credits) must keep Pending so Show(Broadcast) restores headline/ticker/chat/meter.
+	if (bHasCurrent && CurrentId == ELanUiScreen::Broadcast && Screen != ELanUiScreen::Broadcast
+		&& Screen != ELanUiScreen::Settings && Screen != ELanUiScreen::Credits)
 	{
 		const bool bWasFast = Pending.Speed != 1;
 		Pending = FLanBroadcastData(); // broadcast content is per day

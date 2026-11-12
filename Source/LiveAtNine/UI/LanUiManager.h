@@ -45,7 +45,8 @@ public:
 	 *   void ALanGameMode::HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
 	 *   { GetGameInstance()->GetSubsystem<ULanUiManager>()->PresentBeat(BeatIndex, Row, Tone); }
 	 * Row must be the resolved row OnBroadcastBeat already passes. BeatIndex 0 resets the feed (new broadcast);
-	 * leaving the Broadcast screen resets it too. Needs SetView() so it can read GetPreview() (meter + chat segments).
+	 * leaving Broadcast for another phase (not Pause/Settings/Credits) resets it too. Needs SetView() so it can
+	 * read GetPreview() (meter + chat segments).
 	 * Text keys: headline.tpl.1-12, reaction.<fear|cute|outrage|humor>.1-10, district.<downtown|harbor|suburb>,
 	 * anchor.generic.1-6 (when the event has no AnchorLine), chat.<families|skeptics|thrill>.<low|mid|high>.1-6.
 	 */

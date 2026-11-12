@@ -43,24 +43,32 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	AddV(Meter, MeterBar.Root, FMargin(0.f, 6.f, 0.f, 0.f));
 	AddO(O, Sized(Panel(Meter, WithAlpha(Ink(), 0.88f), 16.f, 3.f, FMargin(18.f, 10.f)), 380.f), HAlign_Right, VAlign_Top, FMargin(32.f));
 
-	// right: chat bubbles
+	// Chat column (right). Bottom clearance keeps 2-line headlines + ticker free of the bubbles.
+	constexpr float ChatColW = 380.f;
+	constexpr float SidePad = 32.f;
+	constexpr float BottomPad = 28.f;
+	constexpr float ChatAboveBottom = 168.f;
 	ChatBox = W<UVerticalBox>();
-	AddO(O, Sized(ChatBox, 380.f), HAlign_Right, VAlign_Bottom, FMargin(0.f, 0.f, 32.f, 210.f));
+	AddO(O, Sized(ChatBox, ChatColW), HAlign_Right, VAlign_Bottom, FMargin(0.f, 0.f, SidePad, ChatAboveBottom));
 	RebuildChat();
 
-	// bottom: lower third + ticker
+	// Bottom band: Skip | lower-third (fills) | chat-width spacer — no overlap at 16:9.
+	UHorizontalBox* Bottom = W<UHorizontalBox>();
+	AddH(Bottom,
+		Button(T(TEXT("ui.broadcast.skip")), [this]() { RequestSkipBroadcast(); }, Cream(), 22, FName("ui.skip")),
+		FMargin(0.f, 0.f, 16.f, 0.f), false, VAlign_Bottom);
+
 	UVerticalBox* Lower = W<UVerticalBox>();
-	HeadlineText = Txt(Data.Headline, 36, Cream(), true, ETextJustify::Left, true);
-	AddV(Lower, Panel(HeadlineText, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(24.f, 12.f)));
+	HeadlineText = Txt(Data.Headline, 34, Cream(), true, ETextJustify::Left, true);
+	AddV(Lower, Panel(HeadlineText, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(20.f, 10.f)));
 	TickerText = InkTxt(Data.Ticker, 20, false, ETextJustify::Left);
 	TickerClip = Panel(TickerText, Cream(), 10.f, 3.f, FMargin(18.f, 4.f));
 	TickerClip->SetClipping(EWidgetClipping::ClipToBounds);
-	AddV(Lower, TickerClip, FMargin(24.f, 6.f, 24.f, 0.f));
-	AddO(O, Lower, HAlign_Fill, VAlign_Bottom, FMargin(60.f, 0.f, 60.f, 32.f));
+	AddV(Lower, TickerClip, FMargin(0.f, 6.f, 0.f, 0.f));
+	AddH(Bottom, Lower, FMargin(0.f), true, VAlign_Bottom);
+	AddH(Bottom, Spacer(ChatColW, 1.f), FMargin(16.f, 0.f, 0.f, 0.f), false, VAlign_Bottom);
 
-	// Skip / failsafe: same ILanRunView::SkipBroadcast intent (Broadcast -> Debrief).
-	AddO(O, Button(T(TEXT("ui.broadcast.skip")), [this]() { RequestSkipBroadcast(); }, Cream(), 22, FName("ui.skip")),
-		HAlign_Left, VAlign_Bottom, FMargin(32.f, 0.f, 0.f, 32.f));
+	AddO(O, Bottom, HAlign_Fill, VAlign_Bottom, FMargin(SidePad, 0.f, SidePad, BottomPad));
 	return O;
 }
 
