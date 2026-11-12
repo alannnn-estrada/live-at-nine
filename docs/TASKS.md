@@ -11,7 +11,7 @@ Main assigns; workers only append under *Requests*.
 4. T24/T25 are merged and main reviewed their diffs; fixes for the missed label color and CRT hit-testing are applied. PIE confirms readable edit HUD and working Broadcast 2x/Skip over the CRT layer.
 4b. T22 replaced unusable fal event icons with code-built card icons; keep the fal images only as marketing candidates.
 5. Open: verify CityMood runtime response and human audio. Shipping package/D9 remain pending the user's go and free RAM.
-6. Active on `develop`: apply the rubber-like, semi-matte surface direction and add related pictograms to contract selection; then inspect in PIE.
+6. Implemented on `develop` and pushed (`0e02e5c`): semi-matte rubber-like art guidance and related contract pictograms; Editor build passes. PIE visual check is pending because the project did not launch from the Unreal project browser, so promotion to `test` waits for that review.
 
 - 2026-11-12 Main (Claude): outline post process (`M_Outline`, depth-edge, blendable on PPV_Look) verified in PIE (docs/art/2026-11-12/recon_outline.png): HUD/hotspots fine; committed. Next: place toy assets in diorama, filmed-hotspot tint, audio, credits. Shipping package still waits for the user's go.
 - 2026-11-12 Main (Claude): decor toys placed in L_Fernwick (Deco_toy_cat_sit/figurine_a/car_a on open ground at island edges; docs/art/2026-11-12/deco_v2.png). Credits lines updated (Meshy/fal disclosure, no Kenney/Quaternius). Next: filmed-hotspot tint, audio (SFX synth + hooks), card icons.
