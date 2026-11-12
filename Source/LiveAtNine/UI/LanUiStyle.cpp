@@ -188,7 +188,7 @@ namespace LanUi
 		S.SetNormal(Box(Fill, Radius, OutlineWidth));
 		S.SetHovered(Box(Tint(Fill, Key(), 0.45f), Radius, OutlineWidth));
 		S.SetPressed(Box(Tint(Fill, Ink(), 0.2f), Radius, OutlineWidth));
-		S.SetDisabled(Box(Tint(Cream(), Ink(), 0.35f), Radius, OutlineWidth, nullptr));
+		S.SetDisabled(Box(WithAlpha(Cream(), 0.4f), Radius, OutlineWidth, nullptr));
 		S.SetNormalPadding(FMargin(0.f));
 		S.SetPressedPadding(FMargin(0.f, 2.f, 0.f, -2.f));
 		return S;

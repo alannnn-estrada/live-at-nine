@@ -226,11 +226,16 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 		}
 		AddV(V, Sized(Icon, 96.f, 96.f), FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Center);
 	}
-	AddV(V, Row2(InkTxt(T(TEXT("ui.card.power")), 14), Pips(Row.Intensity, 5, Accent())), FMargin(0.f, 2.f));
-	AddV(V, Row2(InkTxt(T(TEXT("ui.card.truth")), 14), Pips(Row.Truth, 3, Ink())), FMargin(0.f, 2.f));
-	if (bFull && !Row.FactLine.IsEmpty())
+	AddV(V, Row2(InkTxt(T(TEXT("ui.card.power")), 15, true), Pips(Row.Intensity, 5, Accent())), FMargin(0.f, 2.f));
+	AddV(V, Row2(InkTxt(T(TEXT("ui.card.truth")), 15, true), Pips(Row.Truth, 3, Ink())), FMargin(0.f, 2.f));
+	// Some rows only ship an anchor line; keep the card legible until a FactLine key is added.
+	const FText Description = !Row.FactLine.IsEmpty() ? Row.FactLine : Row.AnchorLine;
+	if (bFull && !Description.IsEmpty())
 	{
-		AddV(V, InkTxt(Row.FactLine, 13, false, ETextJustify::Center, true), FMargin(0.f, 6.f, 0.f, 0.f));
+		UTextBlock* DescriptionText = InkTxt(Description, 14, false, ETextJustify::Center, true);
+		DescriptionText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+		DescriptionText->SetClipping(EWidgetClipping::ClipToBounds);
+		AddV(V, Sized(DescriptionText, 0.f, 42.f), FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 	return V;
 }
@@ -261,13 +266,13 @@ void ULanCardWidget::ApplyFrame()
 	if (Frame)
 	{
 		const FLinearColor& Sel = Shadow();
-		Frame->SetBrush(Box(Cream(), 14.f, bSelected ? 7.f : 4.f, bSelected ? &Sel : nullptr));
+		Frame->SetBrush(Box(Cream(), 14.f, bSelected ? 5.f : 3.f, bSelected ? &Sel : nullptr));
 	}
 }
 
 UWidget* ULanCardWidget::BuildContent()
 {
-	Frame = Panel(Sized(CardFace(Row, true), 150.f), Cream(), 14.f, 4.f, FMargin(10.f));
+	Frame = Panel(Sized(CardFace(Row, true), 150.f), Cream(), 14.f, 3.f, FMargin(10.f));
 	ApplyFrame();
 	SetRenderOpacity(bUsed ? 0.5f : 1.f);
 	return Frame;
@@ -344,7 +349,7 @@ void ULanSlotWidget::ApplyFrame()
 	{
 		// Locked uses Shadow outline (not Accent — reserved for rating/live per ART.md).
 		const FLinearColor Outline = bLocked ? Shadow() : (bHover ? Key() : (bHint ? Shadow() : Cream()));
-		const float Width = bLocked ? 6.f : ((bHover || bHint) ? 6.f : 4.f);
+		const float Width = bLocked ? 5.f : ((bHover || bHint) ? 5.f : 3.f);
 		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, Width, &Outline));
 	}
 }
@@ -359,7 +364,7 @@ UWidget* ULanSlotWidget::BuildContent()
 	UOverlay* Center = W<UOverlay>();
 	AddO(Center, Inner, HAlign_Center, VAlign_Center);
 
-	Frame = Panel(Sized(Center, 190.f, 190.f), Ink(), 16.f, 4.f, FMargin(12.f));
+	Frame = Panel(Sized(Center, 190.f, 190.f), Ink(), 16.f, 3.f, FMargin(12.f));
 	ApplyFrame();
 
 	UVerticalBox* V = W<UVerticalBox>();
@@ -453,7 +458,7 @@ UWidget* ULanEditScreen::BuildContent()
 		}
 		UVerticalBox* Col = W<UVerticalBox>();
 		AddV(Col, SW, FMargin(0.f), false, HAlign_Center);
-		AddV(Col, Sized(Tones, 300.f), FMargin(0.f, 10.f, 0.f, 0.f), false, HAlign_Center);
+		AddV(Col, Sized(Tones, 340.f), FMargin(0.f, 10.f, 0.f, 0.f), false, HAlign_Center);
 		AddH(Board, Col, FMargin(18.f, 0.f), false, VAlign_Top);
 	}
 	AddV(V, Board, FMargin(0.f, 0.f, 0.f, 14.f), false, HAlign_Center);
@@ -497,7 +502,8 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(HandCol, Txt(T(TEXT("ui.edit.hand")), 20, Key(), true), FMargin(0.f, 0.f, 0.f, 6.f));
 	AddV(HandCol, HandBox);
 	UVerticalBox* SpiceCol = W<UVerticalBox>();
-	AddV(SpiceCol, Txt(T(TEXT("ui.edit.spice")), 20, Key(), true), FMargin(0.f, 0.f, 0.f, 6.f));
+	SpiceHeader = Txt(T(TEXT("ui.edit.spice")), 20, Key(), true);
+	AddV(SpiceCol, SpiceHeader, FMargin(0.f, 0.f, 0.f, 6.f));
 	AddV(SpiceCol, SpiceBox);
 	UHorizontalBox* Cards = W<UHorizontalBox>();
 	AddH(Cards, HandCol, FMargin(0.f, 0.f, 24.f, 0.f), true, VAlign_Top);
@@ -505,7 +511,7 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(V, Cards);
 
 	HandSignature.Reset(); // force a hand rebuild on next Refresh
-	return ScreenFrame(Sized(V, 1500.f), 0.92f);
+	return ScreenFrame(Sized(V, 1500.f), 0.70f);
 }
 
 void ULanEditScreen::StyleToneButton(int32 SlotIdx, int32 ToneIdx, bool bSelected)
@@ -648,6 +654,10 @@ void ULanEditScreen::Refresh()
 	// hand: rebuild only when the card set or the "used" marks change
 	const TArray<FName> Hand = View->GetHand();
 	const TArray<FName> Spice = View->GetSpice();
+	if (SpiceHeader)
+	{
+		SpiceHeader->SetVisibility(Spice.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	}
 	FString Sig = Used + TEXT("|");
 	for (const FName& N : Hand) { Sig += N.ToString() + TEXT(","); }
 	Sig += TEXT("|");
