@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Dev log</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h1>Dev log: Live at Nine (working title)</h1>
+<h2>Day 0 (pre-jam, Nov 11)</h2>
+<p><strong>Declared before the jam (Epic MegaJam rule: declare earlier prompts, scripts, assets). No game code and no game assets existed before jam start (Nov 11, 23:00 Mexico City = Nov 12, 00:00 ET).</strong></p>
+<ul><li>
+Concept brainstorm (human + Claude) and two planning documents written before the jam: <code>docs/JAM_PLAN.md</code> (process, agents, tools, schedule) and <code>docs/GAME_DESIGN.md</code> (pitch, loop, rating model, content caps).
+</li><li>
+Agent scaffolding reused from earlier work: <code>AGENTS.md</code>, <code>agents.json</code>, <code>agents/*.md</code>, hub scripts <code>dispatch.ps1</code>, <code>main.ps1</code>, <code>new-project.ps1</code>, <code>jam-setup.ps1</code>, <code>devlog2html.py</code>. Generic, not game-specific.
+</li><li>
+Prototype project(s): a generic tycoon/incremental test, not reused as game content. Its helper scripts (MCP client, screenshot, Sketchfab pipeline, packager) are not on disk any more, so they are rewritten from scratch during the jam.
+</li><li>
+Empty Unreal Engine 5.8 C++ project <code>LiveAtNine</code> created from the Blank template; Unreal MCP plugins enabled. Nothing game-specific.
+</li></ul>
+<h2>Day 1 (Nov 12)</h2></main></body></html>

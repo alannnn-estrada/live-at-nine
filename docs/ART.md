@@ -2,26 +2,33 @@
 
 Single source of truth for how the game looks. `main` owns it; workers read it; every visual change is judged against it. **Fill sections 1-3 in the first hour of the jam, before any mechanic.**
 
-**Look statement (one sentence):** _TODO: mood, shape language, colour, light, one focal point._
+**Look statement (one sentence):** *A toy-box city seen through a retro TV: warm paper-toy colours, thick navy outlines, one hot red-orange for everything that matters.* **LOCKED (sections 1-3) on 2026-11-11.**
 
 ## 1. Palette (max 7 colours + neutrals)
 | Role | Hex | Use |
 |---|---|---|
-| Key light | | |
-| Shadow / fill | | |
-| Accent 1 | | |
-| Accent 2 | | |
-| Neutral light | | |
-| Ground | | needs 3+ value variations |
-| Glow | | lights/emissive only |
-Anything else is a tint of these, never a new colour.
+| Ink / outline | `#1B1F3B` | outlines, UI navy panels, text |
+| Key light | `#FFE3B0` | directional light tint, highlights |
+| Shadow / fill | `#7C8CFF` | skylight/shadow tint (cool, never black) |
+| Accent 1 (rating / live) | `#FF5A3C` | rating meter, LIVE, anything that matters |
+| Accent 2 (cat / cute) | `#FF8FB8` | cats, Cute tone |
+| Neutral light | `#FFF6E5` | cards, paper, UI cream |
+| Ground | `#A8D5BA` | 3 value steps: `#8FC4A4` / `#A8D5BA` / `#C6E4CF` |
+| Glow | `#FFF27A` | lights/emissive only, Humor tone |
+Anything else is a tint of these, never a new colour. Tone colours: Fear `#FF5A3C`, Cute `#FF8FB8`, Outrage orange (tint of Accent 1), Humor `#FFF27A`.
 
 ## 2. Asset policy (one style)
-- Base kit: _TODO (one pack)_. Everything else must be re-tinted through the master material, have no baked photo/lighting, and match the kit's detail level, or be replaced.
-- Characters: one style. Textures: palette/Nearest. Materials: a master + few instances. UI: same palette, one font.
+- Base kit: Kenney (CC0) City/Car/Nature kits + Quaternius animals; chunky, rounded, low-poly toys. Figurines have no leg animation: they slide with squash-and-stretch on a base disc.
+- Everything else must be re-tinted through the master material, have no baked photo/lighting, and match the kit's detail level, or be replaced. No photo textures: flat colours or tiny palette textures only.
+- Poly budget: props <= 2k tris, buildings <= 5k, figurines <= 1.5k; scene <= ~1500 draw calls (ISM/HISM for crowds, rain).
+- Characters: one style. Materials: one master + few instances. UI: same palette, fonts Bungee + Nunito (D3).
+- UI look: dark navy panels, cream cards with thick outline, red-orange only for rating/live. CRT frame (procedural scanlines + slight curvature) around the Broadcast phase only.
 
 ## 3. Lighting and post (iGPU: no Lumen, Nanite, Virtual Shadow Maps)
-One directional key (shadows on, few cascades), cool skylight fill with no black shadows, ≤ 6 local lights without shadows, post volume with colour grade + subtle bloom + vignette + fixed exposure + tinted height fog. Target ≥ 30 fps on the dev laptop.
+- One directional key (tint `#FFE3B0`, shadows on, few cascades), cool skylight fill (`#7C8CFF`), no black shadows, <= 6 local lights without shadows.
+- `r.DynamicGlobalIlluminationMethod=0`, `r.ReflectionMethod=0`, `r.Shadow.Virtual.Enable=0`, no Nanite on any mesh.
+- Post volume: post-process outline (ink `#1B1F3B`) + colour grade + subtle bloom + vignette + fixed exposure + tinted height fog.
+- Target >= 30 fps in a Shipping build on the dev laptop iGPU.
 
 ## 4. Composition and density
 One focal point per shot; no empty area > ~10 m; ground with 3 value steps; consistent human scale; readable silhouettes; foreground/mid/background layers.
