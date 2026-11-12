@@ -26,7 +26,7 @@ Main assigns; workers only append under *Requests*.
 | T15 | ui | broadcast feed PresentBeat (headline/ticker/chat/meter); main wired GameMode + numbered Chat.csv keys | merged |
 | T16 | tools | Meshy batch 1 (6 toy models) | running |
 | T17 | reviewer | review of T14/T15/hotspot/GetHand | running |
-| T16 | ui | fix broadcast overlay overlap (headline/chat/ticker) | dispatched after current PIE visual finding |
+| T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | dispatched; rename from T16 to avoid collision with tools task |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
