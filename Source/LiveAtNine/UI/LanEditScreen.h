@@ -101,6 +101,8 @@ private:
 	void RebuildHand(const TArray<FName>& Hand, const TArray<FName>& Spice);
 	void UpdateSelection();
 	void StyleToneButton(int32 Slot, int32 ToneIdx, bool bSelected);
+	/** Emoji-like 22x22 pictogram for a tone chip, built from palette shapes (no font glyph, no texture). */
+	UWidget* ToneIcon(ETone Tone);
 
 	FName Selected;
 	FString HandSignature;

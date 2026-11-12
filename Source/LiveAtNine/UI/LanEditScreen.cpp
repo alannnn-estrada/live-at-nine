@@ -432,6 +432,60 @@ bool ULanSlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEv
 // ---------------------------------------------------------------------------------------------
 // ULanEditScreen
 // ---------------------------------------------------------------------------------------------
+UWidget* ULanEditScreen::ToneIcon(ETone Tone)
+{
+	UCanvasPanel* C = W<UCanvasPanel>();
+	// R < 0 => circle/pill. Ink silhouettes + cream faces read on every chip fill.
+	auto S = [this, C](float X, float Y, float Wd, float Ht, const FLinearColor& Fill, float R = -1.f, float Angle = 0.f, float Outline = 0.f)
+	{
+		UBorder* B = W<UBorder>();
+		B->SetBrush(Box(Fill, R < 0.f ? FMath::Min(Wd, Ht) * 0.5f : R, Outline));
+		if (Angle != 0.f)
+		{
+			B->SetRenderTransformAngle(Angle);
+		}
+		if (UCanvasPanelSlot* Slot = Cast<UCanvasPanelSlot>(C->AddChild(B)))
+		{
+			Slot->SetAutoSize(false);
+			Slot->SetPosition(FVector2D(X, Y));
+			Slot->SetSize(FVector2D(Wd, Ht));
+		}
+	};
+
+	switch (Tone)
+	{
+	case ETone::Fear: // ghost: round head, flat body, scared "o" mouth
+		S(3.f, 1.f, 16.f, 16.f, Cream(), -1.f, 0.f, 1.5f);
+		S(3.f, 9.f, 16.f, 11.f, Cream(), 2.f, 0.f, 1.5f);
+		S(5.f, 8.f, 12.f, 5.f, Cream()); // hides the head/body seam
+		S(6.f, 7.f, 3.f, 4.f, Ink());
+		S(13.f, 7.f, 3.f, 4.f, Ink());
+		S(9.f, 13.f, 4.f, 5.f, Ink());
+		break;
+	case ETone::Cute: // heart silhouette
+		S(2.f, 3.f, 10.f, 10.f, Ink());
+		S(10.f, 3.f, 10.f, 10.f, Ink());
+		S(5.f, 6.f, 12.f, 12.f, Ink(), 1.f, 45.f);
+		break;
+	case ETone::Outrage: // angry face: slanted brows, eyes, frown
+		S(1.f, 1.f, 20.f, 20.f, Cream(), -1.f, 0.f, 1.5f);
+		S(4.f, 6.f, 6.f, 2.5f, Ink(), 1.f, 25.f);
+		S(12.f, 6.f, 6.f, 2.5f, Ink(), 1.f, -25.f);
+		S(6.f, 9.f, 3.f, 3.f, Ink());
+		S(13.f, 9.f, 3.f, 3.f, Ink());
+		S(7.f, 15.f, 8.f, 2.5f, Ink(), -1.f);
+		break;
+	default: // humor: grinning face
+		S(1.f, 1.f, 20.f, 20.f, Cream(), -1.f, 0.f, 1.5f);
+		S(5.f, 6.f, 3.f, 4.f, Ink());
+		S(14.f, 6.f, 3.f, 4.f, Ink());
+		S(5.f, 12.f, 12.f, 6.f, Ink(), 4.f);
+		S(8.f, 12.f, 6.f, 2.f, Cream(), 0.f); // teeth
+		break;
+	}
+	return Sized(C, 22.f, 22.f);
+}
+
 UWidget* ULanEditScreen::BuildContent()
 {
 	UVerticalBox* V = W<UVerticalBox>();
@@ -464,8 +518,11 @@ UWidget* ULanEditScreen::BuildContent()
 		for (int32 t = 0; t < 4; ++t)
 		{
 			const ETone Tone = static_cast<ETone>(t);
-			// Chip: sizes to its label (tight padding) with a minimum width; never clips the text.
-			UButton* B = ClickPanel(InkTxt(ToneShortName(Tone), 15, true, ETextJustify::Center), ToneColor(Tone), [this, s, Tone]()
+			// Chip: [pictogram][label], sizes to its content (tight padding) with a minimum width; never clips the text.
+			UHorizontalBox* Content = W<UHorizontalBox>();
+			AddH(Content, ToneIcon(Tone), FMargin(0.f, 0.f, 5.f, 0.f), false, VAlign_Center);
+			AddH(Content, InkTxt(ToneShortName(Tone), 15, true, ETextJustify::Center), FMargin(0.f), false, VAlign_Center);
+			UButton* B = ClickPanel(Content, ToneColor(Tone), [this, s, Tone]()
 			{
 				if (View)
 				{
