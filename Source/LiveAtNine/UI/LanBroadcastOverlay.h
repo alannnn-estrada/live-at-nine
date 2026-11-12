@@ -42,8 +42,8 @@ public:
 
 	void SetHeadline(const FText& Text);
 	void SetTicker(const FText& Text);
-	/** Rating 0..100. */
-	void SetMeter(float Rating);
+	/** Rating 0..100. bAnimate: ease the bar/number toward Rating in Tick instead of jumping. */
+	void SetMeter(float Rating, bool bAnimate = false);
 	void PushChat(const FText& Text, int32 Segment = -1);
 	void ClearChat();
 	void SetData(const FLanBroadcastData& NewData);
@@ -62,8 +62,13 @@ protected:
 private:
 	void RebuildChat();
 	void RequestSkipBroadcast();
+	/** Writes the shown meter value (Data.Meter) to the widgets; text only when the rounded number changes. */
+	void ApplyMeter(float Value);
 
 	FLanBroadcastData Data;
+	/** Where the animated meter is heading (Data.Meter is the value currently shown). */
+	float MeterTarget = 0.f;
+	int32 ShownMeterInt = -1;
 	FLanBar MeterBar;
 	float TickerOffset = 0.f;
 	/** Seconds spent on this Broadcast presentation (reset when the overlay rebuilds). */

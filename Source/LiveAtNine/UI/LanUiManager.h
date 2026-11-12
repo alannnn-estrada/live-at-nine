@@ -6,6 +6,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Core/LanEventRow.h"
 #include "UI/LanBroadcastOverlay.h"
 #include "UI/LanScreens.h"
 #include "LanUiManager.generated.h"
@@ -33,8 +34,22 @@ public:
 	// Broadcast content (cached, so calls before the overlay exists are not lost).
 	void SetHeadline(const FText& Text);
 	void SetTicker(const FText& Text);
-	void SetMeter(float Rating);
+	/** Rating 0..100. bAnimate: the overlay eases toward it instead of jumping. */
+	void SetMeter(float Rating, bool bAnimate = false);
 	void PushChat(const FText& Text, int32 Segment = -1);
+	void ClearChat();
+
+	/**
+	 * Fills the whole broadcast feed for one beat (headline, ticker, meter, 1-2 chat bubbles). WIRING (main, LanGameMode):
+	 *   RunSubsystem->OnBroadcastBeat.AddUObject(this, &ALanGameMode::HandleBroadcastBeat);
+	 *   void ALanGameMode::HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
+	 *   { GetGameInstance()->GetSubsystem<ULanUiManager>()->PresentBeat(BeatIndex, Row, Tone); }
+	 * Row must be the resolved row OnBroadcastBeat already passes. BeatIndex 0 resets the feed (new broadcast);
+	 * leaving the Broadcast screen resets it too. Needs SetView() so it can read GetPreview() (meter + chat segments).
+	 * Text keys: headline.tpl.1-12, reaction.<fear|cute|outrage|humor>.1-10, district.<downtown|harbor|suburb>,
+	 * anchor.generic.1-6 (when the event has no AnchorLine), chat.<families|skeptics|thrill>.<low|mid|high>.1-6.
+	 */
+	void PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 
 	/** Settings plumbing (volume callbacks etc.). Fullscreen defaults to UGameUserSettings. */
 	FLanSettingsBinding SettingsBinding;
@@ -60,6 +75,8 @@ private:
 	ELanUiScreen CurrentId = ELanUiScreen::Title;
 	bool bHasCurrent = false;
 	FLanBroadcastData Pending;
+	/** Chat keys already shown in the current broadcast (no repeats while unused ones remain). */
+	TSet<FName> UsedChat;
 
 	UPROPERTY()
 	TObjectPtr<ULanScreenBase> Current;

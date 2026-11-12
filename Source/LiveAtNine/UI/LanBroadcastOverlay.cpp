@@ -34,6 +34,7 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	UVerticalBox* Meter = W<UVerticalBox>();
 	UHorizontalBox* Head = W<UHorizontalBox>();
 	AddH(Head, Txt(T(TEXT("ui.broadcast.rating")), 18, Cream(), true), FMargin(0.f), true);
+	ShownMeterInt = FMath::RoundToInt(Data.Meter);
 	MeterText = Txt(Num(Data.Meter, 0), 44, Accent(), true, ETextJustify::Right);
 	AddH(Head, MeterText);
 	AddV(Meter, Head);
@@ -83,6 +84,11 @@ void ULanBroadcastOverlay::RequestSkipBroadcast()
 void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (!FMath::IsNearlyEqual(Data.Meter, MeterTarget))
+	{
+		constexpr float MeterSpeed = 25.f; // rating points per second
+		ApplyMeter(FMath::FInterpConstantTo(Data.Meter, MeterTarget, InDeltaTime, MeterSpeed));
+	}
 	// Scrolling ticker: a render translation only, no text rebuild.
 	if (TickerText && TickerClip)
 	{
@@ -135,13 +141,27 @@ void ULanBroadcastOverlay::SetTicker(const FText& Text)
 	}
 }
 
-void ULanBroadcastOverlay::SetMeter(float Rating)
+void ULanBroadcastOverlay::SetMeter(float Rating, bool bAnimate)
 {
-	Data.Meter = FMath::Clamp(Rating, 0.f, 100.f);
+	MeterTarget = FMath::Clamp(Rating, 0.f, 100.f);
+	if (!bAnimate)
+	{
+		ApplyMeter(MeterTarget);
+	}
+}
+
+void ULanBroadcastOverlay::ApplyMeter(float Value)
+{
+	Data.Meter = Value;
 	if (MeterText)
 	{
-		MeterText->SetText(Num(Data.Meter, 0));
-		MeterBar.Set(Data.Meter / 100.f);
+		const int32 Rounded = FMath::RoundToInt(Value);
+		if (Rounded != ShownMeterInt)
+		{
+			ShownMeterInt = Rounded;
+			MeterText->SetText(Num(Value, 0));
+		}
+		MeterBar.Set(Value / 100.f);
 	}
 }
 
