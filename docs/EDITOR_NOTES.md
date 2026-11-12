@@ -7,8 +7,15 @@ Write every trick here. A cold Codex main resumes from this file.
 - Claude: `.mcp.json` (gitignored). Codex: `.codex/config.toml` (start Codex from the project root). Meta-tools: `list_toolsets`, `describe_toolset`, `call_tool`.
 - One MCP call at a time. Workers never use MCP.
 
+## MCP access (works from any shell)
+- Claude Code's own MCP connection fails if the session starts before the editor listens; use `python Tools\mcp.py` instead (stdlib client): `--list`, `--describe <Toolset>`, `<Toolset> <Tool> '<json>'`. Toolset names are fully qualified, e.g. `editor_toolset.toolsets.scene.SceneTools`, `EditorToolset.EditorAppToolset`.
+- Toolsets present (5.8): AgentSkill, AutomationTest, ConfigSettings, EditorApp, Logs, Plugin, UMG, and editor_toolset.toolsets.{actor,asset,blueprint,curve_table,data_asset,data_table,material,material_instance,object,primitive,scene,skeletal_mesh,static_mesh,string_table,programmatic,texture}. **No LiveCoding toolset and no "new level" / "save level" tool.**
+- Batch calls with `ProgrammaticToolset` (python script with `run()` and `execute_tool(name, json_str)`; modules limited to math, re, json, datetime, copy, time).
+- `.uproject` pitfall: if the editor is opened with plugins missing/experimental dialogs, it REWRITES the `.uproject` and may drop EditorToolset/UMGToolSet/AutomationTestToolset/ConfigSettingsToolset/PluginToolset. Keep the 8-plugin list (git has it); after any edit, full editor restart.
+- New level: `AssetTools.duplicate /Engine/Maps/Templates/Template_Default -> /Game/_Game/Maps/<Name>` works; `SceneTools.load_level` refuses while the current level (e.g. `/Temp/Untitled_1`) is dirty, so the human opens the level once from the Content Browser ("Don't Save").
+
 ## Log
-- 2026-11-11 23:30: editor process running (started 23:21), but nothing listening on :8000 and the Claude session's `unreal`/`unreal-mcp` servers failed (ECONNREFUSED). See below for resolution.
+- 2026-11-11 23:30: Claude session's `unreal`/`unreal-mcp` failed (ECONNREFUSED, session started before the editor listened). Resolved via Tools\mcp.py. 23:42 MCP verified after full restart with the 8-plugin .uproject: `SceneTools.get_current_level` -> `/Temp/Untitled_1`.
 
 ## Shipping checklist (fill as we learn)
 1. Editor-only properties guarded with `#if WITH_EDITORONLY_DATA`.
