@@ -4,7 +4,7 @@ Main assigns; workers only append under *Requests*.
 
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~01:25]
 1. T2b/T3c/T5b/T11/T12/T13 are merged. `ALanGameMode` is the global default; `L_Fernwick` has the configured hotspots and EventPlayer. Game target builds clean.
-2. Restart UnrealEditor to load the rebuilt module; then rerun `AutomationTestToolset.RunTestsByFilter {"filterExpression":"LiveAtNine"}`. The previous editor run on the old binary was 23/24; `Run.Complications` harness fix remains unverified in the editor.
+2. Headless `UnrealEditor-Cmd` on an isolated worktree passed 31/31 `LiveAtNine` tests, including `Run.Complications` and `CityMood`. Restart the main UnrealEditor to load the new module before PIE.
 3. Verify actual PIE flow, staged loose CSV runtime loading (D9), import fonts, place ALanUiPreviewActor for UI screenshots, and capture first playable screenshots.
 4. Gate G1: one full day playable. Then Shipping package #1 (verify CSV staging, D9).
 
@@ -35,6 +35,7 @@ Main assigns; workers only append under *Requests*.
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
 - 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Editor automation/PIE still pending.
 - 2026-11-12 T9 importer merged and trimmed; `--help`, `--self-test`, and `--dry-run` pass against the two-font manifest. Real import is still pending in Unreal Python.
+- 2026-11-12 Isolated `LiveAtNineEditor` build succeeded with `-NoHotReload -NoHotReloadFromIDE`; headless automation ran 31 tests, 31 passed, 0 failed. `Run.Complications` and all five `CityMood` tests pass.
 - 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).
 - 2026-11-12 T2b/T3c/T5b merged; Game target build succeeded. Automation run against the editor's pre-T2b loaded module: 23 passed, 1 failed (`Run.Complications` harness invalid Outer); restart editor and rerun after fixing harness.
 - 2026-11-12 T11/T12 merged; `Ui.csv` and `UiPreview.csv` regenerated from `UiTextKeys.md` (78 and 16 rows, duplicate/round-trip checks pass); `LiveAtNine` Game target builds clean.
