@@ -135,6 +135,7 @@ void ULanBroadcastOverlay::SetHeadline(const FText& Text)
 void ULanBroadcastOverlay::SetTicker(const FText& Text)
 {
 	Data.Ticker = Text;
+	TickerOffset = 0.f;
 	if (TickerText)
 	{
 		TickerText->SetText(Text);

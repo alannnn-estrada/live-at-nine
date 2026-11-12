@@ -99,10 +99,8 @@ int32 ULanReconHud::CountClips() const
 	int32 Clips = 0;
 	if (View)
 	{
-		for (const FName& Id : View->GetHand())
-		{
-			Clips += View->GetEventRow(Id).bGrounded ? 1 : 0;
-		}
+		// During Recon GetHand() is exactly the clips filmed so far (any event, grounded or not).
+		Clips = View->GetHand().Num();
 	}
 	return Clips;
 }

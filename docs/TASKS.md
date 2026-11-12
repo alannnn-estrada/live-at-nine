@@ -7,9 +7,13 @@ Main assigns; workers only append under *Requests*.
 0b. **COORDINATION (older note):** two main sessions are active (Claude + a Codex one). Shipping package #1 is running (BuildCookRun, ~15-30 min, started 06:24): do NOT open/relaunch the editor or run Build.bat until `Saved/Packages/DevBuild_LiveAtNine.zip` exists or `Saved/Logs` shows BuildCookRun finished. Claude owns the editor + packaging; Codex session: take UI layout (`T16-broadcast-layout`) and worker merges, record each action here before doing it. Task id note: `T16-gen-batch1` (tools, Meshy) is Claude's; layout brief is also named T16 (rename it T18 when merging).
 1. G1 reached: full day playable in PIE (Title > Contract > Brief > Recon > Edit > Broadcast with feed > Debrief); 32/32 automation tests pass. Shots in docs/art/2026-11-12/.
 2. Shipping package #1 (`Tools/package.ps1 -TeamName DevBuild`) running; then verify D9 loose CSVs in the zip, launch it, check F3 overlay + fps.
-3. Workers running: T16 tools (Meshy batch 1, 6 toy models -> RawAssets/meshy), T17 reviewer (diff review of T14/T15/hotspot).
+3. Done: T16 (Meshy generation from main; codex sandbox blocks sockets) 6 toy models imported to /Game/_Game/ThirdParty/Meshy (cat, figurine, car, UFO good; tower 10k tris + noisy -> not used); T17 review (verdict FIX FIRST, see below). Art pass v1: M_Toy + 8 palette MIs, districts tinted, key/sky light + PP volume.
 4. Then: import batch 1 + palette master material + outline PP + lighting (ART.md sec 3) in the editor; artcritic loop; fal icons; audio.
 5. Open: broadcast ticker overlaps SKIP button; Pause during Broadcast loses the feed; hotspot "filmed" tint looks white.
+
+## Review T17 follow-ups
+- FIXED by main: CountClips counts all Recon clips; ticker offset reset on new text (uncompiled, build pending).
+- OPEN: feed reset + 2x speed restore depend on Broadcast being the visible screen (Settings during Broadcast leaves stale state) -> reset on phase transition (ui). OPEN: LanBalanceTest ignores locked-tone/rival constraints (upper bounds).
 
 ## Active
 | id | agent | task | status |
