@@ -31,6 +31,7 @@ Main assigns; workers only append under *Requests*.
 - _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
 
 ## Done
+- 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction still awaits T8 wiring and PIE.
 - 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).
 - 2026-11-12 T2b/T3c/T5b merged; Game target build succeeded. Automation run against the editor's pre-T2b loaded module: 23 passed, 1 failed (`Run.Complications` harness invalid Outer); restart editor and rerun after fixing harness.
 - 2026-11-12 T11/T12 merged; `Ui.csv` and `UiPreview.csv` regenerated from `UiTextKeys.md` (78 and 16 rows, duplicate/round-trip checks pass); `LiveAtNine` Game target builds clean.
