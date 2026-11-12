@@ -23,10 +23,10 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.contract.sub | Dolores has three ideas for this week. Choose one. |
 | ui.contract.zoompop.name | ZoomPop Mania |
 | ui.contract.zoompop.desc | Get Buzz to 70 by the end of Day 7. |
-| ui.contract.catinvasion.name | Cat Invasion |
-| ui.contract.catinvasion.desc | Get Catness to 80 by the end of Day 7. |
-| ui.contract.totalpanic.name | Total Panic |
-| ui.contract.totalpanic.desc | Get Fear to 80 by the end of Day 7. |
+| ui.contract.cats.name | Cat Invasion |
+| ui.contract.cats.desc | Get Catness to 80 by the end of Day 7. |
+| ui.contract.panic.name | Total Panic |
+| ui.contract.panic.desc | Get Fear to 80 by the end of Day 7. |
 | ui.brief.from | From the desk of Dolores Vance |
 | ui.brief.story | Today's real story |
 | ui.brief.quota | Quota: {0} |
@@ -61,6 +61,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.seg.skeptics | Skeptics |
 | ui.seg.thrill | Thrill-seekers |
 | ui.broadcast.rating | RATING |
+| ui.broadcast.speed | {0}x |
 | ui.debrief.title | Day {0} report |
 | ui.debrief.rating | Rating |
 | ui.debrief.passed | Quota {0}: passed |

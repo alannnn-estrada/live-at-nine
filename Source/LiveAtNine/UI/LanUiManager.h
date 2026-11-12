@@ -41,8 +41,8 @@ public:
 
 	/** Audio/motion hook: every click on any screen. */
 	FOnLanUiFeedback OnFeedback;
-	/** Recon HUD "Skip" pressed. Gameplay wires this to the Recon -> Edit transition. */
-	FSimpleMulticastDelegate OnSkipRecon;
+	/** Broadcast overlay speed button (1 or 2). Main binds this to time dilation; Speed resets to 1 when the day's broadcast screen closes. */
+	FOnLanUiSpeed OnSpeed;
 
 	/** Factory shared with the preview actor. */
 	static TSubclassOf<ULanScreenBase> ClassFor(ELanUiScreen Screen);

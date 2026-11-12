@@ -8,6 +8,10 @@
 
 class UTextBlock;
 class UVerticalBox;
+class UBorder;
+
+/** Speed button on the Broadcast overlay: Multiplier is 1 or 2. Main binds it to time dilation. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanUiSpeed, int32 /*Multiplier*/);
 
 struct FLanChatLine
 {
@@ -23,6 +27,8 @@ struct FLanBroadcastData
 	FText Ticker;
 	/** Rating 0..100. */
 	float Meter = 0.f;
+	/** Speed button state (1 or 2). */
+	int32 Speed = 1;
 	TArray<FLanChatLine> Chat;
 };
 
@@ -43,8 +49,12 @@ public:
 	void SetData(const FLanBroadcastData& NewData);
 	const FLanBroadcastData& GetData() const { return Data; }
 
+	/** Fired when the player toggles the speed button (1 <-> 2). */
+	FOnLanUiSpeed OnSpeed;
+
 protected:
 	virtual UWidget* BuildContent() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual void OnContentBuilt() override { MarkDirty(); }
 	virtual void Refresh() override;
 	virtual bool PassThroughClicks() const override { return true; }
@@ -54,6 +64,11 @@ private:
 
 	FLanBroadcastData Data;
 	FLanBar MeterBar;
+	float TickerOffset = 0.f;
+
+	/** Clips the ticker; the text slides inside it. */
+	UPROPERTY()
+	TObjectPtr<UBorder> TickerClip;
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> DayText;

@@ -170,7 +170,12 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	}
 	if (bHasCurrent && CurrentId == ELanUiScreen::Broadcast && Screen != ELanUiScreen::Broadcast)
 	{
+		const bool bWasFast = Pending.Speed != 1;
 		Pending = FLanBroadcastData(); // broadcast content is per day
+		if (bWasFast)
+		{
+			OnSpeed.Broadcast(1); // main restores normal time
+		}
 	}
 	HideAll();
 
@@ -182,13 +187,14 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 		P->Binding = SettingsBinding;
 		P->bShowRestart = bRunActive;
 	}
-	else if (ULanReconHud* R = Cast<ULanReconHud>(S))
-	{
-		R->OnSkip.AddWeakLambda(this, [this]() { OnSkipRecon.Broadcast(); });
-	}
 	else if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(S))
 	{
 		B->SetData(Pending);
+		B->OnSpeed.AddWeakLambda(this, [this](int32 Multiplier)
+		{
+			Pending.Speed = Multiplier;
+			OnSpeed.Broadcast(Multiplier);
+		});
 	}
 	S->SetView(View);
 	S->AddToViewport(10);

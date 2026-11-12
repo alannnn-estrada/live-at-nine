@@ -166,11 +166,60 @@ void ULanFakeRunView::BeginRecon()
 	Changed.Broadcast();
 }
 
+void ULanFakeRunView::FilmClip(FName HotspotId)
+{
+	if (Phase != EDayPhase::Recon)
+	{
+		return;
+	}
+	int32 Clips = 0;
+	for (const FName& Id : Hand)
+	{
+		Clips += GetEventRow(Id).bGrounded ? 1 : 0;
+	}
+	if (Clips >= 3)
+	{
+		return;
+	}
+	// The fake has no hotspots: use the hotspot id if it names a grounded row, else the next unfilmed grounded one.
+	FName Pick = NAME_None;
+	const FLanEventRow* Direct = Rows.Find(HotspotId);
+	if (Direct && Direct->bGrounded && !Hand.Contains(HotspotId))
+	{
+		Pick = HotspotId;
+	}
+	else
+	{
+		for (const TPair<FName, FLanEventRow>& P : Rows)
+		{
+			if (P.Value.bGrounded && !Hand.Contains(P.Key))
+			{
+				Pick = P.Key;
+				break;
+			}
+		}
+	}
+	if (!Pick.IsNone())
+	{
+		Hand.Add(Pick);
+		Changed.Broadcast();
+	}
+}
+
+void ULanFakeRunView::EndRecon()
+{
+	if (Phase == EDayPhase::Recon)
+	{
+		Phase = EDayPhase::Edit;
+		Changed.Broadcast();
+	}
+}
+
 void ULanFakeRunView::PlaceCard(int32 Slot, FName EventId)
 {
 	for (FBeatPick& S : Slots)
 	{
-		if (S.EventId == EventId)
+		if (!EventId.IsNone() && S.EventId == EventId)
 		{
 			S.EventId = NAME_None; // a card sits in one slot only
 		}
