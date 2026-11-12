@@ -37,10 +37,10 @@ public:
 	float ZoomStep = 180.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "600.0", ClampMax = "4000.0"))
-	float BroadcastFocusDistance = 1300.0f;
+	float BroadcastFocusDistance = 1750.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "20.0", ClampMax = "80.0"))
-	float BroadcastFocusPitch = 37.0f;
+	float BroadcastFocusPitch = 33.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "0.1", ClampMax = "10.0"))
 	float BroadcastFocusInterpSpeed = 3.0f;
