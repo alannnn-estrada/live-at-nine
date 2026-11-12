@@ -97,6 +97,7 @@ void ALanGameMode::WireWorld(ULanRunSubsystem* Run)
 	}
 
 	ClipFilmedHandle = Run->OnClipFilmed.AddUObject(this, &ALanGameMode::HandleClipFilmed);
+	PhaseChangedHandle = Run->OnPhaseChanged.AddUObject(this, &ALanGameMode::HandlePhaseChanged);
 
 	// Optional: first ALanCityMood in the level mirrors run stats (CONTRACTS BeatPlayback).
 	CityMood = nullptr;
@@ -137,6 +138,11 @@ void ALanGameMode::Unwire()
 		{
 			RunSubsystem->OnClipFilmed.Remove(ClipFilmedHandle);
 			ClipFilmedHandle.Reset();
+		}
+		if (PhaseChangedHandle.IsValid())
+		{
+			RunSubsystem->OnPhaseChanged.Remove(PhaseChangedHandle);
+			PhaseChangedHandle.Reset();
 		}
 		if (StatsChangedHandle.IsValid())
 		{
@@ -183,6 +189,22 @@ void ALanGameMode::HandleClipFilmed(const FName EventId)
 		if (IsValid(Hotspot) && Hotspot->EventId == EventId)
 		{
 			Hotspot->SetFilmed(true);
+		}
+	}
+}
+
+// Clips are per day: re-arm every hotspot when a new day's Recon starts (Day 2+ was unplayable otherwise).
+void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
+{
+	if (NewPhase != EDayPhase::Recon)
+	{
+		return;
+	}
+	for (ALanHotspot* Hotspot : Hotspots)
+	{
+		if (IsValid(Hotspot))
+		{
+			Hotspot->SetFilmed(false);
 		}
 	}
 }
