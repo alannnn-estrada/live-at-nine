@@ -22,7 +22,7 @@ public:
 	FVector FocusPoint = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recon Camera", meta = (ClampMin = "600.0", ClampMax = "4000.0"))
-	float Distance = 1800.0f;
+	float Distance = 3600.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recon Camera", meta = (ClampMin = "0.0"))
 	float PanRadius = 1200.0f;
@@ -51,8 +51,8 @@ private:
 
 	FVector TargetFocusPoint = FVector::ZeroVector;
 	FVector CurrentFocusPoint = FVector::ZeroVector;
-	float TargetDistance = 1800.0f;
-	float CurrentDistance = 1800.0f;
+	float TargetDistance = 3600.0f;
+	float CurrentDistance = 3600.0f;
 	float TargetYaw = 0.0f;
 	float CurrentYaw = 0.0f;
 	float TargetPitch = 45.0f;

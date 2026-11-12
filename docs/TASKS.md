@@ -5,7 +5,7 @@ Main assigns; workers only append under *Requests*.
 ## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:20]
 1. T2b/T3c/T5b/T11/T12/T13/P1 are merged. Game and Editor targets build; `L_Fernwick` has configured hotspots and EventPlayer.
 2. GUI PIE loads `LanGameMode` and 276 text keys; the refreshed editor passed all 31 `LiveAtNine` automation tests. Bungee/Nunito are imported and the preview actor is placed.
-3. Complete a full PIE day and verify UI, recon, broadcast and CityMood reactions; capture first playable screenshots.
+3. DONE 2026-11-12 ~12:10: full PIE day verified (Title > Contract > Brief > Recon > Edit > Broadcast > Debrief). Next: tune day-1 quota/hand (a natural day-1 hand scored 23 vs quota 30), broadcast lower-third/anchor text, diorama reaction check (G1 Hurricane+Cute vs Rain+Fear), then art pass.
 4. Verify loose CSVs in a Shipping package after G1 (source-editor text loading is confirmed, but this is not D9 package verification).
 5. Gate G1: one full day playable. Then run Shipping package #1 and verify loose CSV staging in the zip.
 
@@ -34,6 +34,8 @@ Main assigns; workers only append under *Requests*.
 - _(gameplay, 2026-11-12; config part done)_ main (config): set `GameUserSettingsClassName=/Script/LiveAtNine.LanSettings`; `_Game/Data` was already staged as non-UFS in `DefaultGame.ini`.
 
 ## Done
+- 2026-11-12 Main (Claude): hotspot click-to-film fixed. Root cause was UI-only: `GetHand()` was empty during Recon so the HUD counter stayed 0/3 although `FilmClip` succeeded. Also: `M_HotspotGlow` (emissive `Color` param) on hotspots, recon camera Distance 1800 -> 3600 (all 3 districts framed). Verified with PIE shots in docs/art/2026-11-12/ (recon_glow, recon_filmed, edit_phase, edit_tones, broadcast1-3).
+- 2026-11-12 Main (Codex continuation): confirmed editor restarted at 06:00 and PIE ran, but it was stopped before recent source/material edits; `GetHand()` now returns filmed clips during Recon (fixes stale 0/3 HUD). `M_HotspotGlow` was created; rebuild and PIE validation still pending.
 - 2026-11-12 Main (Claude, resumed): PIE title screen rendered every glyph as LastResort tofu; root cause UFontFace not usable via FSlateFontInfo(UObject*). Fixed in `LanUiStyle.cpp` (composite font wrapper), Editor target rebuilt, PIE shows Bungee title + subtitle (docs/art/2026-11-12/pie_title_fontfix.png). Next: click through a full day in PIE (Title -> Contract -> Brief -> Recon -> Edit -> Broadcast -> Debrief) and capture shots; floating Message Log tab covers the view (close it).
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
 - 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Refreshed GUI PIE starts with `LanGameMode`; CityMood behavior still needs in-game interaction.

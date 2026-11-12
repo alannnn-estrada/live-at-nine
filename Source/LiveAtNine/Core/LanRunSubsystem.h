@@ -50,7 +50,7 @@ public:
 	virtual int32 GetStrikes() const override { return Strikes; }
 	virtual FName GetContractId() const override { return ContractId; }
 	virtual const FLanStats& GetStats() const override { return Stats; }
-	virtual TArray<FName> GetHand() const override { return Hand; }
+	virtual TArray<FName> GetHand() const override { return Phase == EDayPhase::Recon ? Clips : Hand; } // Recon: the clips filmed so far
 	virtual TArray<FName> GetSpice() const override { return Spice; }
 	virtual FBeatPick GetSlot(int32 Slot) const override;
 	virtual bool IsToneUnlocked(ETone Tone) const override;
