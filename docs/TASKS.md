@@ -2,11 +2,11 @@
 
 Main assigns; workers only append under *Requests*.
 
-## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~01:25]
-1. T2b/T3c/T5b/T11/T12/T13 are merged. `ALanGameMode` is the global default; `L_Fernwick` has the configured hotspots and EventPlayer. Game target builds clean.
-2. Headless `UnrealEditor-Cmd` on an isolated worktree passed 31/31 `LiveAtNine` tests, including `Run.Complications` and `CityMood`. Restart the main UnrealEditor to load the new module before PIE.
-3. Verify actual PIE flow, staged loose CSV runtime loading (D9), import fonts, place ALanUiPreviewActor for UI screenshots, and capture first playable screenshots.
-4. Gate G1: one full day playable. Then Shipping package #1 (verify CSV staging, D9).
+## Next actions (main, keep <= 10 lines)  [updated 2026-11-12 ~02:10]
+1. T2b/T3c/T5b/T11/T12/T13/P1 are merged. Game and Editor targets build; `L_Fernwick` has configured hotspots and EventPlayer.
+2. GUI PIE now loads `LanGameMode` and 276 text keys; proceed through a full day and verify UI, recon, broadcast and CityMood reactions.
+3. Confirm D9 runtime data, import fonts, place ALanUiPreviewActor, and capture first playable screenshots.
+4. Gate G1: one full day playable. Then run Shipping package #1 and verify loose CSV staging in the zip.
 
 ## Active
 | id | agent | task | status |
@@ -19,11 +19,11 @@ Main assigns; workers only append under *Requests*.
 | T13 | gameplay | add GameMode bootstrap for UI/run subsystem and wire world delegates | merged `6b403b6` |
 | T8 | gameplay | wire optional CityMood to run stats and add threshold tests | merged `679945d`; Game target builds clean |
 | T9 | tools | implement manifest-driven importer with dry-run | merged `2f5331e`; help/self-test/dry-run pass |
-| P1 | tools | create Windows Shipping BuildCookRun + D9 verification wrapper | dispatched |
+| P1 | tools | create Windows Shipping BuildCookRun + D9 verification wrapper | merged `1a578a0`; help/dry-run and stale-archive guard pass; real cook waits for G1 |
 
 ## Queued
-- Main follow-up: verify D9 loose-CSV staging in a Shipping package; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
-- P1 tools: implement `Tools/package.ps1` for the first Shipping package; only dry-run before G1.
+- Main follow-up: complete a full GUI PIE day, verify D9 runtime loading; import fonts; place ALanUiPreviewActor; capture first playable screenshots.
+- Shipping package #1 and D9 zip verification wait for G1; `Tools/package.ps1` is ready.
 
 ## Requests (worker -> main)
 - _(agent, date)_ need X from Y because Z
@@ -35,6 +35,8 @@ Main assigns; workers only append under *Requests*.
 ## Done
 - 2026-11-12 Main placed `ALanCityMood_0` in `L_Fernwick`, configured Cat/GiantCat/Blimp/TrustSign/FearLayer with Engine basic-shape placeholders, and saved the level; runtime reaction awaits PIE verification.
 - 2026-11-12 T8 merged: GameMode applies initial stats and wires optional CityMood to `OnStatsChanged`; threshold automation source compiles. Editor automation/PIE still pending.
+- 2026-11-12 P1 package helper merged (`1a578a0`); main added a refusal for non-empty prior archive output. `-Help`, `-DryRun`, and the stale-archive guard self-check pass; no real cook before G1.
+- 2026-11-12 Main built `LiveAtNineEditor` in the primary checkout, restarted UnrealEditor, and started GUI PIE. Log confirms `Game class is 'LanGameMode'` and 276 text keys load; first PIE attempt before the Editor build exposed the missing editor module and was stopped.
 - 2026-11-12 T9 importer merged and trimmed; `--help`, `--self-test`, and `--dry-run` pass against the two-font manifest. Real import is still pending in Unreal Python.
 - 2026-11-12 Isolated `LiveAtNineEditor` build succeeded with `-NoHotReload -NoHotReloadFromIDE`; headless automation ran 31 tests, 31 passed, 0 failed. `Run.Complications` and all five `CityMood` tests pass.
 - 2026-11-12 T13 GameMode merged; global default configured; Game target build succeeds with `-NoUBA -MaxParallelActions=2` (UBA default failed due Windows paging-file allocation).

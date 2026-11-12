@@ -295,6 +295,15 @@ if ($DryRun) {
     exit 0
 }
 
+# Refuse stale staged content so the next zip cannot silently mix builds.
+if (Test-Path -LiteralPath $ArchiveDir) {
+    $existingArchive = @(Get-ChildItem -LiteralPath $ArchiveDir -Force)
+    if ($existingArchive.Count -gt 0) {
+        Write-Error "Refusing to reuse non-empty archive directory: $ArchiveDir"
+        exit 1
+    }
+}
+
 Write-Step "Creating output directory (idempotent): $OutputDirectory"
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 Write-Step "Creating archive directory (idempotent): $ArchiveDir"
