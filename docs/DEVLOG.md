@@ -25,3 +25,8 @@
 - **What failed first (honest list):** (1) every glyph rendered as boxes: a `UFontFace` cannot be handed to `FSlateFontInfo` directly, it has to be wrapped in a composite font. (2) The recon camera looked up from under the floor: in Unreal a positive pitch looks up, so the orbit camera needs a negated pitch. (3) Clicking a hotspot "did nothing". We instrumented the click path with logs and found the hotspot, game mode and `FilmClip` all worked; the HUD counter read the card hand, which is empty during Recon. One line in `GetHand()` fixed it. Lesson: log each hop before suspecting the engine.
 - **Still rough:** the day-1 quota (30) was missed by a natural hand (rating 23), so tuning is next; the broadcast lower-third is empty; hotspots and events are placeholder spheres until the art pass.
 
+### T16 Generated asset batch 1 (2026-11-12)
+- Updated `Tools/gen3d.py` to use Meshy preview GLBs only; the refine step is intentionally skipped for this low-poly batch.
+- Ran dry-runs for all six planned toy models with the locked warm cream/navy/red-orange/pink prompt prefix and a 3,000-triangle target.
+- The first real request (`toy_tower_a`) stopped immediately with `WinError 10013` because this environment does not permit the outbound socket. No Meshy task was created, no credits were reported, and no files were produced. The remaining five generations were not attempted.
+

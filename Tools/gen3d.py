@@ -48,15 +48,6 @@ def main():
         if status.get("status") in ("FAILED", "CANCELED"):
             raise RuntimeError(f"Meshy task failed: {status}")
         time.sleep(5)
-    refined = request(API, "POST", {"mode": "refine", "preview_task_id": preview_id}, headers)
-    refine_id = refined.get("result") or refined.get("id")
-    while True:
-        status = request(f"{API}/{refine_id}", headers=headers)
-        if status.get("status") == "SUCCEEDED":
-            break
-        if status.get("status") in ("FAILED", "CANCELED"):
-            raise RuntimeError(f"Meshy task failed: {status}")
-        time.sleep(5)
     url = (status.get("model_urls") or {}).get("glb")
     if not url:
         raise RuntimeError("Meshy task did not return a GLB URL")
