@@ -45,3 +45,32 @@ ALanCityMood::Apply(const FLanStats&)   // thresholds in GAME_DESIGN section 7, 
 
 ### Hotspot  (owner: world, consumers: gameplay, ui)  v1
 ALanHotspot { FName Id; FName EventId; FName District; bool bFilmed; }  click => ULanRunSubsystem::FilmClip(Id)
+
+### Text  (owner: gameplay, consumers: ui, world)  v1
+`namespace LanText { FText T(FName Key); void SetLanguage(ELanLanguage L); ELanLanguage GetLanguage(); bool HasSpanish(); }` in `Source/LiveAtNine/Core/LanText.h`. `enum class ELanLanguage { English, Spanish }`. Loads all `Content/_Game/Data/Text/*.csv` (`Key,en,es`) at first use; `es` empty/missing => falls back to `en` (+ one log warning per key). Unknown key => returns the key itself in `[brackets]`. Default English regardless of OS (D6). Language is persisted by `ULanSettings` (gameplay) in GameUserSettings. Registering extra keys from C++ for tests: `LanText::AddForTest(Key, En, Es)`.
+
+### RunView  (owner: gameplay, consumers: ui)  v1
+`class ILanRunView` (pure interface, `Source/LiveAtNine/Core/LanRunView.h`; `ULanRunSubsystem` implements it; UI also ships a fake implementation for previews):
+```
+DECLARE_MULTICAST_DELEGATE(FOnLanRunChanged);          // fired on ANY state change (phase, stats, hand, slots, result)
+virtual FOnLanRunChanged& OnChanged() = 0;
+// read
+virtual EDayPhase GetPhase() const = 0;
+virtual int32 GetDayIndex() const = 0;                 // 1-based
+virtual int32 GetQuota() const = 0;
+virtual int32 GetStrikes() const = 0;                  // remaining pink slips (3..0)
+virtual FName GetContractId() const = 0;
+virtual const FLanStats& GetStats() const = 0;
+virtual TArray<FName> GetHand() const = 0;             // event ids (clips + dealt)
+virtual TArray<FName> GetSpice() const = 0;            // joker ids available today
+virtual FBeatPick GetSlot(int32 Slot) const = 0;       // EventId == NAME_None when empty
+virtual bool IsToneUnlocked(ETone Tone) const = 0;
+virtual bool CanGoLive() const = 0;
+virtual FBroadcastResult GetPreview() const = 0;       // uses current slots, noise 0
+virtual FBroadcastResult GetLastResult() const = 0;    // after Broadcast
+virtual FLanEventRow GetEventRow(FName EventId) const = 0;
+virtual FName GetEndingId() const = 0;
+// intents (same semantics as RunState API)
+virtual void StartRun(FName ContractId) = 0; virtual void BeginRecon() = 0; virtual void PlaceCard(int32 Slot, FName EventId) = 0;
+virtual void SetTone(int32 Slot, ETone Tone) = 0; virtual void GoLive() = 0; virtual void NextDay() = 0;
+```
