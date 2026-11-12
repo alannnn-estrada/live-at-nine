@@ -1,0 +1,60 @@
+Already up to date.
+[artcritic] trying claude/sonnet
+## A1 round 1 verdict: FIX FIRST
+
+No earlier round exists to compare against.
+
+| Shot | Style | Focal | Colour | Light | Density | Read | UI | Avg |
+|---|---|---|---|---|---|---|---|---|
+| recon_outline | 3 | 3 | 2 | 2 | 2 | 3 | 4 | 2.7 |
+| deco_v2 | 2 | 2 | 2 | 3 | 2 | 3 | n/a | 2.3 |
+| broadcast_t20 | 3 | 3 | 3 | 2 | 2 | 4 | 4 | 3.0 |
+| edit_icons | 4 | 4 | 4 | n/a | n/a | 3 | 2 | 3.4 |
+| recon_filmed_t23 | 3 | 2 | 2 | 2 | 2 | 3 | 4 | 2.6 |
+
+Every shot except edit_icons has a criterion below 3, and none averages 3.5, so the pass rule fails.
+
+### Top 5 fixes (impact per effort)
+
+1. **Ground, sky and exposure are off-palette and flat.** *main in editor, M.* This is the biggest problem in all three 3D shots.
+   - The ground is an olive-khaki slab with no three value steps. It also leaves empty areas well over 10 m, which breaks ART §4. The void behind it is dark teal and off-palette. The ground and sky look overexposed.
+   - Ground material: put `#A8D5BA` in the master material, with bands or a checker of `#8FC4A4` and `#C6E4CF`.
+   - Slab: shrink it to about 40×30 m, or ring it with a `#8FC4A4` border.
+   - Sky: replace the dark SkyAtmosphere backdrop with an unlit vertical gradient from `#7C8CFF` at the horizon to `#FFF6E5` at the top.
+   - Fog: ExponentialHeightFog density 0.004, inscattering `#F2B27A`.
+   - Exposure: fixed, bias −0.5 EV. Put the key at about 70% of its current intensity, and keep SkyLight `#7C8CFF` at about 1.0.
+   - Post: add vignette 0.35 and bloom 0.25.
+
+2. **Hotspot affordance and the filmed state are unreadable.** *world, S–M.* Recon says "click a glowing spot", but no glow is visible in recon_outline. In recon_filmed_t23 a filmed hotspot looks the same as an unfilmed one.
+   - Unfilmed: emissive `#FFF27A` disc of about 150 cm radius, with a pulsing scale of 1.0 to 1.15 at 2 Hz.
+   - Emissive intensity: about 4, so bloom picks it up.
+   - Filmed: solid `#FF5A3C` ring with a small "REC" or check marker, no pulse.
+   - Lit buildings: do not tint them yellow, because it reads as a hotspot.
+
+3. **Edit screen: tone chips and card text are illegible.** *ui, S.* The scores here come out best, but UI legibility is 2.
+   - The disabled Outrage and Humor chips show grey text on grey and overlap into "UTRAG" and "UMOR". Widen the chips or shorten the labels to OUT and HUM.
+   - Disabled style: `#FFF6E5` at 40% fill with `#1B1F3B` text. The state should read as locked, not broken.
+   - Card body text is about 9 px. Use at least 14 px at 1280×720, and trim the flavour text to one line.
+   - The navy panels sit on a navy overlay, so they barely separate from it. Give panels a 3 px `#FFF6E5` outline, or lift the panel fill to `#2B3170`.
+   - The SPICE header is empty. Hide it until it has content.
+
+4. **Props break the asset policy.** *main for the master-material pass, world for placement; M.*
+   - deco_v2 shows the red car and the beige figurine with mottled, smooth-shaded surfaces. The car looks photo-textured or scan-like, and the figurine is desaturated beige. Both lack the ink outline the buildings have. They break the one-style rule in ART §2.
+   - Re-tint both through the master material with flat colours. Use `#FF5A3C` for the car and `#FFF6E5` for the figurine.
+   - Put them on the outline custom-depth stencil so they get the `#1B1F3B` outline.
+   - The grey ball in the recon shots is off-palette. Use `#7C8CFF` or `#FFF6E5`.
+   - The black and red wedge clipped at the left screen edge is a stray prop. Move it inside the frame or remove it.
+
+5. **Broadcast has no CRT frame.** *ui, M.* ART §2 requires scanlines and slight curvature around the Broadcast phase only, and broadcast_t20 shows neither.
+   - Add a full-screen post material or widget: scanlines at about 3 px pitch and 12% opacity, barrel distortion of about 0.04, and a rounded `#1B1F3B` corner mask.
+   - Keep the LIVE chip and the RATING panel inside the safe area, since the curvature will crop the edges.
+   - This is also what gives Broadcast a different look from Recon, which the two currently lack.
+
+### Other notes
+- All five shots are PIE screenshots with editor chrome (Outliner, toolbar), so they are not valid shots under the ART §5 fixed 1280×720 shot list. Capture them with `Tools/shots.ps1`, or with a high-res screenshot in `-game`.
+- The outline, the cool violet shadows and the palette-coloured buildings are working, so keep them.
+- The cat figurine and the Fear and Cute chips are on-palette and read well.
+- The glow-spot visibility problem will also hit the Recon-to-Edit transition, so recheck it in round 2.
+
+I changed nothing; this was read-only.
+No owned changes to commit (done by claude/sonnet).
