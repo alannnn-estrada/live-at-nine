@@ -38,6 +38,9 @@ Main assigns; workers only append under *Requests*.
 | T18 | ui | fix broadcast overlay overlap (headline/chat/ticker) | committed `0e4a27f` via Cursor; review/PIE validation and merge deferred until Shipping cook finishes |
 | T19 | gameplay | procedural SFX synth + self-wired hooks (`Source/*/Audio`) | merged; Editor build OK, 33/33 tests; PIE day runs (audible check by humans pending) |
 | T20 | ui | reset broadcast feed/speed on phase transition (review follow-up #2) | merged; PIE broadcast shows clean feed (broadcast_t20.png) |
+| T21 | gameplay | balance test: locked-tone/rival constraints + title jingle in GameMode | merged; 33/33 tests |
+| T22 | ui | code-built card icons | merged; PIE edit_icons.png OK |
+| T23 | world | filmed hotspot look (dark ink sphere, no pulse) | merged; PIE recon_filmed_t23.png OK |
 
 ## Queued
 - Main follow-up: complete a full GUI PIE day; verify UI, recon, broadcast and CityMood; capture first playable screenshots.
