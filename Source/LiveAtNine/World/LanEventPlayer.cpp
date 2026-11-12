@@ -16,6 +16,12 @@ ALanEventPlayer::ALanEventPlayer()
 	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
 	RootComponent = SceneRoot;
 
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ToyMat(TEXT("/Game/_Game/Core/Materials/M_Toy.M_Toy"));
+	if (ToyMat.Succeeded())
+	{
+		ToneMaterial = ToyMat.Object;
+	}
+
 	DistrictCenters.Add(TEXT("Harbor"), FVector(-900.0f, 0.0f, 0.0f));
 	DistrictCenters.Add(TEXT("Downtown"), FVector::ZeroVector);
 	DistrictCenters.Add(TEXT("Suburb"), FVector(900.0f, 0.0f, 0.0f));
@@ -157,7 +163,7 @@ void ALanEventPlayer::ApplyToneTint(UInstancedStaticMeshComponent* Pool, const E
 		return;
 	}
 
-	UMaterialInterface* BaseMaterial = Pool->GetMaterial(0);
+	UMaterialInterface* BaseMaterial = ToneMaterial ? ToneMaterial.Get() : Pool->GetMaterial(0);
 	if (!BaseMaterial)
 	{
 		BaseMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));

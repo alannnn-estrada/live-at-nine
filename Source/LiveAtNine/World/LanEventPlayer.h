@@ -8,6 +8,7 @@
 
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
+class UMaterialInterface;
 class USceneComponent;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanBeatFinished, int32);
@@ -25,6 +26,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Event Player")
 	TMap<FName, FVector> DistrictCenters;
+
+	/** Master toy material (params Color, Tint). Every pool gets a dynamic instance of it tinted by the beat's tone. */
+	UPROPERTY(EditAnywhere, Category = "Event Player")
+	TObjectPtr<UMaterialInterface> ToneMaterial;
 
 	FOnLanBeatFinished OnBeatFinished;
 
