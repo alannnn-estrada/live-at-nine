@@ -1,7 +1,7 @@
 # T38 Spanish translation (agent: content)
 Owns: Content/_Game/Data/Text/*.csv (the `es` column only), docs/*.md notes you add.
 
-Goal: fill the empty `es` column in EVERY row of every CSV in `Content/_Game/Data/Text/` (Ui, UiPreview, Tutorial, Anchor, Boss, Chat, Contracts, Days, Endings, Events, Headlines, Segments, Tones). The `en` column and the `Key` column must stay byte-identical. The English default and the in-game toggle (Settings > Language) already exist; only the text is missing.
+Goal (a previous run left `es` as COPIES of `en`; those are NOT translations, replace every one): fill the `es` column in EVERY row of every CSV in `Content/_Game/Data/Text/` (Ui, UiPreview, Tutorial, Anchor, Boss, Chat, Contracts, Days, Endings, Events, Headlines, Segments, Tones). The `en` column and the `Key` column must stay byte-identical. The English default and the in-game toggle (Settings > Language) already exist; only the text is missing.
 
 Style:
 - Neutral Latin American Spanish, informal "tú" (never "vos"/"vosotros"), all ages, light satire like the English. Keep jokes working, adapt idioms, do not translate literally when it kills the joke.
