@@ -233,7 +233,12 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 		return;
 	}
 	// Feed reset lives in HandleViewChanged (phase transitions), not here: Pause/Settings keep Pending.
-	HideAll();
+	if (Current)
+	{
+		Current->Dismiss(); // fades out (0.15 s) while the new screen fades in
+		Current = nullptr;
+		bHasCurrent = false;
+	}
 
 	ULanScreenBase* S = CreateWidget<ULanScreenBase>(PC, Class);
 	S->OnFeedback.AddWeakLambda(this, [this](FName Sound) { OnFeedback.Broadcast(Sound); });

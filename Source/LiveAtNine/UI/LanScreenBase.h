@@ -5,6 +5,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Core/LanRunView.h"
+#include "UI/LanUiMotion.h"
 #include "UI/LanUiStyle.h"
 #include "LanScreenBase.generated.h"
 
@@ -66,6 +67,55 @@ public:
 
 	UFUNCTION()
 	void HandleFloat(float V) { if (OnFloat) { OnFloat(V); } }
+
+	// ---- button motion: hover 1.05, press squash 0.94, spring back (render scale only) ----
+	TWeakObjectPtr<UWidget> MotionTarget;
+	LanMotion::FSpring Scale;
+	bool bHover = false;
+	bool bDown = false;
+	bool bMoving = false;
+
+	UFUNCTION()
+	void HandleHover() { bHover = true; Retarget(); }
+	UFUNCTION()
+	void HandleUnhover() { bHover = false; bDown = false; Retarget(); }
+	UFUNCTION()
+	void HandlePress() { bDown = true; Retarget(); }
+	UFUNCTION()
+	void HandleRelease() { bDown = false; Retarget(); }
+
+	void Retarget()
+	{
+		Scale.Target = LanMotion::ReduceMotion() ? 1.f : (bDown ? 0.94f : (bHover ? 1.05f : 1.f));
+		Scale.Stiffness = bDown ? 700.f : 420.f; // press is snappy, release springs back loose
+		Scale.Damping = bDown ? 32.f : 18.f;
+		bMoving = true;
+	}
+	/** Kick the spring (tone chip bounce): jump to Peak, spring back. */
+	void Bounce(float Peak)
+	{
+		if (!LanMotion::ReduceMotion())
+		{
+			Scale.X = Peak;
+			Scale.V = 0.f;
+			Retarget();
+		}
+	}
+	void TickMotion(float Dt)
+	{
+		if (!bMoving)
+		{
+			return;
+		}
+		UWidget* T = MotionTarget.Get();
+		if (!T)
+		{
+			bMoving = false;
+			return;
+		}
+		bMoving = Scale.Step(Dt);
+		LanMotion::SetXform(T, FVector2D::ZeroVector, Scale.X, 0.f);
+	}
 };
 
 /**
@@ -85,6 +135,7 @@ public:
 
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual UWidget* BuildContent() { return nullptr; }
 	virtual void OnContentBuilt() {}
 	/** HUD screens let world clicks through (only their buttons are hit-testable). */
@@ -121,7 +172,45 @@ protected:
 	UHorizontalBoxSlot* AddH(UHorizontalBox* Box, UWidget* Child, FMargin Pad = FMargin(0.f), bool bFill = false, EVerticalAlignment V = VAlign_Center);
 	UOverlaySlot* AddO(UOverlay* Box, UWidget* Child, EHorizontalAlignment H = HAlign_Fill, EVerticalAlignment V = VAlign_Fill, FMargin Pad = FMargin(0.f));
 
+	// ---- motion (LanUiMotion.h). Tweens tick only while active; durations go through LanMotion::Dur (reduce motion => 0). ----
+	using FEaseFn = float (*)(float);
+	/**
+	 * Tween Key from From to To, restarting. Apply(Value) writes it to widgets and returns false when they are gone
+	 * (the tween then stops). A second Play/Track with the same Key replaces the first.
+	 */
+	void Play(FName Key, float From, float To, float DurSec, float DelaySec, FEaseFn Ease, TFunction<bool(float)> Apply);
+	/** Like Play, but keeps the tween state across Rebuild(): same To => continues (rebinds Apply), new To => eases from the value shown now. */
+	void Track(FName Key, float To, float DurSec, float DelaySec, FEaseFn Ease, TFunction<bool(float)> Apply, float FirstFrom = 0.f);
+	/** Number count-up (0.6 s easeOutQuad). Format (optional) gets the number as {0}. Text only changes when the rounded value does. */
+	void CountText(UTextBlock* Text, FName Key, float To, float From = 0.f, int32 Decimals = 0, bool bSign = false, const FText& Format = FText::GetEmpty(), float DelaySec = 0.f);
+	/** Eases a FLanBar to Pct01 instead of jumping. */
+	void AnimateBar(const FLanBar& InBar, FName Key, float Pct01, float DelaySec = 0.f);
+	/** Looping ambient animation: Fn(TimeSeconds) returns false to stop. No-op under reduce motion. */
+	void AddLoop(FName Key, TFunction<bool(float)> Fn);
+	/** Squash/overshoot a ClickPanel button (tone chip selected). */
+	void BounceButton(UButton* Button, float Peak = 1.18f);
+
 private:
+	struct FTrack
+	{
+		float From = 0.f;
+		float To = 0.f;
+		float T = 0.f; // negative = still in the start delay
+		float Dur = 0.f;
+		FEaseFn Ease = nullptr;
+		float Value() const { return Dur <= 0.f ? To : From + (To - From) * (Ease ? Ease(T / Dur) : FMath::Clamp(T / Dur, 0.f, 1.f)); }
+		bool Done() const { return T >= Dur; }
+	};
+	struct FAnim
+	{
+		FName Key;
+		TFunction<bool(float)> Fn; // dt -> still running
+	};
+	void Launch(FName Key, const FTrack& Init, TFunction<bool(float)> Apply);
+
+	TMap<FName, FTrack> Tracks;
+	TArray<FAnim> Anims;
+
 	UPROPERTY()
 	TObjectPtr<UBorder> Host;
 
@@ -143,6 +232,9 @@ public:
 	void SetView(ILanRunView* InView);
 	ILanRunView* GetView() const { return View; }
 
+	/** Fade out (0.15 s) then RemoveFromParent. Instant under reduce motion. The screen stops reading the view and ignores clicks meanwhile. */
+	void Dismiss();
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
@@ -162,8 +254,14 @@ protected:
 
 	ILanRunView* View = nullptr;
 
+	/** Slides/scales in with the screen intro (0.25 s); ScreenFrame sets it to the centred content. Followed across Rebuild(). */
+	TWeakObjectPtr<UWidget> IntroBody;
+	/** Where IntroBody starts, relative to its resting place. */
+	FVector2D IntroOffset = FVector2D(0.f, 24.f);
+
 private:
 	void Unsubscribe();
+	void StartIntro();
 
 	FDelegateHandle ChangedHandle;
 	bool bDirty = false;
