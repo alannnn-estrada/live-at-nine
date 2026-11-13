@@ -42,7 +42,10 @@ private:
 	class ALanReconPawn* GetReconPawn() const;
 	void HandleStatsChanged(const FLanStats& Stats);
 	void HandleBroadcastBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
+	void StartBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 	void HandleBeatFinished(int32 BeatIndex);
+
+	FTimerHandle IntroTimer;
 
 	UPROPERTY(Transient)
 	TObjectPtr<ULanRunSubsystem> RunSubsystem;

@@ -63,7 +63,7 @@ namespace
 				*Slot.Value = *V;
 				Used.Add(Slot.Key);
 			}
-			else
+			else if (Slot.Key != FName(TEXT("IntroSeconds"))) // optional: keeps its member default
 			{
 				AddError(Errors, FString::Printf(TEXT("Tuning: missing key '%s'"), *Slot.Key.ToString()));
 			}
@@ -143,6 +143,7 @@ TArray<TPair<FName, float*>> FLanTables::BuildTuningSlots()
 	Add(TEXT("FinaleDeltaMult"), FinaleDeltaMult);
 	Add(TEXT("FinaleMinTags"), FinaleMinTags);
 	Add(TEXT("HeroTrustMin"), HeroTrustMin);
+	Add(TEXT("IntroSeconds"), IntroSeconds);
 	return S;
 }
 

@@ -4,6 +4,7 @@
 #include "Core/LanRunSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/LanUiManager.h"
@@ -132,6 +133,7 @@ void ALanGameMode::WireWorld(ULanRunSubsystem* Run)
 
 void ALanGameMode::Unwire()
 {
+	if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(IntroTimer); }
 	if (IsValid(RunSubsystem))
 	{
 		if (ClipFilmedHandle.IsValid())
@@ -205,6 +207,7 @@ void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 {
 	if (NewPhase != EDayPhase::Broadcast)
 	{
+		if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(IntroTimer); } // also covers SkipBroadcast -> Debrief
 		if (ALanReconPawn* Pawn = GetReconPawn())
 		{
 			Pawn->EndBroadcastFocus(true); // T30: back to the wide home view
@@ -244,6 +247,34 @@ void ALanGameMode::HandleStatsChanged(const FLanStats& Stats)
 }
 
 void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow& Row, const ETone Tone)
+{
+	UWorld* World = GetWorld();
+	if (World)
+	{
+		World->GetTimerManager().ClearTimer(IntroTimer);
+	}
+	// T40: beat 0 waits for the reporter intro (IntroSeconds, Tuning). The city stays in the wide recon view meanwhile.
+	// Only the EventPlayer reports beat 0 finished, so holding it back cannot advance the run early.
+	if (BeatIndex == 0 && World && IsValid(RunSubsystem) && IsValid(UiManager))
+	{
+		UiManager->PresentIntro(RunSubsystem->GetDayIndex());
+		const float Delay = RunSubsystem->GetTables().IntroSeconds;
+		if (Delay > 0.f)
+		{
+			World->GetTimerManager().SetTimer(IntroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex, Row, Tone]()
+			{
+				if (IsValid(RunSubsystem) && RunSubsystem->GetPhase() == EDayPhase::Broadcast)
+				{
+					StartBeat(BeatIndex, Row, Tone);
+				}
+			}), Delay, false);
+			return;
+		}
+	}
+	StartBeat(BeatIndex, Row, Tone);
+}
+
+void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, const ETone Tone)
 {
 	if (IsValid(EventPlayer))
 	{

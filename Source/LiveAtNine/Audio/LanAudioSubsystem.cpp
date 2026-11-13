@@ -2,6 +2,7 @@
 
 #include "Core/LanRunSubsystem.h"
 #include "Core/LanSettings.h"
+#include "Core/LanText.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -195,15 +196,30 @@ void ULanAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (ULanRunSubsystem* Run = Collection.InitializeDependency<ULanRunSubsystem>())
 	{
 		Run->OnClipFilmed.AddWeakLambda(this, [this](FName) { PlaySfx(ELanSfx::Shutter); PlaySfx(ELanSfx::Pop); });
-		Run->OnBroadcastBeat.AddWeakLambda(this, [this](int32, const FLanEventRow&, ETone) { PlaySfx(ELanSfx::TickerBeep); });
+		Run->OnBroadcastBeat.AddWeakLambda(this, [this, Run](int32 Beat, const FLanEventRow&, ETone)
+		{
+			PlaySfx(ELanSfx::TickerBeep);
+			if (Beat == 0 && Situation == EMusic::Broadcast) // the GameMode holds beat 0 for the reporter intro: bed stays low until it ends
+			{
+				IntroEndTime = FPlatformTime::Seconds() + Run->GetTables().IntroSeconds;
+			}
+		});
 		Run->OnPhaseChanged.AddWeakLambda(this, [this, Run](EDayPhase P)
 		{
 			StopBeds();
 			if (P == EDayPhase::Broadcast) { PlaySfx(ELanSfx::Whoosh); }
 			if (P == EDayPhase::Recon) { PlaySfx(ELanSfx::RecordBeep); StartBeds(Run->GetStats().Fear); }
-			// Music beds (AI-generated loops): tension while editing, upbeat news bed on air.
-			if (P == EDayPhase::Edit) { MusicBed = StartBed(TEXT("bed_tension"), 0.35f * ULanSettings::Get()->MusicVolume); }
-			if (P == EDayPhase::Broadcast) { MusicBed = StartBed(TEXT("bed_broadcast"), 0.35f * ULanSettings::Get()->MusicVolume); }
+			// Music director (AI-generated loops, crossfaded): one bed per situation, ambience stays on top in Recon.
+			bIntroLow = P == EDayPhase::Broadcast;
+			IntroEndTime = bIntroLow ? FPlatformTime::Seconds() + Run->GetTables().IntroSeconds + 1.0 : 0.0; // beat 0 refines it
+			switch (P)
+			{
+			case EDayPhase::Recon:     SetMusic(EMusic::Recon); break;
+			case EDayPhase::Edit:      SetMusic(EMusic::Edit); break;
+			case EDayPhase::Broadcast: SetMusic(EMusic::Broadcast); break;
+			case EDayPhase::Debrief:   SetMusic(EMusic::Debrief); break;
+			default:                   SetMusic(EMusic::Menu); break; // Brief, Ending
+			}
 		});
 		Run->OnStatsChanged.AddWeakLambda(this, [this](const FLanStats& S) { OnStats(S); });
 		// OnDayResult fires in EnterDebrief right before the Debrief phase; bPassedQuota is already set.
@@ -225,7 +241,13 @@ void ULanAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			PlaySfx(Key == Place ? ELanSfx::Place : ELanSfx::UiClick);
 			if (Key == Place) { PlaySfx(ELanSfx::SlotSnap); }
 		});
+		// T39 (ui agent) adds OnVoiceLine; reporter / anchor lines carry their text key.
+		Ui->OnVoiceLine.AddWeakLambda(this, [this](FName Key) { PlayVoice(Key); });
 	}
+
+	// Title screen has no phase: the menu bed runs from startup until the first phase change (Brief when a run starts).
+	SetMusic(EMusic::Menu);
+	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ULanAudioSubsystem::Tick), 0.1f);
 }
 
 void ULanAudioSubsystem::PlaySfx(ELanSfx Sfx)
@@ -261,8 +283,119 @@ void ULanAudioSubsystem::PlaySfx(ELanSfx Sfx)
 
 void ULanAudioSubsystem::Deinitialize()
 {
+	if (TickHandle.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(TickHandle); TickHandle.Reset(); }
 	StopBeds();
+	StopMusic();
 	Super::Deinitialize();
+}
+
+FName LanAudio::VoiceAssetName(FName TextKey, ELanLanguage Lang)
+{
+	return FName(*FString::Printf(TEXT("voice_%s_%s"), Lang == ELanLanguage::Spanish ? TEXT("es") : TEXT("en"), *TextKey.ToString().Replace(TEXT("."), TEXT("_"))));
+}
+
+void ULanAudioSubsystem::PlayVoice(FName TextKey)
+{
+	UWorld* World = bEnabled ? GetWorld() : nullptr;
+	const float Volume = 0.9f * ULanSettings::Get()->SfxVolume; // no separate voice setting: follows Sfx
+	if (!World || Volume <= 0.f) { return; }
+
+	const ELanLanguage Lang = LanText::GetLanguage();
+	USoundWave* Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, Lang));
+	if (!Wave && Lang != ELanLanguage::English) { Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, ELanLanguage::English)); }
+	if (!Wave) { return; }
+
+	if (IsValid(VoiceComp)) { VoiceComp->Stop(); VoiceComp->DestroyComponent(); } // never overlap
+	VoiceComp = UGameplayStatics::CreateSound2D(World, Wave, Volume, 1.f, 0.f, nullptr, false, false);
+	if (!VoiceComp) { return; }
+	VoiceComp->Play();
+	VoiceEndTime = FPlatformTime::Seconds() + FMath::Max(0.1f, Wave->Duration); // Tick restores the music after this
+	SyncMusic(); // duck now
+}
+
+void ULanAudioSubsystem::StopMusic()
+{
+	for (TObjectPtr<UAudioComponent>& C : Music)
+	{
+		if (C) { C->Stop(); C->DestroyComponent(); C = nullptr; }
+	}
+	if (VoiceComp) { VoiceComp->Stop(); VoiceComp->DestroyComponent(); VoiceComp = nullptr; }
+	MusicName = NAME_None;
+	MusicLevel = -1.f;
+	VoiceEndTime = 0.0;
+}
+
+void ULanAudioSubsystem::SetMusic(EMusic NewSituation)
+{
+	Situation = NewSituation;
+	SyncMusic();
+}
+
+bool ULanAudioSubsystem::Tick(float)
+{
+	const double Now = FPlatformTime::Seconds();
+	if (IntroEndTime > 0.0 && Now >= IntroEndTime) // reporter intro over: raise the news bed over 1 s
+	{
+		IntroEndTime = 0.0;
+		bIntroLow = false;
+		MusicFade = 1.f;
+	}
+	if (VoiceEndTime > 0.0 && Now >= VoiceEndTime) { VoiceEndTime = 0.0; } // unduck (0.2 s fade)
+	SyncMusic(); // also follows the Music volume setting and retries when the world was not ready yet
+	return true;
+}
+
+void ULanAudioSubsystem::SyncMusic()
+{
+	UWorld* World = bEnabled ? GetWorld() : nullptr;
+	if (!World) { return; }
+
+	struct FBed { const TCHAR* Primary; const TCHAR* Fallback; float Volume; };
+	static const FBed Beds[] = {
+		{ TEXT("bed_menu"), TEXT("bed_broadcast"), 0.30f },   // Menu: title, brief
+		{ TEXT("bed_recon"), TEXT("bed_tension"), 0.28f },    // Recon (crowd / rain ambience on top)
+		{ TEXT("bed_tension"), nullptr, 0.35f },              // Edit
+		{ TEXT("bed_news"), TEXT("bed_broadcast"), 0.35f },   // Broadcast
+		{ TEXT("bed_menu"), TEXT("bed_broadcast"), 0.25f },   // Debrief
+	};
+	const FBed& Def = Beds[static_cast<int32>(Situation)];
+	const float Base = (Situation == EMusic::Broadcast && bIntroLow) ? 0.18f : Def.Volume;
+	const float Target = Base * ULanSettings::Get()->MusicVolume * (VoiceEndTime > 0.0 ? 0.6f : 1.f);
+
+	FName Name;
+	for (const TCHAR* Candidate : { Def.Primary, Def.Fallback })
+	{
+		if (Candidate && LoadWave(FName(Candidate), true)) { Name = FName(Candidate); break; }
+	}
+	if (Name.IsNone()) { return; } // no asset at all: keep whatever plays, never silence on purpose
+
+	TObjectPtr<UAudioComponent>& Cur = Music[MusicCur];
+	const bool bAlive = IsValid(Cur) && !MusicName.IsNone();
+	if (bAlive && Name == MusicName)
+	{
+		if (!FMath::IsNearlyEqual(Target, MusicLevel, 0.002f))
+		{
+			Cur->AdjustVolume(MusicFade, Target);
+			MusicLevel = Target;
+		}
+		MusicFade = 0.2f;
+		return;
+	}
+
+	// Crossfade: new bed in the other slot (a bed still fading out there is dropped).
+	const int32 Next = 1 - MusicCur;
+	if (IsValid(Music[Next])) { Music[Next]->Stop(); Music[Next]->DestroyComponent(); }
+	Music[Next] = nullptr;
+	UAudioComponent* C = UGameplayStatics::CreateSound2D(World, LoadWave(Name, true), 1.f, 1.f, 0.f, nullptr, false, false);
+	if (!C) { return; }
+	constexpr float Crossfade = 0.8f;
+	C->FadeIn(Crossfade, Target);
+	if (bAlive) { Cur->FadeOut(Crossfade, 0.f); }
+	Music[Next] = C;
+	MusicCur = Next;
+	MusicName = Name;
+	MusicLevel = Target;
+	MusicFade = 0.2f;
 }
 
 USoundWave* ULanAudioSubsystem::LoadWave(FName Name, bool bLoop)
@@ -273,7 +406,7 @@ USoundWave* ULanAudioSubsystem::LoadWave(FName Name, bool bLoop)
 		return *Found;
 	}
 	const FString N = Name.ToString();
-	USoundWave* Wave = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/_Game/Audio/%s/SW_%s.SW_%s"), N.StartsWith(TEXT("bed_")) ? TEXT("Music") : TEXT("Sfx"), *N, *N)).TryLoad());
+	USoundWave* Wave = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/_Game/Audio/%s/SW_%s.SW_%s"), N.StartsWith(TEXT("bed_")) ? TEXT("Music") : N.StartsWith(TEXT("voice_")) ? TEXT("Voice") : TEXT("Sfx"), *N, *N)).TryLoad());
 	if (Wave && bLoop) { Wave->bLooping = true; } // assets are not flagged looping: set at runtime (main may also set it in the editor)
 	Waves.Add(Name, Wave);
 	return Wave;
@@ -297,7 +430,7 @@ void ULanAudioSubsystem::StartBeds(float Fear)
 
 void ULanAudioSubsystem::StopBeds()
 {
-	for (TObjectPtr<UAudioComponent>* Bed : { &CrowdBed, &RainBed, &MusicBed })
+	for (TObjectPtr<UAudioComponent>* Bed : { &CrowdBed, &RainBed })
 	{
 		if (*Bed) { (*Bed)->Stop(); (*Bed)->DestroyComponent(); *Bed = nullptr; }
 	}
