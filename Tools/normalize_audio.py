@@ -46,5 +46,5 @@ def process(path, dry):
 
 if __name__ == "__main__":
     dry = "--dry" in sys.argv
-    for f in sorted(glob.glob(os.path.join(ROOT, "*.wav")) + glob.glob(os.path.join(ROOT, "music", "*.wav"))):
+    for f in sorted(glob.glob(os.path.join(ROOT, "*.wav")) + glob.glob(os.path.join(ROOT, "music", "*.wav")) + glob.glob(os.path.join(ROOT, "voice", "*.wav"))):
         process(f, dry)

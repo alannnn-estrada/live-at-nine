@@ -6,7 +6,7 @@ import unreal
 
 root = unreal.SystemLibrary.get_project_directory()
 tasks = []
-for sub, dest in (("", "/Game/_Game/Audio/Sfx"), ("music", "/Game/_Game/Audio/Music")):
+for sub, dest in (("", "/Game/_Game/Audio/Sfx"), ("voice", "/Game/_Game/Audio/Voice"), ("music", "/Game/_Game/Audio/Music")):
     for f in sorted(glob.glob(os.path.join(root, "RawAssets", "fal_audio", sub, "*.wav"))):
         t = unreal.AssetImportTask()
         t.filename = f

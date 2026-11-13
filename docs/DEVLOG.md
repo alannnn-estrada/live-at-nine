@@ -85,3 +85,5 @@
 - Packaged: Windows Shipping package #5 (444 MB) launches to the title screen.
 
 - Audio levelling: analysing the fal audio showed a 30 dB spread between sounds and some hard clipping, so a small script normalises everything to a common loudness with a peak cap before import. Done by measurement; a human listen is still pending.
+
+- Added idempotent fal generation helpers for bilingual reporter/anchor voices and three music beds. Dry-run safety reports filenames, character count, and estimated cost before any API call; the voice manifest checks missing clips and the eight-second reporter intro window. The fal TTS endpoint currently returns MP3, so the script preserves MP3 output and reports the required external conversion when a WAV response is unavailable.
