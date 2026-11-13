@@ -79,3 +79,51 @@ Free plan + $50 in credits that expire 7 days after claiming. Treat it as a huma
 | 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A town square fountain with a round stone basin, a tiered centre spout and a ring of small flower beds. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_fountain.glb |
 | 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A bus stop shelter with glass walls, a bench inside, a route sign post and a small trash bin. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_busstop.glb |
 | 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A stack of colourful shipping containers in red, teal and cream with a small yellow forklift. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_containers.glb |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft toy button click, short plastic pop | RawAssets\fal_audio\ui_click.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): wooden toy block placed on a table, soft thud | RawAssets\fal_audio\card_place.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): magnetic snap click of a toy piece locking in | RawAssets\fal_audio\slot_snap.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): retro news camera shutter click with a short flash | RawAssets\fal_audio\shutter.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft cartoon whoosh transition | RawAssets\fal_audio\whoosh.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): short digital news ticker beep, two tones | RawAssets\fal_audio\ticker_beep.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon wrong-answer buzzer, comedic | RawAssets\fal_audio\strike.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cheering and clapping, cartoon | RawAssets\fal_audio\cheer.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cartoon boo, disappointed groan | RawAssets\fal_audio\boo.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): bright upbeat TV news theme sting, brass and synth | RawAssets\fal_audio\jingle_title.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): triumphant short playful fanfare win stinger | RawAssets\fal_audio\stinger_win.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): sad trombone wah wah wah lose stinger, cartoon | RawAssets\fal_audio\stinger_lose.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute cartoon cat meow, short | RawAssets\fal_audio\meow_1.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute kitten meow, higher pitch | RawAssets\fal_audio\meow_2.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): grumpy cat meow, low | RawAssets\fal_audio\meow_3.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small cartoon water splash | RawAssets\fal_audio\splash.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): gentle rain on a rooftop, seamless loop | RawAssets\fal_audio\rain_loop.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): audience applause in a TV studio | RawAssets\fal_audio\applause.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon UFO hovering hum, wobbly sci-fi | RawAssets\fal_audio\ufo_hum.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): crowd murmur in a city plaza, background loop | RawAssets\fal_audio\crowd_murmur.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): rubber stamp thump on paper | RawAssets\fal_audio\stamp.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): TV camera record start beep | RawAssets\fal_audio\record_beep.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small desk bell ding | RawAssets\fal_audio\bell.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft toy button click, short plastic pop | RawAssets\fal_audio\ui_click.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): wooden toy block placed on a table, soft thud | RawAssets\fal_audio\card_place.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): magnetic snap click of a toy piece locking in | RawAssets\fal_audio\slot_snap.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): retro news camera shutter click with a short flash | RawAssets\fal_audio\shutter.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft cartoon whoosh transition | RawAssets\fal_audio\whoosh.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): short digital news ticker beep, two tones | RawAssets\fal_audio\ticker_beep.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon wrong-answer buzzer, comedic | RawAssets\fal_audio\strike.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cheering and clapping, cartoon | RawAssets\fal_audio\cheer.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cartoon boo, disappointed groan | RawAssets\fal_audio\boo.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): bright upbeat TV news theme sting, brass and synth | RawAssets\fal_audio\jingle_title.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): triumphant short playful fanfare win stinger | RawAssets\fal_audio\stinger_win.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): sad trombone wah wah wah lose stinger, cartoon | RawAssets\fal_audio\stinger_lose.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute cartoon cat meow, short | RawAssets\fal_audio\meow_1.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute kitten meow, higher pitch | RawAssets\fal_audio\meow_2.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): grumpy cat meow, low | RawAssets\fal_audio\meow_3.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small cartoon water splash | RawAssets\fal_audio\splash.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): gentle rain on a rooftop, seamless loop | RawAssets\fal_audio\rain_loop.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): audience applause in a TV studio | RawAssets\fal_audio\applause.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon UFO hovering hum, wobbly sci-fi | RawAssets\fal_audio\ufo_hum.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): crowd murmur in a city plaza, background loop | RawAssets\fal_audio\crowd_murmur.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): rubber stamp thump on paper | RawAssets\fal_audio\stamp.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): TV camera record start beep | RawAssets\fal_audio\record_beep.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small desk bell ding | RawAssets\fal_audio\bell.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.wav |
