@@ -34,6 +34,8 @@ void ULanAmbientMotion::InitializeFromOwner()
 		return;
 	}
 
+	// Level actors are placed Static; moving a Static component does nothing and spams a warning every frame.
+	Mesh->SetMobility(EComponentMobility::Movable);
 	BaseLocation = Mesh->GetRelativeLocation();
 	BaseRotation = Mesh->GetRelativeRotation();
 	Phase = FMath::FRandRange(0.0f, UE_TWO_PI);

@@ -15,13 +15,13 @@ All content is fictional. No real brands, people or places.
 3. Edit: fill OPEN, MIDDLE and CLOSE with cards, set a tone on each, watch the predicted rating.
 4. Go live. Beat the quota, keep your pink slips, finish the week.
 
-Controls: mouse only. Windows 64-bit.
+Controls: mouse only (touch works on the Android build). Windows 64-bit; an experimental Android APK exists but is not part of the submission.
 
 ## AI usage disclosure (Epic AI MegaJam)
 - Code and docs: written with Claude Code and Codex agents under human direction; every agent run is logged in the dev log.
 - 3D toy models: generated with Meshy.
 - Marketing and icon art: generated with fal image models.
-- Sound effects and jingles: procedurally synthesised in our own C++ code at runtime.
+- Sound effects: generated with fal (ElevenLabs sound-effects v2). Two music beds: generated with fal (Stable Audio 2.5). A small C++ synthesiser remains as a fallback for any missing sound.
 - Fonts: Bungee and Nunito (OFL).
 - Engine: Unreal Engine 5.8.
 
@@ -29,4 +29,4 @@ Controls: mouse only. Windows 64-bit.
 See in-game Credits screen and docs/THIRD_PARTY.md.
 
 ## Screenshots to upload
-docs/art/2026-11-12/recon_outline.png, deco_v2.png, edit_tones.png, plus a fresh Broadcast shot (CRT frame) once captured.
+docs/art/2026-11-12/diorama_sky_gradient.png (Recon), motion_edit.png (Edit), event_props_hurricane.png and event_props_cat.png (Broadcast), g3_full_week_pie.png (a seven-day run).
