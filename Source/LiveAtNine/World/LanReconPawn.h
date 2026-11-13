@@ -48,6 +48,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "0.0", ClampMax = "10.0"))
 	float BroadcastDriftDegreesPerSecond = 1.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "0.1", ClampMax = "3.0"))
+	float BroadcastFocusTransitionSeconds = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "0.0", ClampMax = "2.0"))
+	float BroadcastSwayDegrees = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Broadcast Camera", meta = (ClampMin = "0.01", ClampMax = "2.0"))
+	float BroadcastSwayHz = 0.15f;
+
 	UFUNCTION(BlueprintCallable, Category = "Broadcast Camera")
 	void BeginBroadcastFocus(const FVector& Point, float InDistance, float InYawOffsetDeg);
 
@@ -78,6 +87,10 @@ private:
 	float CurrentYaw = 0.0f;
 	float TargetPitch = 45.0f;
 	float CurrentPitch = 45.0f;
+	FVector FocusVelocity = FVector::ZeroVector;
+	float DistanceVelocity = 0.0f;
+	float YawVelocity = 0.0f;
+	float PitchVelocity = 0.0f;
 	bool bRmbDown = false;
 	bool bMmbDown = false;
 	bool bShiftDown = false;
@@ -90,6 +103,13 @@ private:
 	float BroadcastHomePitch = 45.0f;
 	float BroadcastBaseYaw = 0.0f;
 	float BroadcastDriftElapsed = 0.0f;
+	float BroadcastSwayElapsed = 0.0f;
+	float BroadcastTransitionElapsed = 0.0f;
+	FVector BroadcastTransitionStartFocus = FVector::ZeroVector;
+	float BroadcastTransitionStartDistance = 3600.0f;
+	float BroadcastTransitionStartYaw = 0.0f;
+	float BroadcastTransitionStartPitch = 45.0f;
+	bool bBroadcastTransition = false;
 
 	static void RegisterInputMappings();
 	void BeginOrbit();

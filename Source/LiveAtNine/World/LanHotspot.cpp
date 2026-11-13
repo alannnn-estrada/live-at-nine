@@ -6,6 +6,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "World/LanWorldMotion.h"
 
 ALanHotspot::ALanHotspot()
 {
@@ -23,6 +24,7 @@ ALanHotspot::ALanHotspot()
 	GlowMesh->SetupAttachment(Collision);
 	GlowMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale));
+	GlowBaseLocation = GlowMesh->GetRelativeLocation();
 
 	FilmedAccentMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FilmedAccentMesh"));
 	FilmedAccentMesh->SetupAttachment(Collision);
@@ -52,6 +54,8 @@ ALanHotspot::ALanHotspot()
 	}
 
 	OnClicked.AddDynamic(this, &ALanHotspot::HandleActorClicked);
+	OnBeginCursorOver.AddDynamic(this, &ALanHotspot::HandleBeginCursorOver);
+	OnEndCursorOver.AddDynamic(this, &ALanHotspot::HandleEndCursorOver);
 }
 
 void ALanHotspot::BeginPlay()
@@ -73,17 +77,26 @@ void ALanHotspot::BeginPlay()
 	}
 
 	SetFilmed(bFilmed);
+	GlowBaseLocation = GlowMesh->GetRelativeLocation();
 }
 
 void ALanHotspot::SetFilmed(const bool bInFilmed)
 {
+	const bool bWasFilmed = bFilmed;
 	bFilmed = bInFilmed;
 	PulseTime = 0.0f;
-	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? FilmedScaleMultiplier : 1.0f)));
+	IdleTime = 0.0f;
+	HoverScale = 1.0f;
+	HoverScaleVelocity = 0.0f;
+	bHovered = false;
+	bPopActive = bFilmed && !bWasFilmed;
+	PopElapsed = 0.0f;
+	GlowMesh->SetRelativeLocation(GlowBaseLocation);
+	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? 1.4f : 1.0f)));
 	FilmedAccentMesh->SetRelativeLocation(FilmedAccentLocation);
 	FilmedAccentMesh->SetRelativeScale3D(FilmedAccentScale);
 	FilmedAccentMesh->SetVisibility(bFilmed);
-	SetActorTickEnabled(!bFilmed);
+	SetActorTickEnabled(!bFilmed || bPopActive);
 
 	if (GlowMaterial)
 	{
@@ -101,12 +114,41 @@ void ALanHotspot::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	if (!bFilmed && GlowMaterial)
+	if (bPopActive)
+	{
+		PopElapsed += DeltaSeconds;
+		const float Pop = LanWorldMotion::HotspotPopScale(PopElapsed, PopDuration);
+		GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * Pop));
+		if (GlowMaterial)
+		{
+			GlowMaterial->SetScalarParameterValue(TEXT("Glow"), PulseMaxGlow * FMath::Clamp(Pop / 1.4f, 0.0f, 1.0f));
+		}
+		if (PopElapsed >= PopDuration)
+		{
+			bPopActive = false;
+			GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * FilmedScaleMultiplier));
+			if (GlowMaterial)
+			{
+				GlowMaterial->SetScalarParameterValue(TEXT("Glow"), 0.0f);
+			}
+			SetActorTickEnabled(false);
+		}
+		return;
+	}
+
+	if (!bFilmed)
 	{
 		PulseTime += DeltaSeconds;
+		IdleTime += DeltaSeconds;
+		HoverScale = LanWorldMotion::CriticallyDampedStep(HoverScale, bHovered ? HoverScaleMultiplier : 1.0f, HoverScaleVelocity, DeltaSeconds, 18.0f);
 		const float Pulse = 0.5f + 0.5f * FMath::Sin(PulseTime * PulseSpeed);
-		GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * FMath::Lerp(PulseMinScale, PulseMaxScale, Pulse)));
-		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(PulseMinGlow, PulseMaxGlow, Pulse));
+		const float Bob = FMath::Sin(IdleTime * UE_TWO_PI / FMath::Max(IdleBobPeriod, KINDA_SMALL_NUMBER)) * IdleBobAmplitude;
+		GlowMesh->SetRelativeLocation(GlowBaseLocation + FVector(0.0f, 0.0f, Bob));
+		GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * FMath::Lerp(PulseMinScale, PulseMaxScale, Pulse) * HoverScale));
+		if (GlowMaterial)
+		{
+			GlowMaterial->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(PulseMinGlow, PulseMaxGlow, Pulse));
+		}
 	}
 }
 
@@ -118,4 +160,25 @@ void ALanHotspot::HandleActorClicked(AActor* TouchedActor, FKey ButtonPressed)
 	}
 
 	OnHotspotClicked.ExecuteIfBound(EventId);
+}
+
+void ALanHotspot::HandleBeginCursorOver(AActor* TouchedActor)
+{
+	if (TouchedActor == this && !bFilmed)
+	{
+		bHovered = true;
+		SetActorTickEnabled(true);
+	}
+}
+
+void ALanHotspot::HandleEndCursorOver(AActor* TouchedActor)
+{
+	if (TouchedActor == this)
+	{
+		bHovered = false;
+		if (bFilmed && !bPopActive)
+		{
+			SetActorTickEnabled(false);
+		}
+	}
 }

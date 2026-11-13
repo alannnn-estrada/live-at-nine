@@ -7,6 +7,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "World/LanWorldMotion.h"
 
 ALanEventPlayer::ALanEventPlayer()
 {
@@ -57,7 +58,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ApplyToneTint(ActivePool, Tone);
 	for (int32 Index = 0; Index < ActiveCount; ++Index)
 	{
-		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter));
+		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, FVector::ZeroVector));
 	}
 
 	if (ActiveRow.Duration <= 0.0f)
@@ -218,10 +219,13 @@ void ALanEventPlayer::UpdatePattern()
 	{
 		const float HalfPeriod = FMath::Max(0.05f, Speed > 0.0f ? 0.5f / Speed : 0.25f);
 		ActivePool->SetVisibility(FMath::Fmod(ActiveElapsed, HalfPeriod * 2.0f) < HalfPeriod);
-		return;
+	}
+	else
+	{
+		ActivePool->SetVisibility(true);
 	}
 
-	ActivePool->SetVisibility(true);
+	const float EventScale = LanWorldMotion::EventScaleEnvelope(ActiveElapsed, ActiveRow.Duration);
 	for (int32 Index = 0; Index < ActiveCount; ++Index)
 	{
 		const float NormalizedIndex = ActiveCount > 0 ? static_cast<float>(Index) / static_cast<float>(ActiveCount) : 0.0f;
@@ -260,7 +264,7 @@ void ALanEventPlayer::UpdatePattern()
 			break;
 		}
 
-		ActivePool->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Location, Scale * PropScale), false, false, true);
+		ActivePool->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Location, Scale * (PropScale * EventScale)), false, false, true);
 	}
 	ActivePool->MarkRenderStateDirty();
 }

@@ -1,21 +1,24 @@
 #include "World/LanCityMood.h"
 
+#include "Components/ActorComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "GameFramework/Actor.h"
+#include "Math/RandomStream.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "World/LanAmbientMotion.h"
 
 namespace
 {
 	constexpr int32 MaxCats = 60;
 	constexpr float MoodInterpSpeed = 3.0f;
-	constexpr float CatBobAmplitude = 4.0f;
-	constexpr float CatBobRate = 2.2f;
 	constexpr float CatSettledTolerance = 0.01f;
 	constexpr float WarmFogR = 0.90f;
 	constexpr float WarmFogG = 0.62f;
@@ -95,6 +98,24 @@ float ALanCityMood::FearSaturation(const FLanStats& Stats)
 	return FMath::Lerp(1.0f, 0.35f, FearTint(Stats));
 }
 
+float ALanCityMood::CatHopHeight(const float Elapsed, const float Phase, const float Duration, const float Amplitude)
+{
+	if (Elapsed < 0.0f || Elapsed >= Duration || Duration <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	const float Alpha = FMath::Clamp(Elapsed / Duration, 0.0f, 1.0f);
+	const float Shape = 0.9f + 0.1f * FMath::Cos(Phase);
+	return FMath::Max(Amplitude, 0.0f) * FMath::Sin(Alpha * PI) * Shape;
+}
+
+FVector ALanCityMood::CatHopScale(const float Elapsed, const float Phase, const float Duration)
+{
+	const float Lift = FMath::Clamp(CatHopHeight(Elapsed, Phase, Duration, 1.0f), 0.0f, 1.0f);
+	return FVector(1.0f - 0.08f * Lift, 1.0f - 0.08f * Lift, 1.0f + 0.14f * Lift);
+}
+
 bool ALanCityMood::ShowBlimp(const FLanStats& Stats)
 {
 	return Stats.Buzz >= 70.0f;
@@ -126,6 +147,7 @@ void ALanCityMood::Apply(const FLanStats& Stats)
 	bTargetGiantCat = ShowGiantCat(ClampedStats);
 	bTargetBlimp = ShowBlimp(ClampedStats);
 	bTargetBlimpDrift = BlimpDrifts(ClampedStats);
+	ScanAmbientMotionActors();
 
 	if (!bHasApplied || TargetCatCount != AppliedCats || CatTransforms.Num() == 0)
 	{
@@ -263,7 +285,11 @@ void ALanCityMood::BuildCatTransforms()
 
 	CatTransforms.Reset(MaxCats);
 	CatScales.Init(0.0f, MaxCats);
-	CatBobPhases.SetNum(MaxCats);
+	CatHopCooldowns.SetNum(MaxCats);
+	CatHopElapsed.Init(-1.0f, MaxCats);
+	CatHopDurations.SetNum(MaxCats);
+	CatHopPhases.SetNum(MaxCats);
+	FRandomStream MotionRandom(0xC471);
 
 	const FVector IslandCenters[3] =
 	{
@@ -289,7 +315,9 @@ void ALanCityMood::BuildCatTransforms()
 
 		const FVector ToDowntown = FVector(-Location.X, -Location.Y, 0.0f);
 		CatTransforms.Add(FTransform(ToDowntown.Rotation(), Location));
-		CatBobPhases[Index] = FMath::DegreesToRadians(static_cast<float>((Index * 47) % 360));
+		CatHopCooldowns[Index] = MotionRandom.FRandRange(1.5f, 4.0f);
+		CatHopDurations[Index] = MotionRandom.FRandRange(0.28f, 0.42f);
+		CatHopPhases[Index] = MotionRandom.FRandRange(0.0f, UE_TWO_PI);
 	}
 }
 
@@ -454,9 +482,35 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 			{
 				bAnyCatVisible = true;
 			}
+			if (Index < TargetCatCount)
+			{
+				if (CatHopElapsed[Index] >= 0.0f)
+				{
+					CatHopElapsed[Index] += DeltaSeconds;
+					if (CatHopElapsed[Index] >= CatHopDurations[Index])
+					{
+						CatHopElapsed[Index] = -1.0f;
+						CatHopCooldowns[Index] = FMath::FRandRange(1.5f, 4.0f);
+					}
+				}
+				else
+				{
+					CatHopCooldowns[Index] -= DeltaSeconds;
+					if (CatHopCooldowns[Index] <= 0.0f)
+					{
+						CatHopElapsed[Index] = 0.0f;
+						CatHopDurations[Index] = FMath::FRandRange(0.28f, 0.42f);
+						CatHopPhases[Index] = FMath::FRandRange(0.0f, UE_TWO_PI);
+					}
+				}
+			}
+			else
+			{
+				CatHopElapsed[Index] = -1.0f;
+			}
 			FTransform Transform = CatTransforms[Index];
-			Transform.AddToTranslation(FVector(0.0f, 0.0f, FMath::Sin(BlimpDriftTime * CatBobRate + CatBobPhases[Index]) * CatBobAmplitude));
-			Transform.SetScale3D(FVector(CatScales[Index]));
+			Transform.AddToTranslation(FVector(0.0f, 0.0f, CatHopHeight(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
+			Transform.SetScale3D(FVector(CatScales[Index]) * CatHopScale(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index]));
 			Pool->UpdateInstanceTransform(Index, Transform, false, false, true);
 		}
 		Pool->MarkRenderStateDirty();
@@ -514,4 +568,37 @@ void ALanCityMood::SetPoolScalar(const FName PoolKey, const FName Parameter, con
 			Material->SetScalarParameterValue(Parameter, Value);
 		}
 	}
+}
+
+void ALanCityMood::ScanAmbientMotionActors()
+{
+	if (bAmbientScanned)
+	{
+		return;
+	}
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor == this
+			|| (!Actor->ActorHasTag(TEXT("Sway")) && !Actor->ActorHasTag(TEXT("Bob")) && !Actor->ActorHasTag(TEXT("Spin")))
+			|| !Actor->FindComponentByClass<UStaticMeshComponent>())
+		{
+			continue;
+		}
+
+		ULanAmbientMotion* Motion = Actor->FindComponentByClass<ULanAmbientMotion>();
+		if (!Motion)
+		{
+			Motion = NewObject<ULanAmbientMotion>(Actor, TEXT("LanAmbientMotion"));
+			Motion->RegisterComponent();
+		}
+		Motion->InitializeMotion();
+		AmbientMotions.AddUnique(Motion);
+	}
+	bAmbientScanned = true;
 }

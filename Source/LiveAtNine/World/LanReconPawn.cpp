@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputCoreTypes.h"
+#include "World/LanWorldMotion.h"
 
 namespace
 {
@@ -55,6 +56,10 @@ void ALanReconPawn::BeginPlay()
 	CurrentFocusPoint = FocusPoint;
 	TargetDistance = FMath::Clamp(Distance, 600.0f, 4000.0f);
 	CurrentDistance = TargetDistance;
+	FocusVelocity = FVector::ZeroVector;
+	DistanceVelocity = 0.0f;
+	YawVelocity = 0.0f;
+	PitchVelocity = 0.0f;
 	SetActorLocation(CurrentFocusPoint);
 	Camera->SetRelativeLocation(FRotator(-CurrentPitch, CurrentYaw, 0.0f).Vector() * -CurrentDistance);
 	Camera->SetRelativeRotation(FRotator(-CurrentPitch, CurrentYaw, 0.0f));
@@ -84,10 +89,17 @@ void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDist
 		BroadcastHomePitch = CurrentPitch;
 	}
 
+	BroadcastTransitionStartFocus = CurrentFocusPoint;
+	BroadcastTransitionStartDistance = CurrentDistance;
+	BroadcastTransitionStartYaw = CurrentYaw;
+	BroadcastTransitionStartPitch = CurrentPitch;
+	BroadcastTransitionElapsed = 0.0f;
+	bBroadcastTransition = true;
 	bBroadcastFocused = true;
 	bBroadcastReturning = false;
 	BroadcastBaseYaw = BroadcastHomeYaw + InYawOffsetDeg;
 	BroadcastDriftElapsed = 0.0f;
+	BroadcastSwayElapsed = 0.0f;
 	TargetFocusPoint = Point;
 	TargetDistance = FMath::Clamp(InDistance > 0.0f ? InDistance : BroadcastFocusDistance, 600.0f, 4000.0f);
 	TargetYaw = BroadcastBaseYaw;
@@ -107,6 +119,7 @@ void ALanReconPawn::EndBroadcastFocus(const bool bWide)
 
 	bBroadcastFocused = false;
 	bBroadcastReturning = true;
+	bBroadcastTransition = false;
 	TargetFocusPoint = BroadcastHomeFocusPoint;
 	TargetDistance = bWide ? BroadcastHomeDistance : CurrentDistance;
 	TargetYaw = BroadcastHomeYaw;
@@ -134,16 +147,46 @@ void ALanReconPawn::Tick(const float DeltaSeconds)
 	if (bBroadcastFocused)
 	{
 		BroadcastDriftElapsed += DeltaSeconds;
-		TargetYaw = BroadcastBaseYaw + BroadcastDriftDegreesPerSecond * BroadcastDriftElapsed;
+		BroadcastSwayElapsed += DeltaSeconds;
+		if (!bBroadcastTransition)
+		{
+			TargetYaw = BroadcastBaseYaw + BroadcastDriftDegreesPerSecond * BroadcastDriftElapsed;
+		}
 	}
 
-	const float InterpSpeed = bBroadcastFocused || bBroadcastReturning ? BroadcastFocusInterpSpeed : 10.0f;
-	CurrentFocusPoint = FMath::VInterpTo(CurrentFocusPoint, TargetFocusPoint, DeltaSeconds, InterpSpeed);
-	CurrentDistance = FMath::FInterpTo(CurrentDistance, TargetDistance, DeltaSeconds, InterpSpeed);
-	CurrentYaw = FMath::FInterpTo(CurrentYaw, TargetYaw, DeltaSeconds, InterpSpeed);
-	CurrentPitch = FMath::FInterpTo(CurrentPitch, TargetPitch, DeltaSeconds, InterpSpeed);
+	if (bBroadcastTransition)
+	{
+		BroadcastTransitionElapsed += DeltaSeconds;
+		const float Alpha = LanWorldMotion::EaseInOutCubic(BroadcastTransitionElapsed / FMath::Max(BroadcastFocusTransitionSeconds, KINDA_SMALL_NUMBER));
+		CurrentFocusPoint = FMath::Lerp(BroadcastTransitionStartFocus, TargetFocusPoint, Alpha);
+		CurrentDistance = FMath::Lerp(BroadcastTransitionStartDistance, TargetDistance, Alpha);
+		CurrentYaw = FMath::Lerp(BroadcastTransitionStartYaw, TargetYaw, Alpha);
+		CurrentPitch = FMath::Lerp(BroadcastTransitionStartPitch, TargetPitch, Alpha);
+		if (Alpha >= 1.0f)
+		{
+			bBroadcastTransition = false;
+			FocusVelocity = FVector::ZeroVector;
+			DistanceVelocity = 0.0f;
+			YawVelocity = 0.0f;
+			PitchVelocity = 0.0f;
+		}
+	}
+	else
+	{
+		const float SpringFrequency = bBroadcastFocused || bBroadcastReturning ? BroadcastFocusInterpSpeed : 10.0f;
+		CurrentFocusPoint = LanWorldMotion::CriticallyDampedStep(CurrentFocusPoint, TargetFocusPoint, FocusVelocity, DeltaSeconds, SpringFrequency);
+		CurrentDistance = LanWorldMotion::CriticallyDampedStep(CurrentDistance, TargetDistance, DistanceVelocity, DeltaSeconds, SpringFrequency);
+		CurrentYaw = LanWorldMotion::CriticallyDampedStep(CurrentYaw, TargetYaw, YawVelocity, DeltaSeconds, SpringFrequency);
+		CurrentPitch = LanWorldMotion::CriticallyDampedStep(CurrentPitch, TargetPitch, PitchVelocity, DeltaSeconds, SpringFrequency);
+	}
 
-	const FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f); // UE pitch > 0 looks UP; the orbit camera must look down
+	FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f); // UE pitch > 0 looks UP; the orbit camera must look down
+	if (bBroadcastFocused)
+	{
+		const float SwayWave = BroadcastSwayElapsed * UE_TWO_PI * BroadcastSwayHz;
+		CameraRotation.Pitch += FMath::Sin(SwayWave) * BroadcastSwayDegrees;
+		CameraRotation.Yaw += FMath::Cos(SwayWave * 0.87f) * BroadcastSwayDegrees;
+	}
 	SetActorLocation(CurrentFocusPoint);
 	Camera->SetRelativeLocation(CameraRotation.Vector() * -CurrentDistance);
 	Camera->SetRelativeRotation(CameraRotation);
