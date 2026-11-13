@@ -354,7 +354,9 @@ FBroadcastResult ULanRunSubsystem::ComputeResult(bool bNoise) const
 	{
 		LanRunMath::ApplyFinaleRatingWeight(R, Tables.FinaleDeltaMult);
 	}
-	R.bPassedQuota = R.Rating >= static_cast<float>(GetQuota());
+	// The Debrief shows the rating rounded to a whole number, so the quota check must use the same number
+	// (otherwise 22.6 shows as "23" and fails quota 23).
+	R.bPassedQuota = FMath::RoundToInt(R.Rating) >= GetQuota();
 	return R;
 }
 
