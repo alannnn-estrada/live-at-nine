@@ -44,7 +44,11 @@ def mesh(kind, label, x, y, yaw, scale, zsink=0.0, heightfrac=0.5):
     a = call(SC, "add_to_scene_from_asset", {"asset_path": MESH.format(kind), "name": label,
              "xform": {"location": V(x, y, HALF[kind] * scale - zsink), "rotation": {"pitch": 0, "yaw": yaw, "roll": 0}, "scale": V(scale, scale, scale)}})
     call(AC, "add_tag", {"actor": a, "tag": "DioramaGen"})
+    for tag in MOTION.get(kind, []):   # ULanAmbientMotion tags (ALanCityMood attaches the component at runtime)
+        call(AC, "add_tag", {"actor": a, "tag": tag})
     return a
+
+MOTION = {"tree_big": ["Sway"], "tree_small": ["Sway"], "van": ["Bob"]}
 
 class _Half(dict):
     def __missing__(self, k):
