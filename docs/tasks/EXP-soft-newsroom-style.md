@@ -27,11 +27,11 @@ Explore the user's clarified direction: a caricatured, more accomplished 3D envi
 - The user clarified that cloth/felt softness was the wrong interpretation. The current environment screenshot has simple forms and hard shadows; the new proposal adds moderate 3D construction/material detail without a cloth-like surface.
 - The environment remains concept-only. No material, mesh, level, or binary asset has been modified. The UE Editor is open; the untracked `M_Sky.uasset` recovery file remains untouched, and a `dotnet.exe` application-error dialog is visible. No PIE verification was attempted in this pass.
 - Claude's review of v2 is recorded at `docs/art/2026-11-12/artcritic_soft_newsroom_v2.md`: directionally viable with limits, `FIX FIRST`. Environment scores 2.8/5 and fails; UI concept scores 3.6/5 but still needs real PIE validation. The reviewer recommends keeping the actual diorama camera and applying only controlled surface/shadow changes.
-- V3 has not yet been reviewed by artcritic. Its image is only a visual aid; the user's references remain the source for the requested environment-detail direction.
+- Claude's v3 review is at `docs/art/2026-11-12/artcritic_environment_stylized3d_v3.md`: 3.83/5, direction pass but not ART-ready. Use the existing locked palette and outline, simplify geometry/light counts, then test one building/plaza/tower slice in UE. The image is a visual aid only; no assets changed.
 
 ## Merge decision
 
-Do not merge this branch to `develop` yet. The UI source compiled, but its runtime appearance has not been checked in PIE; the environment has no in-engine 3D prototype. Next gate: after the editor recovery state and error dialog are resolved and memory allows, capture the Edit UI in PIE and make a reversible 3D environment pass using existing assets or duplicated material instances. Test only a small representative area first. Review real same-camera captures with `artcritic`; check style, palette, readability, and >=30 fps. If the UI passes but environment does not, promote the UI separately.
+Do not merge this branch to `develop` yet. The UI source compiled, but its runtime appearance has not been checked in PIE; the environment has no in-engine 3D prototype. Next gate: after the editor recovery state and error dialog are resolved and memory allows, capture the Edit UI in PIE and make a reversible facade/plaza/tower pass using existing assets or duplicated material instances. Use only the locked palette; test a small representative area first. Review real same-camera captures with `artcritic`; check style, palette, readability, and >=30 fps. If the UI passes but environment does not, promote the UI separately.
 
 ## Performance and implementation guardrails
 
