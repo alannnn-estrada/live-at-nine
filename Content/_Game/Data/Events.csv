@@ -7,7 +7,7 @@ flood,event.flood.name,2,3,"(weather)",Rise,mesh.water,1,800,0.5,10,0.1,Harbor,s
 cat,event.cat.name,1,2,"(cat)",Pop,mesh.cat,1,0,1.0,6,0,Suburb,sfx.meow,true,event.cat.fact,event.cat.anchor,
 catparade,event.catparade.name,3,1,"(cat,crowd)",March,mesh.cat,10,600,0.9,10,0.1,Suburb,sfx.meow_choir,false,,event.catparade.anchor,
 pigeons,event.pigeons.name,3,1,"(animal)",Swirl,mesh.pigeon,30,700,1.5,9,0.1,Downtown,sfx.pigeons,false,,event.pigeons.anchor,
-hurricane,event.hurricane.name,4,1,"(weather)",Swirl,mesh.cloud,25,1000,2.0,11,0.4,Any,sfx.wind,false,,event.hurricane.anchor,
+hurricane,event.hurricane.name,4,1,"(weather)",Swirl,mesh.cloud,80,1000,2.0,11,0.4,Any,sfx.wind,false,,event.hurricane.anchor,
 fishrain,event.fishrain.name,4,0,"(weather,animal)",Fall,mesh.fish,40,900,1.0,10,0.2,Harbor,sfx.splat,false,,event.fishrain.anchor,
 sinkhole,event.sinkhole.name,4,1,"(tech)",Stomp,mesh.hole,1,400,0.6,10,0.6,Downtown,sfx.rumble,false,,event.sinkhole.anchor,
 flying,event.flying.name,5,0,"(weather)",Swirl,mesh.junk,30,1000,2.0,11,0.5,Any,sfx.whoosh,false,,event.flying.anchor,

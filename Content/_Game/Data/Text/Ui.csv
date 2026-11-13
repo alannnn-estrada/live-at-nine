@@ -10,7 +10,6 @@ ui.title.tagline,Edit the news. The city becomes what you air.,"Edita las notici
 ui.title.start,Start,Jugar
 ui.title.settings,Settings,Ajustes
 ui.title.credits,Credits,Créditos
-ui.title.footer,KRZY-TV - Fernwick,KRZY-TV - Fernwick
 ui.contract.header,Pick your assignment,Elige tu asignación
 ui.contract.sub,Dolores has three ideas for this week. Choose one.,Dolores tiene tres ideas para esta semana. Elige una.
 ui.brief.from,From the desk of Dolores Vance,Desde el escritorio de Dolores Vance
@@ -52,6 +51,7 @@ ui.seg.skeptics,Skeptics,Escépticos
 ui.seg.thrill,Thrill-seekers,Adrenalina
 ui.broadcast.rating,RATING,RATING
 ui.broadcast.speed,{0}x,{0}x
+ui.broadcast.live_report,LIVE REPORT,REPORTE EN VIVO
 ui.broadcast.skip,Skip,Saltar
 ui.debrief.title,Day {0} report,Informe del día {0}
 ui.debrief.rating,Rating,Rating
@@ -76,6 +76,7 @@ ui.settings.lang.es,Español,Español
 ui.settings.resume,Resume,Reanudar
 ui.settings.restart,Restart run,Reiniciar partida
 ui.credits.title,Credits,Créditos
+ui.credits.authors,Created by Alann Estrada and Silktec,Creado por Alann Estrada y Silktec
 ui.credits.team,Made for the Epic AI MegaJam 2026,Hecho para el Epic AI MegaJam 2026
 ui.credits.engine,Built with Unreal Engine,Hecho con Unreal Engine
 ui.credits.fonts,Fonts: Bungee and Nunito (SIL Open Font License),Tipografías: Bungee y Nunito (SIL Open Font License)

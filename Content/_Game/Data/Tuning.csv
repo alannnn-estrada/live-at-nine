@@ -38,3 +38,4 @@ ZoomPopBossPenalty,0.7
 FinaleDeltaMult,2
 FinaleMinTags,3
 HeroTrustMin,50
+IntroSeconds,8

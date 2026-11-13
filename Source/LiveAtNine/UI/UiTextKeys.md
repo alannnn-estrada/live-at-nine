@@ -20,7 +20,6 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.title.start | Start |
 | ui.title.settings | Settings |
 | ui.title.credits | Credits |
-| ui.title.footer | KRZY-TV - Fernwick |
 | ui.contract.header | Pick your assignment |
 | ui.contract.sub | Dolores has three ideas for this week. Choose one. |
 | ui.brief.from | From the desk of Dolores Vance |
