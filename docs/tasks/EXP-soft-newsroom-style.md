@@ -2,7 +2,7 @@
 
 **Branch:** `exp/soft-newsroom-style`  
 **Base:** `develop` at `8753b92`  
-**Status:** visual proposal only; no runtime assets or source changed.
+**Status:** bounded Edit UI code prototype plus environment concept only. The branch is not ready to merge into `develop`.
 
 ## Goal
 
@@ -10,7 +10,7 @@ Test a softer, more tactile presentation across the city and Edit UI while prese
 
 ## Concept board
 
-`docs/art/2026-11-12/exp_soft_newsroom_board.png` is an image-generated mockup based on current Recon and Edit captures. Treat it as a direction board, not a UE screenshot or production art. Its text and small details are illustrative and need a real implementation pass before approval.
+`docs/art/2026-11-12/exp_soft_newsroom_board_v2.png` is the refined direction board. The earlier iteration is retained at `docs/art/2026-11-12/exp_soft_newsroom_board.png`. Both are image-generated concept art, not UE screenshots or production assets; small text and details are illustrative.
 
 ## Proposed art direction
 
@@ -18,6 +18,17 @@ Test a softer, more tactile presentation across the city and Edit UI while prese
 - Environment: soften the geometry with clean bevels and layered toy materials; use a restrained felt/short-velour cue on mascots and broad matte highlights on buildings. Keep the surface smooth and designed; no clay dents, greasy gloss, or realistic fur.
 - UI: keep the existing Edit hierarchy and data, but explore softer card corners, shallower navy outlines, subtle material grain, warm cream surfaces, and gentle depth. Preserve text labels and the high contrast needed to read the board quickly.
 - Keep outlines as a controlled accent, especially around UI and important silhouettes; do not apply a heavy black contour uniformly to every surface.
+
+## Prototype status and review
+
+- The Edit card/slot code experiment is in `LanEditScreen.cpp/.h` only. It adds a restrained offset shadow and top-edge highlight, softens corner radii, and keeps the labels, palette, and interaction layout. An Unreal Editor build succeeded on this branch before the editor was opened.
+- The current level screenshot shows a readable, coherent toy-city base; hard directional shadows and very smooth surfaces are the main contributors to the plasticine feel. The concept board explores softening those cues while retaining ink outlines and the locked palette.
+- The environment remains concept-only. No material, mesh, level, or binary asset has been modified. The actual UE Editor is open with the existing `M_Sky` recovery state preserved; a `dotnet.exe` application-error dialog is also visible. No PIE verification was attempted in this pass.
+- Earlier Claude art review judged the first board `FIX FIRST`: retain the palette and controlled navy outlines, prototype a subtle material cue on one mascot and one building, then compare real same-camera captures. The refined board has not yet had a fresh artcritic pass.
+
+## Merge decision
+
+Do not merge this branch to `develop` yet. The UI source compiled, but its runtime appearance has not been checked in PIE, and the environment direction has no in-engine material prototype. Next gate: after the editor recovery dialog is resolved and memory allows, capture the Edit UI in PIE and make one reversible, isolated material-instance test on a representative building/mascot. Send those real captures through `artcritic`; check the locked palette, text contrast, controlled outlines, and >=30 fps target. If the UI passes but environment does not, promote the UI separately rather than merging the whole experiment.
 
 ## Performance and implementation guardrails
 
@@ -27,4 +38,4 @@ Test a softer, more tactile presentation across the city and Edit UI while prese
 
 ## Merge gate
 
-This branch is not a production merge candidate yet. First get human approval on the direction, then implement the bounded material/UI prototype and review real UE captures with `artcritic`. Merge implementation only if layout/readability, palette, style coherence, and iGPU performance pass. If the concept is rejected, keep the board as a discarded experiment and leave `develop` unchanged.
+This branch is not a production merge candidate yet. The board is for choosing direction; use an isolated in-engine prototype and real UE captures for the merge decision. Merge implementation only if layout/readability, palette, style coherence, and iGPU performance pass. If the concept is rejected, keep the board as a discarded experiment and leave `develop` unchanged.
