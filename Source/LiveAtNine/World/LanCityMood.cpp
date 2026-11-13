@@ -225,7 +225,8 @@ void ALanCityMood::Tick(const float DeltaSeconds)
 		&& FMath::IsNearlyEqual(GiantCatVisibility, bTargetGiantCat ? 1.0f : 0.0f, CatSettledTolerance)
 		&& FMath::IsNearlyEqual(BlimpVisibility, bTargetBlimp ? 1.0f : 0.0f, CatSettledTolerance)
 		&& FMath::IsNearlyEqual(TrustSignVisibility, bAppliedTrustSigns ? 1.0f : 0.0f, CatSettledTolerance)
-		&& !(bTargetBlimp && bTargetBlimpDrift);
+		&& !(bTargetBlimp && bTargetBlimpDrift)
+		&& (TargetCatCount <= 0 || LanMotion::ReduceMotion()); // visible cats keep hopping
 	if (bSettled)
 	{
 		SetActorTickEnabled(false);
