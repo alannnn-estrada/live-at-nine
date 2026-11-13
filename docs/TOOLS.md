@@ -60,3 +60,70 @@ Free plan + $50 in credits that expire 7 days after claiming. Treat it as a huma
 | 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a tall TV broadcast tower with a big round dish near the top and a small red light on the very top | RawAssets\meshy\landmark_tv_tower.glb |
 | 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a harbor lighthouse next to a toy cargo crane and a tiny sailboat | RawAssets\meshy\landmark_harbor.glb |
 | 2026-11-12 | Meshy | text-to-3D: chunky rounded low-poly toy figurine, flat solid colours, paper-toy look, warm cream navy red-orange pink palette, no text, on a plain base: a small schoolhouse with a bell tower, a front door and a little flag | RawAssets\meshy\landmark_school.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/van.png (poly 12000) | RawAssets\meshy\city_van.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/cafe.png (poly 12000) | RawAssets\meshy\city_cafe.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/hq.png (poly 12000) | RawAssets\meshy\city_hq.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/bench.png (poly 12000) | RawAssets\meshy\city_bench.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/tower.png (poly 12000) | RawAssets\meshy\city_tower.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/shop.png (poly 12000) | RawAssets\meshy\city_shop.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/tree_big.png (poly 12000) | RawAssets\meshy\city_tree_big.glb |
+| 2026-11-13 | Meshy | image-to-3D from concept crop ref/tree_small.png (poly 12000) | RawAssets\meshy\city_tree_small.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A street lamp post with a navy pole, a glowing warm lantern on a curved arm and a small colourful banner flag. stylized 3D game-ready prop, no ground base | RawAssets\meshy\city_lamp.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A mid-rise office tower with cream stone walls and rows of glass windows with navy frames, coral accent stripe, rooftop air conditioners and a water tank. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, small rooftop details, clean clay-free finish, no ground base | RawAssets\meshy\city_office1.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A tall slim glass skyscraper with teal blue glass, navy steel frame, a lit lobby entrance and a small antenna on the roof. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, small rooftop details, clean clay-free finish, no ground base | RawAssets\meshy\city_office2.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A five storey apartment building with balconies, plants on balconies, a green striped awning shop on the ground floor, pastel walls. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, small rooftop details, clean clay-free finish, no ground base | RawAssets\meshy\city_apartment.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A cosy suburban house with a coral pitched roof, brick chimney, front porch, white window frames and a small garden hedge. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, small rooftop details, clean clay-free finish, no ground base | RawAssets\meshy\city_house.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A harbor warehouse with corrugated metal roof, big sliding door, stacked red and teal shipping containers beside it, navy trim. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, small rooftop details, clean clay-free finish, no ground base | RawAssets\meshy\city_warehouse.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A cute schoolhouse with warm brick walls, white window frames, a small bell tower with a clock, a front staircase and a flag pole. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, clean clay-free finish, no ground base | RawAssets\meshy\city_school.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A red and white striped harbor lighthouse next to a small teal cargo crane and a wooden pier with barrels. stylized 3D game-ready diorama building, warm colourful hand-painted textures, navy window frames, coral and cream accents, clean clay-free finish, no ground base | RawAssets\meshy\city_lighthouse.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A town square fountain with a round stone basin, a tiered centre spout and a ring of small flower beds. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_fountain.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A bus stop shelter with glass walls, a bench inside, a route sign post and a small trash bin. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_busstop.glb |
+| 2026-11-13 | Meshy | text-to-3D (preview+refine, poly 12000): A stack of colourful shipping containers in red, teal and cream with a small yellow forklift. stylized 3D game-ready diorama prop, warm colourful hand-painted textures, navy and cream and coral accents, clean clay-free finish, no ground base | RawAssets\meshy\city_containers.glb |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft toy button click, short plastic pop | RawAssets\fal_audio\ui_click.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): wooden toy block placed on a table, soft thud | RawAssets\fal_audio\card_place.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): magnetic snap click of a toy piece locking in | RawAssets\fal_audio\slot_snap.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): retro news camera shutter click with a short flash | RawAssets\fal_audio\shutter.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft cartoon whoosh transition | RawAssets\fal_audio\whoosh.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): short digital news ticker beep, two tones | RawAssets\fal_audio\ticker_beep.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon wrong-answer buzzer, comedic | RawAssets\fal_audio\strike.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cheering and clapping, cartoon | RawAssets\fal_audio\cheer.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cartoon boo, disappointed groan | RawAssets\fal_audio\boo.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): bright upbeat TV news theme sting, brass and synth | RawAssets\fal_audio\jingle_title.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): triumphant short playful fanfare win stinger | RawAssets\fal_audio\stinger_win.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): sad trombone wah wah wah lose stinger, cartoon | RawAssets\fal_audio\stinger_lose.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute cartoon cat meow, short | RawAssets\fal_audio\meow_1.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute kitten meow, higher pitch | RawAssets\fal_audio\meow_2.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): grumpy cat meow, low | RawAssets\fal_audio\meow_3.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small cartoon water splash | RawAssets\fal_audio\splash.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): gentle rain on a rooftop, seamless loop | RawAssets\fal_audio\rain_loop.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): audience applause in a TV studio | RawAssets\fal_audio\applause.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon UFO hovering hum, wobbly sci-fi | RawAssets\fal_audio\ufo_hum.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): crowd murmur in a city plaza, background loop | RawAssets\fal_audio\crowd_murmur.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): rubber stamp thump on paper | RawAssets\fal_audio\stamp.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): TV camera record start beep | RawAssets\fal_audio\record_beep.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small desk bell ding | RawAssets\fal_audio\bell.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.mp3 |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft toy button click, short plastic pop | RawAssets\fal_audio\ui_click.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): wooden toy block placed on a table, soft thud | RawAssets\fal_audio\card_place.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): magnetic snap click of a toy piece locking in | RawAssets\fal_audio\slot_snap.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): retro news camera shutter click with a short flash | RawAssets\fal_audio\shutter.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): soft cartoon whoosh transition | RawAssets\fal_audio\whoosh.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): short digital news ticker beep, two tones | RawAssets\fal_audio\ticker_beep.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon wrong-answer buzzer, comedic | RawAssets\fal_audio\strike.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cheering and clapping, cartoon | RawAssets\fal_audio\cheer.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small crowd cartoon boo, disappointed groan | RawAssets\fal_audio\boo.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): bright upbeat TV news theme sting, brass and synth | RawAssets\fal_audio\jingle_title.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): triumphant short playful fanfare win stinger | RawAssets\fal_audio\stinger_win.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): sad trombone wah wah wah lose stinger, cartoon | RawAssets\fal_audio\stinger_lose.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute cartoon cat meow, short | RawAssets\fal_audio\meow_1.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute kitten meow, higher pitch | RawAssets\fal_audio\meow_2.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): grumpy cat meow, low | RawAssets\fal_audio\meow_3.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small cartoon water splash | RawAssets\fal_audio\splash.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): gentle rain on a rooftop, seamless loop | RawAssets\fal_audio\rain_loop.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): audience applause in a TV studio | RawAssets\fal_audio\applause.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cartoon UFO hovering hum, wobbly sci-fi | RawAssets\fal_audio\ufo_hum.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): crowd murmur in a city plaza, background loop | RawAssets\fal_audio\crowd_murmur.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): rubber stamp thump on paper | RawAssets\fal_audio\stamp.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): TV camera record start beep | RawAssets\fal_audio\record_beep.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small desk bell ding | RawAssets\fal_audio\bell.wav |
+| 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.wav |

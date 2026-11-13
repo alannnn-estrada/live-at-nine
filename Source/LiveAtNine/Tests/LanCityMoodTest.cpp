@@ -67,9 +67,9 @@ LAN_MOOD_TEST(FLanCityMoodFearTint, "FearTint")
 	TestEqual("100", ALanCityMood::FearTint(MakeStats(100.f, 0.f, 0.f, 0.f)), 1.f, CityMoodTol);
 	TestEqual("above 100 clamps", ALanCityMood::FearTint(MakeStats(140.f, 0.f, 0.f, 0.f)), 1.f, CityMoodTol);
 	TestEqual("fog density at 0 fear", ALanCityMood::FogDensity(MakeStats(0.f, 0.f, 0.f, 0.f)), 0.004f, CityMoodTol);
-	TestEqual("fog density at 100 fear", ALanCityMood::FogDensity(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.014f, CityMoodTol);
-	TestEqual("vignette at 100 fear", ALanCityMood::FearVignette(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.75f, CityMoodTol);
-	TestEqual("saturation at 100 fear", ALanCityMood::FearSaturation(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.6f, CityMoodTol);
+	TestEqual("fog density at 100 fear", ALanCityMood::FogDensity(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.022f, CityMoodTol);
+	TestEqual("vignette at 100 fear", ALanCityMood::FearVignette(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.95f, CityMoodTol);
+	TestEqual("saturation at 100 fear", ALanCityMood::FearSaturation(MakeStats(100.f, 0.f, 0.f, 0.f)), 0.35f, CityMoodTol);
 	return true;
 }
 

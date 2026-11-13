@@ -108,4 +108,23 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 <strong>What worked:</strong> a wide perspective capture showed the landmarks give each district an identity; the camera push-in made rain/cat beats feel like events in a place, not numbers.
 </li><li>
 <strong>What failed or surprised us:</strong> (1) the Meshy GLBs could not go through the generic mesh import tool (FBX/OBJ only); the Editor Python import task is what works. (2) The first push-in was too close (event props are small), so we widened it. (3) A sky dome still does not work with our lighting; we left the sky flat. (4) The district centres in the level (x = -2400 / 0 / 2400) differed from the code defaults (+-900), which would have pointed the camera at empty ground if we had trusted the code.
+</li></ul>
+<h2>Day 2 (Nov 13)</h2>
+<h3>00:30-02:30 Art round 4: from blocks to a toy city diorama</h3>
+<ul><li>
+<strong>Humans decided:</strong> the user compared an in-engine pass (made by another AI session) against the original concept image and judged it far from the idea: houses were still boxes, the street was not visible and a car floated off the ground. They asked us to rebuild the city to match the concept (branch <code>exp/diorama-city</code>).
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) cropped the concept image into reference pieces and ran Meshy image-to-3D (HQ building, cafe, shop, TV tower, van, two trees, bench), then Meshy text-to-3D for a second kit (office towers, apartment, house, warehouse, lamp, school, lighthouse). <code>Tools/build_diorama.py</code> rebuilds the level from code: stone plinth, asphalt streets with crosswalks and dashed lines, lawns, 20+ placed buildings and props, a periwinkle backdrop. Hotspots moved onto streets and plazas.
+</li><li>
+<strong>What worked:</strong> real generated buildings with windows, awnings and rooftop gear read as a place from the Broadcast camera (docs/art/2026-11-12/diorama_v2_broadcast.png); the van and trees came out especially well. Putting the whole city on one plinth with real streets fixed the "floating islands" feeling. Suite still 34/34.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) Meshy ignored our polygon target until <code>should_remesh</code> was set: the first 3 models were 0.6-2.2M triangles (wasted credits, rejected). (2) Image-to-3D from a single crop invents the hidden sides, so buildings are best seen from the front. (3) Meshy balance is 350, not the 1000 the plan assumed, so generation stopped after this kit.
+</li><li>
+<strong>Fear mood boost (Day 2, later):</strong> the max-Fear look was too subtle next to the new city, so fog density, vignette and desaturation were pushed (0.014-&gt;0.022, 0.75-&gt;0.95, saturation 0.6-&gt;0.35). At Fear 100 the whole toy town goes grey-mauve (docs/art/2026-11-12/diorama_fear100.png vs diorama_fear0.png); the automation suite still passes 34/34.
+</li><li>
+<strong>Android attempt (Day 2, later):</strong> asked to build for Android. The SDK/NDK are installed, but UAT stops at once with "Missing files required to build Android targets" because the engine install lacks the Android target platform component; needs a Launcher change by the human. Android runtime settings (arm64, Vulkan, landscape) and touch-as-mouse are already committed. Open risk: the project is set up for desktop rendering (Lumen/Substrate), so the mobile look is untested.
+</li><li>
+<strong>Sky gradient + bigger event props (Day 2, later):</strong> the backdrop floor now uses <code>M_FloorGradient</code> (periwinkle <code>#7C8CFF</code> fading to pink <code>#FF8FB7</code> along world +X, i.e. towards the top of the Recon view), so the horizon reads as a toy-box sunset instead of a flat colour (docs/art/2026-11-12/diorama_sky_gradient.png). Event props got a <code>PropScale</code> of 2.2 on the event player; the Broadcast look of the bigger props is not re-verified yet.
+</li><li>
+<strong>Still open:</strong> the flat sidewalk colour (palette has no grey) and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
 </li></ul></main></body></html>
