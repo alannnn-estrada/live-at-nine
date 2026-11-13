@@ -54,17 +54,25 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> ActivePool;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> ActiveAuxPool;
+
 	FLanEventRow ActiveRow;
 	EEventPattern ActivePattern = EEventPattern::Pop;
 	FVector ActiveCenter = FVector::ZeroVector;
 	int32 ActiveBeatIndex = INDEX_NONE;
 	int32 ActiveCount = 0;
+	int32 ActivePrimaryCount = 0;
+	int32 ActiveDarkCount = 0;
 	float ActiveElapsed = 0.0f;
 	bool bBeatActive = false;
+	TArray<FTransform> FrameTransforms;
+	TArray<FTransform> AuxTransforms;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey, UStaticMesh* Mesh);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
 	void ApplyToneTint(UInstancedStaticMeshComponent* Pool, ETone Tone) const;
+	void ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, float EventScale, bool bMarkRenderStateDirty) const;
 	void UpdatePattern();
 	void ApplyCameraShake() const;
 	static FLinearColor ToneColor(ETone Tone);

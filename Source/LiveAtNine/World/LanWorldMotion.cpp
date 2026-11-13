@@ -55,4 +55,65 @@ namespace LanWorldMotion
 		const float Alpha = EaseInOutCubic(Elapsed / FMath::Max(Duration, KINDA_SMALL_NUMBER));
 		return 1.4f * (1.0f - Alpha);
 	}
+
+	void BuildFunnelTransforms(const int32 Count, const float Radius, const float Height, const float Elapsed, const float AngularSpeed, const bool bFlying, const bool bReduceMotion, TArray<FTransform>& OutTransforms)
+	{
+		const int32 SafeCount = FMath::Max(Count, 0);
+		OutTransforms.Reset();
+		OutTransforms.SetNumUninitialized(SafeCount);
+		if (SafeCount == 0)
+		{
+			return;
+		}
+
+		const float SafeRadius = FMath::Max(Radius, 1.0f);
+		const float SafeHeight = FMath::Max(Height, 1.0f);
+		const int32 LayerCount = FMath::Clamp((SafeCount + 9) / 10, 5, 8);
+		const float MotionTime = bReduceMotion ? 0.0f : Elapsed;
+		const float MotionSpeed = bReduceMotion ? 0.0f : AngularSpeed;
+		const float BaseRadius = bFlying ? SafeRadius * 0.42f : SafeRadius * 0.34f;
+		const float TopRadius = bFlying ? SafeRadius * 1.25f : SafeRadius;
+		const FVector BaseWander(
+			FMath::Sin(MotionTime * 0.55f) * SafeRadius * (bFlying ? 0.12f : 0.18f),
+			FMath::Cos(MotionTime * 0.43f) * SafeRadius * (bFlying ? 0.10f : 0.13f),
+			0.0f);
+
+		for (int32 Index = 0; Index < SafeCount; ++Index)
+		{
+			const int32 Layer = FMath::Min(LayerCount - 1, (Index * LayerCount) / SafeCount);
+			const float LayerAlpha = (static_cast<float>(Layer) + 0.5f) / static_cast<float>(LayerCount);
+			const float LayerRadius = FMath::Lerp(BaseRadius, TopRadius, LayerAlpha);
+			const bool bDebris = (Index % 7) == 0;
+			const float DebrisRadius = bDebris ? LayerRadius * 1.22f : LayerRadius;
+			const float LayerSpeed = MotionSpeed * (1.55f - LayerAlpha * 0.75f) + (bDebris ? MotionSpeed * 0.8f : 0.0f);
+			const float Angle = static_cast<float>(Index) * 2.399963f + MotionTime * LayerSpeed;
+			const float AxisAlpha = bDebris ? FMath::Min(1.0f, LayerAlpha + 0.12f) : LayerAlpha;
+			const FVector AxisSway(
+				FMath::Sin(MotionTime * 0.31f) * SafeRadius * 0.07f * AxisAlpha,
+				FMath::Cos(MotionTime * 0.27f) * SafeRadius * 0.05f * AxisAlpha,
+				0.0f);
+			const float Z = SafeHeight * LayerAlpha + (bDebris ? SafeHeight * 0.08f * FMath::Sin(Angle * 0.7f) : 0.0f);
+			const FVector Location = BaseWander + AxisSway + FVector(FMath::Cos(Angle) * DebrisRadius, FMath::Sin(Angle) * DebrisRadius, Z);
+
+			FVector Scale(1.6f, 1.6f, 0.5f);
+			FRotator Rotation = FRotator::ZeroRotator;
+			if (bDebris)
+			{
+				Scale = FVector(1.15f, 0.8f, 1.15f);
+				if (!bReduceMotion)
+				{
+					Rotation = FRotator(
+						FMath::Fmod(MotionTime * 71.0f + Index * 37.0f, 360.0f),
+						FMath::Fmod(MotionTime * 97.0f + Index * 53.0f, 360.0f),
+						FMath::Fmod(MotionTime * 59.0f + Index * 19.0f, 360.0f));
+				}
+			}
+			else if (!bReduceMotion)
+			{
+				Rotation = FRotator(0.0f, FMath::RadiansToDegrees(Angle), FMath::Sin(Angle * 0.5f) * 12.0f);
+			}
+
+			OutTransforms[Index] = FTransform(Rotation, Location, Scale);
+		}
+	}
 }
