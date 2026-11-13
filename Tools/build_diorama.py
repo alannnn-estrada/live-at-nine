@@ -74,6 +74,9 @@ def build_base():
         # crosswalks over the spine at each cross street
         for k in range(-3, 4):
             b.box((180, 36, 2), cx + 300, k * 70, 21, "MI_Cream")
+    # lawns (palette green) under the residential/park areas
+    for (lx, ly, w, d) in [(2500, -1100, 1500, 1500), (-800, -700, 700, 800), (-800, 650, 700, 800), (-2000, 450, 800, 800), (2300, 1000, 1300, 1400)]:
+        b.box((w, d, 4), lx, ly, 15, "MI_GroundDark")
     print("base boxes", b.n)
 
 def build_city():
@@ -101,6 +104,9 @@ def build_city():
     mesh("apartment", "AptS", 3050, 700, 90, 4.0, 20)
     mesh("tree_big", "TreeS", 2000, 0, 0, 3.0)
     mesh("tree_small", "TreeS2", 2800, 330, 0, 2.6)
+    # ---- landmarks (replace the old flat-colour landmark actors, removed once by hand)
+    mesh("school", "School", 2300, 1450, 90, 5.0, 20)
+    mesh("lighthouse", "Lighthouse", -2400, 1450, 90, 5.6, 20)
     # ---- street lamps along the spine
     for i, x in enumerate(range(-3000, 3001, 600)):
         if abs(abs(x) - 1500) < 300: continue
