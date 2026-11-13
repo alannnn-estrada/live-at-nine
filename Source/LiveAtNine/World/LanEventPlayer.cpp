@@ -260,7 +260,7 @@ void ALanEventPlayer::UpdatePattern()
 			break;
 		}
 
-		ActivePool->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Location, Scale), false, false, true);
+		ActivePool->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Location, Scale * PropScale), false, false, true);
 	}
 	ActivePool->MarkRenderStateDirty();
 }

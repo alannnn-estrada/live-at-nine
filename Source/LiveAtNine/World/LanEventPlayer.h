@@ -31,6 +31,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Event Player")
 	TObjectPtr<UMaterialInterface> ToneMaterial;
 
+	/** Uniform size multiplier for event props (they read small from the Recon/Broadcast camera at 1.0). */
+	UPROPERTY(EditAnywhere, Category = "Event Player", meta = (ClampMin = "0.1"))
+	float PropScale = 2.2f;
+
 	FOnLanBeatFinished OnBeatFinished;
 
 	void PlayBeat(const FLanEventRow& Row, ETone Tone, int32 BeatIndex);
