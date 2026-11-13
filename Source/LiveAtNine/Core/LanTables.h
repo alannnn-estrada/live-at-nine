@@ -174,7 +174,7 @@ struct FLanTables
 	/** Hard-wired GAME_DESIGN 6/10 numbers. FOR TESTS ONLY, never used at runtime. */
 	static FLanTables MakeDefault();
 
-	/** Builds tables from CSV text (same columns as Content/_Game/Data/*.csv). Returns Validate(). */
+	/** Builds tables from CSV text (same columns as the CSV files under Content/_Game/Data). Returns Validate(). */
 	bool LoadFromCsvStrings(const FString& EventsCsv, const FString& TonesCsv, const FString& SegmentsCsv,
 		const FString& DaysCsv, const FString& TuningCsv, TArray<FString>* OutErrors = nullptr,
 		const FString& ContractsCsv = FString());
