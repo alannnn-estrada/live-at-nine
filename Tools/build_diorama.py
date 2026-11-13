@@ -107,6 +107,11 @@ def build_city():
     # ---- landmarks (replace the old flat-colour landmark actors, removed once by hand)
     mesh("school", "School", 2300, 1450, 90, 5.0, 20)
     mesh("lighthouse", "Lighthouse", -2400, 1450, 90, 5.6, 20)
+    # ---- extra kit: harbor containers, downtown fountain, bus stops
+    mesh("containers", "Containers", -3000, -600, 80, 4.6, 10)
+    mesh("fountain", "Fountain", -1050, 750, 0, 2.4)
+    mesh("busstop", "BusStopD", -250, 330, 90, 2.6)
+    mesh("busstop", "BusStopS", 1800, -330, 90, 2.6)
     # ---- street lamps along the spine
     for i, x in enumerate(range(-3000, 3001, 600)):
         if abs(abs(x) - 1500) < 300: continue
