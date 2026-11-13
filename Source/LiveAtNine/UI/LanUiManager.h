@@ -16,6 +16,9 @@ class FLanFpsHotkey;
 class SLanFpsOverlay;
 class UGameViewportClient;
 
+/** Fired when a spoken line is presented. TextKey is the LanText key of the line ("reporter.<Day>.intro", "event.<id>.anchor", "anchor.generic.N"); Audio plays the matching clip. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanVoiceLine, FName /*TextKey*/);
+
 UCLASS()
 class ULanUiManager : public UGameInstanceSubsystem
 {
@@ -57,6 +60,14 @@ public:
 	 */
 	void PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 
+	/**
+	 * Reporter intro shown BEFORE beat 0 (the GameMode calls it when the broadcast starts and delays beat 0 by IntroSeconds; the manager never calls it).
+	 * Headline = reporter.<Day>.intro (typewriter), ticker = "<ui.broadcast.live_report> - <reporter.<Day>.name>", feed reset like beat 0
+	 * (meter 0, chat cleared), reporter badge shown, OnVoiceLine("reporter.<Day>.intro"). DayIndex is clamped to 1..7.
+	 * PresentBeat() (any beat) ends the intro and overwrites it.
+	 */
+	void PresentIntro(int32 DayIndex);
+
 	/** Settings plumbing (volume callbacks etc.). Fullscreen defaults to UGameUserSettings. */
 	FLanSettingsBinding SettingsBinding;
 
@@ -64,6 +75,8 @@ public:
 	FOnLanUiFeedback OnFeedback;
 	/** Broadcast overlay speed button (1 or 2). Main binds this to time dilation; Speed resets to 1 when the day's broadcast screen closes. */
 	FOnLanUiSpeed OnSpeed;
+	/** Audio hook: a voice line is being presented (reporter intro, anchor ticker line). Payload is its text key. */
+	FOnLanVoiceLine OnVoiceLine;
 
 	/** Factory shared with the preview actor. */
 	static TSubclassOf<ULanScreenBase> ClassFor(ELanUiScreen Screen);
@@ -77,6 +90,8 @@ private:
 	void HandleViewChanged();
 	/** Clears Pending feed + UsedChat and restores speed 1 (OnSpeed). Called on phase change into/out of Broadcast. */
 	void ResetFeed();
+	/** Clears the reporter intro state (badge, typewriter, font) in Pending and the live overlay. */
+	void EndIntro();
 	APlayerController* GetPC() const;
 
 	ILanRunView* View = nullptr;

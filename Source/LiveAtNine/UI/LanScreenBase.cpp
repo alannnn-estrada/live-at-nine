@@ -140,7 +140,7 @@ void ULanHostWidget::Track(FName Key, float To, float DurSec, float DelaySec, FE
 void ULanHostWidget::CountText(UTextBlock* Text, FName Key, float To, float From, int32 Decimals, bool bSign, const FText& Format, float DelaySec)
 {
 	const float Scale = FMath::Pow(10.f, static_cast<float>(Decimals));
-	Track(Key, To, 0.6f, DelaySec, &LanMotion::EaseOutQuad,
+	Track(Key, To, CountDur, DelaySec, &LanMotion::EaseOutQuad,
 		[Weak = TWeakObjectPtr<UTextBlock>(Text), Scale, Decimals, bSign, Format, Last = MAX_int32](float V) mutable -> bool
 		{
 			UTextBlock* T = Weak.Get();
@@ -161,7 +161,7 @@ void ULanHostWidget::CountText(UTextBlock* Text, FName Key, float To, float From
 
 void ULanHostWidget::AnimateBar(const FLanBar& InBar, FName Key, float Pct01, float DelaySec)
 {
-	Track(Key, FMath::Clamp(Pct01, 0.f, 1.f), 0.6f, DelaySec, &LanMotion::EaseOutQuad,
+	Track(Key, FMath::Clamp(Pct01, 0.f, 1.f), CountDur, DelaySec, &LanMotion::EaseOutQuad,
 		[F = TWeakObjectPtr<UHorizontalBoxSlot>(InBar.Fill), R = TWeakObjectPtr<UHorizontalBoxSlot>(InBar.Rest)](float V) -> bool
 		{
 			if (!F.IsValid() || !R.IsValid())
@@ -197,6 +197,20 @@ void ULanHostWidget::BounceButton(UButton* Button, float Peak)
 		if (R && R->MotionTarget.Get() == Button)
 		{
 			R->Bounce(Peak);
+			return;
+		}
+	}
+}
+
+void ULanHostWidget::HoverStyle(UButton* Button, float LiftPx, float TiltDeg, float HoverScale)
+{
+	for (ULanClickRelay* R : Relays)
+	{
+		if (R && R->MotionTarget.Get() == Button)
+		{
+			R->LiftPx = LiftPx;
+			R->TiltDeg = TiltDeg;
+			R->HoverScale = HoverScale;
 			return;
 		}
 	}
@@ -296,6 +310,8 @@ UButton* ULanHostWidget::ClickPanel(UWidget* Content, const FLinearColor& Fill, 
 	};
 	R->MotionTarget = B;
 	R->Scale.X = 1.f;
+	R->Lift.X = 0.f;
+	R->Lift.Target = 0.f;
 	Relays.Add(R);
 	B->OnClicked.AddDynamic(R, &ULanClickRelay::HandleClick);
 	B->OnHovered.AddDynamic(R, &ULanClickRelay::HandleHover);

@@ -68,9 +68,14 @@ public:
 	UFUNCTION()
 	void HandleFloat(float V) { if (OnFloat) { OnFloat(V); } }
 
-	// ---- button motion: hover 1.05, press squash 0.94, spring back (render scale only) ----
+	// ---- button motion: hover 1.05, press squash 0.94, spring back (render transform only) ----
 	TWeakObjectPtr<UWidget> MotionTarget;
 	LanMotion::FSpring Scale;
+	/** Optional hover lift/tilt (cards): Lift spring runs 0 (rest) .. 1 (hovered), pressed returns to 0. */
+	LanMotion::FSpring Lift;
+	float LiftPx = 0.f;
+	float TiltDeg = 0.f;
+	float HoverScale = 1.05f;
 	bool bHover = false;
 	bool bDown = false;
 	bool bMoving = false;
@@ -86,9 +91,12 @@ public:
 
 	void Retarget()
 	{
-		Scale.Target = LanMotion::ReduceMotion() ? 1.f : (bDown ? 0.94f : (bHover ? 1.05f : 1.f));
+		Scale.Target = LanMotion::ReduceMotion() ? 1.f : (bDown ? 0.94f : (bHover ? HoverScale : 1.f));
 		Scale.Stiffness = bDown ? 700.f : 420.f; // press is snappy, release springs back loose
 		Scale.Damping = bDown ? 32.f : 18.f;
+		Lift.Target = (!LanMotion::ReduceMotion() && bHover && !bDown) ? 1.f : 0.f;
+		Lift.Stiffness = bDown ? 700.f : 300.f;
+		Lift.Damping = bDown ? 32.f : 14.f; // underdamped: the card lifts with a little overshoot
 		bMoving = true;
 	}
 	/** Kick the spring (tone chip bounce): jump to Peak, spring back. */
@@ -113,8 +121,10 @@ public:
 			bMoving = false;
 			return;
 		}
-		bMoving = Scale.Step(Dt);
-		LanMotion::SetXform(T, FVector2D::ZeroVector, Scale.X, 0.f);
+		const bool bScaleMoving = Scale.Step(Dt);
+		const bool bLiftMoving = Lift.Step(Dt);
+		bMoving = bScaleMoving || bLiftMoving;
+		LanMotion::SetXform(T, FVector2D(0.f, -LiftPx * Lift.X), Scale.X, TiltDeg * Lift.X);
 	}
 };
 
@@ -189,6 +199,10 @@ protected:
 	void AddLoop(FName Key, TFunction<bool(float)> Fn);
 	/** Squash/overshoot a ClickPanel button (tone chip selected). */
 	void BounceButton(UButton* Button, float Peak = 1.18f);
+	/** Card-style hover for a ClickPanel button: lifts LiftPx up, tilts TiltDeg, scales to HoverScale (spring). Pressed squashes. */
+	void HoverStyle(UButton* Button, float LiftPx, float TiltDeg, float HoverScale = 1.03f);
+	/** Seconds a CountText / AnimateBar tween takes (screens derive "after the numbers settle" delays from it). */
+	static constexpr float CountDur = 0.6f;
 
 private:
 	struct FTrack

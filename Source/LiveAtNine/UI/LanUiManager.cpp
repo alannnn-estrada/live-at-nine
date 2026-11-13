@@ -369,8 +369,45 @@ namespace
 	}
 }
 
+void ULanUiManager::EndIntro()
+{
+	if (!Pending.bIntro)
+	{
+		return;
+	}
+	Pending.bIntro = false;
+	Pending.ReporterName = FText::GetEmpty();
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->SetIntro(false, FText::GetEmpty());
+	}
+}
+
+void ULanUiManager::PresentIntro(int32 DayIndex)
+{
+	const int32 Day = FMath::Clamp(DayIndex, 1, 7);
+	const FName IntroKey(*FString::Printf(TEXT("reporter.%d.intro"), Day));
+	const FText Name = LanText::T(FName(*FString::Printf(TEXT("reporter.%d.name"), Day)));
+
+	// Same reset as beat 0 of PresentBeat (the headline is replaced below, so no empty flash).
+	UsedChat.Reset();
+	SetMeter(0.f);
+	ClearChat();
+	SetTicker(FText::Format(INVTEXT("{0} - {1}"), LanText::T(FName("ui.broadcast.live_report")), Name));
+	SetHeadline(LanText::T(IntroKey));
+
+	Pending.bIntro = true;
+	Pending.ReporterName = Name;
+	if (ULanBroadcastOverlay* B = Cast<ULanBroadcastOverlay>(Current))
+	{
+		B->SetIntro(true, Name); // badge + typewriter (the headline is already set)
+	}
+	OnVoiceLine.Broadcast(IntroKey);
+}
+
 void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
 {
+	EndIntro(); // the reporter intro (if any) gives way to the beat feed
 	if (BeatIndex == 0)
 	{
 		// New broadcast: drop whatever the previous one left.
@@ -411,7 +448,19 @@ void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone 
 	}
 
 	// Ticker: the event's own anchor line, else a generic one.
-	SetTicker(Row.AnchorLine.IsEmpty() ? LanText::T(NumberedKey(TEXT("anchor.generic"), Rng.RandRange(1, NumGenericAnchors))) : Row.AnchorLine);
+	// The voice line is announced with the TEXT KEY of the ticker line (Audio maps it to a clip).
+	FName AnchorKey;
+	if (Row.AnchorLine.IsEmpty())
+	{
+		AnchorKey = NumberedKey(TEXT("anchor.generic"), Rng.RandRange(1, NumGenericAnchors));
+		SetTicker(LanText::T(AnchorKey));
+	}
+	else
+	{
+		AnchorKey = FName(*FString::Printf(TEXT("event.%s.anchor"), *Row.Id.ToString()));
+		SetTicker(Row.AnchorLine);
+	}
+	OnVoiceLine.Broadcast(AnchorKey);
 
 	if (!View)
 	{

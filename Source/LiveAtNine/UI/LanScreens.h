@@ -74,6 +74,9 @@ protected:
 
 private:
 	UWidget* StatRow(ELanUiStat Stat, const FLanStats& Now, const FLanStats& Delta);
+
+	/** The stamp impact (ui.stamp feedback) fires once per screen, not on every Rebuild(). */
+	bool bStampImpact = false;
 };
 
 UCLASS()
