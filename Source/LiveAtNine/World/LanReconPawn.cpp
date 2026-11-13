@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputCoreTypes.h"
+#include "UI/LanUiMotion.h"
 #include "World/LanWorldMotion.h"
 
 namespace
@@ -81,6 +82,7 @@ void ALanReconPawn::SetActive(const bool bInActive)
 
 void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDistance, const float InYawOffsetDeg)
 {
+	const bool bReduceMotion = LanMotion::ReduceMotion();
 	if (!bBroadcastFocused)
 	{
 		BroadcastHomeFocusPoint = CurrentFocusPoint;
@@ -94,7 +96,7 @@ void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDist
 	BroadcastTransitionStartYaw = CurrentYaw;
 	BroadcastTransitionStartPitch = CurrentPitch;
 	BroadcastTransitionElapsed = 0.0f;
-	bBroadcastTransition = true;
+	bBroadcastTransition = !bReduceMotion;
 	bBroadcastFocused = true;
 	bBroadcastReturning = false;
 	BroadcastBaseYaw = BroadcastHomeYaw + InYawOffsetDeg;
@@ -104,6 +106,17 @@ void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDist
 	TargetDistance = FMath::Clamp(InDistance > 0.0f ? InDistance : BroadcastFocusDistance, 600.0f, 4000.0f);
 	TargetYaw = BroadcastBaseYaw;
 	TargetPitch = FMath::Clamp(BroadcastFocusPitch, 20.0f, 80.0f);
+	if (bReduceMotion)
+	{
+		CurrentFocusPoint = TargetFocusPoint;
+		CurrentDistance = TargetDistance;
+		CurrentYaw = TargetYaw;
+		CurrentPitch = TargetPitch;
+		FocusVelocity = FVector::ZeroVector;
+		DistanceVelocity = 0.0f;
+		YawVelocity = 0.0f;
+		PitchVelocity = 0.0f;
+	}
 	bRmbDown = false;
 	bMmbDown = false;
 	bShiftDown = false;
@@ -124,6 +137,17 @@ void ALanReconPawn::EndBroadcastFocus(const bool bWide)
 	TargetDistance = bWide ? BroadcastHomeDistance : CurrentDistance;
 	TargetYaw = BroadcastHomeYaw;
 	TargetPitch = BroadcastHomePitch;
+	if (LanMotion::ReduceMotion())
+	{
+		CurrentFocusPoint = TargetFocusPoint;
+		CurrentDistance = TargetDistance;
+		CurrentYaw = TargetYaw;
+		CurrentPitch = TargetPitch;
+		FocusVelocity = FVector::ZeroVector;
+		DistanceVelocity = 0.0f;
+		YawVelocity = 0.0f;
+		PitchVelocity = 0.0f;
+	}
 	BroadcastHomeFocusPoint = FVector::ZeroVector;
 	BroadcastHomeDistance = 0.0f;
 	BroadcastHomeYaw = 0.0f;
@@ -144,17 +168,37 @@ void ALanReconPawn::Tick(const float DeltaSeconds)
 		return;
 	}
 
+	const bool bReduceMotion = LanMotion::ReduceMotion();
 	if (bBroadcastFocused)
 	{
-		BroadcastDriftElapsed += DeltaSeconds;
-		BroadcastSwayElapsed += DeltaSeconds;
-		if (!bBroadcastTransition)
+		if (!bReduceMotion)
 		{
-			TargetYaw = BroadcastBaseYaw + BroadcastDriftDegreesPerSecond * BroadcastDriftElapsed;
+			BroadcastDriftElapsed += DeltaSeconds;
+			BroadcastSwayElapsed += DeltaSeconds;
+			if (!bBroadcastTransition)
+			{
+				TargetYaw = BroadcastBaseYaw + BroadcastDriftDegreesPerSecond * BroadcastDriftElapsed;
+			}
+		}
+		else
+		{
+			TargetYaw = BroadcastBaseYaw;
 		}
 	}
 
-	if (bBroadcastTransition)
+	if (bReduceMotion)
+	{
+		CurrentFocusPoint = TargetFocusPoint;
+		CurrentDistance = TargetDistance;
+		CurrentYaw = TargetYaw;
+		CurrentPitch = TargetPitch;
+		FocusVelocity = FVector::ZeroVector;
+		DistanceVelocity = 0.0f;
+		YawVelocity = 0.0f;
+		PitchVelocity = 0.0f;
+		bBroadcastTransition = false;
+	}
+	else if (bBroadcastTransition)
 	{
 		BroadcastTransitionElapsed += DeltaSeconds;
 		const float Alpha = LanWorldMotion::EaseInOutCubic(BroadcastTransitionElapsed / FMath::Max(BroadcastFocusTransitionSeconds, KINDA_SMALL_NUMBER));
@@ -181,7 +225,7 @@ void ALanReconPawn::Tick(const float DeltaSeconds)
 	}
 
 	FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f); // UE pitch > 0 looks UP; the orbit camera must look down
-	if (bBroadcastFocused)
+	if (bBroadcastFocused && !bReduceMotion)
 	{
 		const float SwayWave = BroadcastSwayElapsed * UE_TWO_PI * BroadcastSwayHz;
 		CameraRotation.Pitch += FMath::Sin(SwayWave) * BroadcastSwayDegrees;

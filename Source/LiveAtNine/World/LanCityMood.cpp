@@ -13,6 +13,7 @@
 #include "Math/RandomStream.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "UI/LanUiMotion.h"
 #include "World/LanAmbientMotion.h"
 
 namespace
@@ -470,6 +471,7 @@ void ALanCityMood::RestoreEnvironment()
 
 void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 {
+	const bool bReduceMotion = LanMotion::ReduceMotion();
 	if (TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(TEXT("Cat")))
 	{
 		UInstancedStaticMeshComponent* Pool = Existing->Get();
@@ -482,7 +484,11 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 			{
 				bAnyCatVisible = true;
 			}
-			if (Index < TargetCatCount)
+			if (bReduceMotion)
+			{
+				CatHopElapsed[Index] = -1.0f;
+			}
+			else if (Index < TargetCatCount)
 			{
 				if (CatHopElapsed[Index] >= 0.0f)
 				{
@@ -509,8 +515,8 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 				CatHopElapsed[Index] = -1.0f;
 			}
 			FTransform Transform = CatTransforms[Index];
-			Transform.AddToTranslation(FVector(0.0f, 0.0f, CatHopHeight(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
-			Transform.SetScale3D(FVector(CatScales[Index]) * CatHopScale(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index]));
+			Transform.AddToTranslation(FVector(0.0f, 0.0f, bReduceMotion ? 0.0f : CatHopHeight(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
+			Transform.SetScale3D(FVector(CatScales[Index]) * (bReduceMotion ? FVector::OneVector : CatHopScale(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
 			Pool->UpdateInstanceTransform(Index, Transform, false, false, true);
 		}
 		Pool->MarkRenderStateDirty();

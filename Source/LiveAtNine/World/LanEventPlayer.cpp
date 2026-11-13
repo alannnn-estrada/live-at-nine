@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "UI/LanUiMotion.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/LanWorldMotion.h"
 
@@ -58,7 +59,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ApplyToneTint(ActivePool, Tone);
 	for (int32 Index = 0; Index < ActiveCount; ++Index)
 	{
-		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, FVector::ZeroVector));
+		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, LanMotion::ReduceMotion() ? FVector(PropScale) : FVector::ZeroVector));
 	}
 
 	if (ActiveRow.Duration <= 0.0f)
@@ -225,7 +226,8 @@ void ALanEventPlayer::UpdatePattern()
 		ActivePool->SetVisibility(true);
 	}
 
-	const float EventScale = LanWorldMotion::EventScaleEnvelope(ActiveElapsed, ActiveRow.Duration);
+	const bool bReduceMotion = LanMotion::ReduceMotion();
+	const float EventScale = bReduceMotion ? 1.0f : LanWorldMotion::EventScaleEnvelope(ActiveElapsed, ActiveRow.Duration);
 	for (int32 Index = 0; Index < ActiveCount; ++Index)
 	{
 		const float NormalizedIndex = ActiveCount > 0 ? static_cast<float>(Index) / static_cast<float>(ActiveCount) : 0.0f;
@@ -263,6 +265,10 @@ void ALanEventPlayer::UpdatePattern()
 			Scale = FVector(1.0f + 0.15f * FMath::Sin(Alpha * PI), 1.0f + 0.15f * FMath::Sin(Alpha * PI), 1.0f + 0.25f * FMath::Sin(Alpha * PI));
 			break;
 		}
+		if (bReduceMotion)
+		{
+			Scale = FVector::OneVector;
+		}
 
 		ActivePool->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Location, Scale * (PropScale * EventScale)), false, false, true);
 	}
@@ -271,7 +277,7 @@ void ALanEventPlayer::UpdatePattern()
 
 void ALanEventPlayer::ApplyCameraShake() const
 {
-	if (ActiveRow.ShakeAmount <= 0.0f || !GetWorld())
+	if (LanMotion::ReduceMotion() || ActiveRow.ShakeAmount <= 0.0f || !GetWorld())
 	{
 		return;
 	}

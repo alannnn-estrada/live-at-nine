@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Actor.h"
+#include "UI/LanUiMotion.h"
 
 ULanAmbientMotion::ULanAmbientMotion()
 {
@@ -39,6 +40,10 @@ void ULanAmbientMotion::InitializeFromOwner()
 	bSway = GetOwner()->ActorHasTag(TEXT("Sway"));
 	bBob = GetOwner()->ActorHasTag(TEXT("Bob"));
 	bSpin = GetOwner()->ActorHasTag(TEXT("Spin"));
+	if (LanMotion::ReduceMotion())
+	{
+		Mesh->SetRelativeLocationAndRotation(BaseLocation, BaseRotation);
+	}
 	SetComponentTickEnabled(bSway || bBob || bSpin);
 }
 
@@ -47,6 +52,11 @@ void ULanAmbientMotion::TickComponent(const float DeltaTime, const ELevelTick Ti
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (!Mesh)
 	{
+		return;
+	}
+	if (LanMotion::ReduceMotion())
+	{
+		Mesh->SetRelativeLocationAndRotation(BaseLocation, BaseRotation);
 		return;
 	}
 
