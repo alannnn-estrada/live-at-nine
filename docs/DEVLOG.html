@@ -120,5 +120,9 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 </li><li>
 <strong>What failed or surprised us:</strong> (1) Meshy ignored our polygon target until <code>should_remesh</code> was set: the first 3 models were 0.6-2.2M triangles (wasted credits, rejected). (2) Image-to-3D from a single crop invents the hidden sides, so buildings are best seen from the front. (3) Meshy balance is 350, not the 1000 the plan assumed, so generation stopped after this kit.
 </li><li>
+<strong>Fear mood boost (Day 2, later):</strong> the max-Fear look was too subtle next to the new city, so fog density, vignette and desaturation were pushed (0.014-&gt;0.022, 0.75-&gt;0.95, saturation 0.6-&gt;0.35). At Fear 100 the whole toy town goes grey-mauve (docs/art/2026-11-12/diorama_fear100.png vs diorama_fear0.png); the automation suite still passes 34/34.
+</li><li>
+<strong>Android attempt (Day 2, later):</strong> asked to build for Android. The SDK/NDK are installed, but UAT stops at once with "Missing files required to build Android targets" because the engine install lacks the Android target platform component; needs a Launcher change by the human. Android runtime settings (arm64, Vulkan, landscape) and touch-as-mouse are already committed. Open risk: the project is set up for desktop rendering (Lumen/Substrate), so the mobile look is untested.
+</li><li>
 <strong>Still open:</strong> the sky gradient, the flat sidewalk colour (palette has no grey), event props look small in close-ups, and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
 </li></ul></main></body></html>
