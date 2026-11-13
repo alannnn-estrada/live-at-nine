@@ -6,6 +6,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UI/LanUiMotion.h"
 #include "World/LanWorldMotion.h"
 
 ALanHotspot::ALanHotspot()
@@ -82,6 +83,7 @@ void ALanHotspot::BeginPlay()
 
 void ALanHotspot::SetFilmed(const bool bInFilmed)
 {
+	const bool bReduceMotion = LanMotion::ReduceMotion();
 	const bool bWasFilmed = bFilmed;
 	bFilmed = bInFilmed;
 	PulseTime = 0.0f;
@@ -89,10 +91,10 @@ void ALanHotspot::SetFilmed(const bool bInFilmed)
 	HoverScale = 1.0f;
 	HoverScaleVelocity = 0.0f;
 	bHovered = false;
-	bPopActive = bFilmed && !bWasFilmed;
+	bPopActive = !bReduceMotion && bFilmed && !bWasFilmed;
 	PopElapsed = 0.0f;
 	GlowMesh->SetRelativeLocation(GlowBaseLocation);
-	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? 1.4f : 1.0f)));
+	GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? (bReduceMotion ? FilmedScaleMultiplier : 1.4f) : 1.0f)));
 	FilmedAccentMesh->SetRelativeLocation(FilmedAccentLocation);
 	FilmedAccentMesh->SetRelativeScale3D(FilmedAccentScale);
 	FilmedAccentMesh->SetVisibility(bFilmed);
@@ -100,7 +102,7 @@ void ALanHotspot::SetFilmed(const bool bInFilmed)
 
 	if (GlowMaterial)
 	{
-		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.0f : PulseMaxGlow);
+		GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.0f : (bReduceMotion ? PulseMinGlow : PulseMaxGlow));
 		GlowMaterial->SetVectorParameterValue(TEXT("Color"), bFilmed ? FilmedColor : UnfilmedColor);
 	}
 	if (FilmedAccentMaterial)
@@ -113,6 +115,21 @@ void ALanHotspot::SetFilmed(const bool bInFilmed)
 void ALanHotspot::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (LanMotion::ReduceMotion())
+	{
+		bPopActive = false;
+		PulseTime = 0.0f;
+		IdleTime = 0.0f;
+		HoverScale = bHovered ? HoverScaleMultiplier : 1.0f;
+		HoverScaleVelocity = 0.0f;
+		GlowMesh->SetRelativeLocation(GlowBaseLocation);
+		GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * (bFilmed ? FilmedScaleMultiplier : HoverScale)));
+		if (GlowMaterial)
+		{
+			GlowMaterial->SetScalarParameterValue(TEXT("Glow"), bFilmed ? 0.0f : PulseMinGlow);
+		}
+		return;
+	}
 
 	if (bPopActive)
 	{
@@ -167,7 +184,15 @@ void ALanHotspot::HandleBeginCursorOver(AActor* TouchedActor)
 	if (TouchedActor == this && !bFilmed)
 	{
 		bHovered = true;
-		SetActorTickEnabled(true);
+		if (LanMotion::ReduceMotion())
+		{
+			HoverScale = HoverScaleMultiplier;
+			GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale * HoverScale));
+		}
+		else
+		{
+			SetActorTickEnabled(true);
+		}
 	}
 }
 
@@ -176,6 +201,11 @@ void ALanHotspot::HandleEndCursorOver(AActor* TouchedActor)
 	if (TouchedActor == this)
 	{
 		bHovered = false;
+		if (!bFilmed && LanMotion::ReduceMotion())
+		{
+			HoverScale = 1.0f;
+			GlowMesh->SetRelativeScale3D(FVector(UnfilmedScale));
+		}
 		if (bFilmed && !bPopActive)
 		{
 			SetActorTickEnabled(false);
