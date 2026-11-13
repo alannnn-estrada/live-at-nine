@@ -14,9 +14,24 @@ class UTextBlock;
 class ULanSlotWidget;
 class ULanCardWidget;
 
+/** EXP soft-newsroom: host with a layered "soft surface" builder (shadow + frame + upper-edge highlight), Edit screen only. */
+UCLASS(Abstract)
+class ULanSoftHostWidget : public ULanHostWidget
+{
+	GENERATED_BODY()
+
+protected:
+	/**
+	 * Wraps Content in Overlay[shadow, Frame, highlight]. Frame (out) is the bordered body; callers restyle it via SetBrush.
+	 * Shadow is a render-transform offset and the highlight lives in Pad, so layout size equals a plain Panel().
+	 */
+	UWidget* SoftSurface(UWidget* Content, const FLinearColor& Fill, float Radius, float OutlineWidth, FMargin Pad,
+		const FLinearColor& Highlight, float ShadowAlpha, float ShadowDrop, UBorder*& OutFrame);
+};
+
 /** One event card: click selects, drag starts a drag-drop (payload = this widget). */
 UCLASS()
-class ULanCardWidget : public ULanHostWidget
+class ULanCardWidget : public ULanSoftHostWidget
 {
 	GENERATED_BODY()
 
@@ -46,7 +61,7 @@ private:
 
 /** Storyboard slot: drop target + click target. */
 UCLASS()
-class ULanSlotWidget : public ULanHostWidget
+class ULanSlotWidget : public ULanSoftHostWidget
 {
 	GENERATED_BODY()
 
