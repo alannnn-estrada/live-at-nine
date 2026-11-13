@@ -53,13 +53,20 @@ bool FLanWorldMotionFunnelTest::RunTest(const FString& Parameters)
 	for (int32 Layer = 0; Layer < 8; ++Layer)
 	{
 		float LayerRadius = 0.0f;
+		FVector2D Centroid = FVector2D::ZeroVector;
 		const float LayerHeight = Transforms[Layer * 10 + 1].GetLocation().Z;
 		TestTrue("funnel has stacked layers", LayerHeight > PreviousHeight);
 		for (int32 Index = Layer * 10; Index < (Layer + 1) * 10; ++Index)
 		{
 			const FVector Location = Transforms[Index].GetLocation();
 			TestTrue("funnel location is finite", FMath::IsFinite(Location.X) && FMath::IsFinite(Location.Y) && FMath::IsFinite(Location.Z));
-			LayerRadius += FMath::Sqrt(Location.X * Location.X + Location.Y * Location.Y);
+			Centroid += FVector2D(Location.X, Location.Y) / 10.0f;
+		}
+		// Radius around the layer's own centre (the axis wanders and sways, so measure relative to it).
+		for (int32 Index = Layer * 10; Index < (Layer + 1) * 10; ++Index)
+		{
+			const FVector Location = Transforms[Index].GetLocation();
+			LayerRadius += FVector2D(Location.X - Centroid.X, Location.Y - Centroid.Y).Size();
 		}
 		LayerRadius /= 10.0f;
 		TestTrue("funnel radius grows with height", Layer == 0 || LayerRadius > PreviousRadius);

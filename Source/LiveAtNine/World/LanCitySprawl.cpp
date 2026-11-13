@@ -321,7 +321,7 @@ void ALanCitySprawl::AddPark(const FVector2D& Center, const int32 Ring, const FI
 {
 	AddMesh(TEXT("tree_big"), Center + FVector2D(-170.0f, -150.0f), 0.0f, FVector(3.0f, 3.0f, 3.2f), Ring);
 	AddMesh(TEXT("tree_small"), Center + FVector2D(170.0f, 150.0f), 20.0f, FVector(2.6f, 2.6f, 2.8f), Ring);
-	AddMesh(DeterministicPick(Seed, Grid, 2) == 0 ? FName(TEXT("fountain")) : FName(TEXT("bench")), Center, 90.0f,
+	AddMesh(LanCitySprawl::DeterministicPick(Seed, Grid, 2) == 0 ? FName(TEXT("fountain")) : FName(TEXT("bench")), Center, 90.0f,
 		FVector(2.4f, 2.4f, 2.4f), Ring);
 }
 

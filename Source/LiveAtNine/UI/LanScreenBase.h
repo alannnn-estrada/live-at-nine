@@ -140,6 +140,9 @@ class ULanHostWidget : public UUserWidget
 public:
 	FOnLanUiFeedback OnFeedback;
 
+	/** Count-up duration in seconds (public: the debrief stamp timing reads it). */
+	static constexpr float CountDur = 0.6f;
+
 	/** Rebuild the tree from BuildContent(). */
 	void Rebuild();
 
@@ -202,7 +205,6 @@ protected:
 	/** Card-style hover for a ClickPanel button: lifts LiftPx up, tilts TiltDeg, scales to HoverScale (spring). Pressed squashes. */
 	void HoverStyle(UButton* Button, float LiftPx, float TiltDeg, float HoverScale = 1.03f);
 	/** Seconds a CountText / AnimateBar tween takes (screens derive "after the numbers settle" delays from it). */
-	static constexpr float CountDur = 0.6f;
 
 private:
 	struct FTrack

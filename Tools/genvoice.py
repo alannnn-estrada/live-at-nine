@@ -1,6 +1,7 @@
 """Generate bilingual reporter/anchor voice clips with fal ElevenLabs TTS."""
 import argparse, csv, io, json, os, struct, sys, time, wave
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -8,9 +9,9 @@ from _log import log_use
 
 MODEL = "fal-ai/elevenlabs/tts/multilingual-v2"
 REPORTER_VOICES = {
-    "reporter.1": "Rachel", "reporter.2": "Antoni", "reporter.3": "Josh",
-    "reporter.4": "Bella", "reporter.5": "Adam", "reporter.6": "Elli",
-    "reporter.7": "Domi",
+    "reporter.1": "Rachel", "reporter.2": "Sarah", "reporter.3": "Charlie",
+    "reporter.4": "Laura", "reporter.5": "George", "reporter.6": "Jessica",
+    "reporter.7": "Brian",
 }
 STUDIO_ANCHOR_VOICE = "Daniel"
 PRICE_PER_1000_CHARS = 0.10
@@ -90,7 +91,10 @@ def main():
             if status.get("status") in ("FAILED", "CANCELED"):
                 print("FAILED", item[4], status); del pending[job_id]; continue
             if status.get("status") != "COMPLETED": continue
-            result = api(q["response_url"], key); audio_url = result["audio"]["url"]
+            try:
+                result = api(q["response_url"], key); audio_url = result["audio"]["url"]
+            except HTTPError as e:
+                print("FAILED", item[4].name, e.code, e.read()[:300]); del pending[job_id]; continue
             with urlopen(Request(audio_url), timeout=120) as response: data = response.read()
             wav = wav_bytes(data)
             if wav is None:

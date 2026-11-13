@@ -138,7 +138,7 @@ namespace
 		{
 			const float Step = bGiantCat ? Footfall : (bReduceMotion ? 0.0f : FMath::Abs(FMath::Sin(MotionTime * FMath::Max(Speed, 1.0f))));
 			const float Size = bGiantCat ? 1.8f : 1.0f;
-			Out[Index] = FTransform(FRotator(0.0f, bGiantCat && !bReduceMotion ? FMath::Sin(MotionTime * 0.3f) * 4.0f : 0.0f), FVector(0.0f, 0.0f, Step * Radius * (bGiantCat ? 0.08f : 0.15f)), FVector(Size + Step * 0.12f, Size - Step * 0.08f, Size + Step * 0.20f));
+			Out[Index] = FTransform(FRotator(0.0f, bGiantCat && !bReduceMotion ? FMath::Sin(MotionTime * 0.3f) * 4.0f : 0.0f, 0.0f), FVector(0.0f, 0.0f, Step * Radius * (bGiantCat ? 0.08f : 0.15f)), FVector(Size + Step * 0.12f, Size - Step * 0.08f, Size + Step * 0.20f));
 		}
 	}
 
@@ -546,7 +546,7 @@ void ALanEventPlayer::UpdatePattern()
 		{
 			FrameTransforms[Index - ActiveDarkCount] = FrameTransforms[Index];
 		}
-		FrameTransforms.SetNum(ActivePrimaryCount, false);
+		FrameTransforms.SetNum(ActivePrimaryCount, EAllowShrinking::No);
 	}
 
 	ApplyTransforms(ActivePool, FrameTransforms, EventScale, false);
