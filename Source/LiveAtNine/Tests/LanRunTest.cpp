@@ -413,6 +413,8 @@ LAN_RUN_TEST(FLanRunDataFiles, "DataFiles")
 	TestTrue("CSV data loads", bOk);
 
 	const FLanTables D = FLanTables::MakeDefault();
+	TestEqual("IntroSeconds from Tuning.csv", T.IntroSeconds, 8.f);
+	TestEqual("IntroSeconds default", FLanTables::MakeDefault().IntroSeconds, 8.f);
 	TestEqual("7 days", T.Days.Num(), 7);
 	TestEqual("4 contracts", T.Contracts.Num(), 4);
 	for (int32 i = 0; i < 7 && i < T.Days.Num(); ++i)

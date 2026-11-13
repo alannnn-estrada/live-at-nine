@@ -44,4 +44,13 @@ bool FLanAudioMapTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanAudioVoiceNameTest, "LiveAtNine.Audio.VoiceName", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanAudioVoiceNameTest::RunTest(const FString& Parameters)
+{
+	TestEqual("en", LanAudio::VoiceAssetName(FName("reporter.3.intro"), ELanLanguage::English).ToString(), FString(TEXT("voice_en_reporter_3_intro")));
+	TestEqual("es", LanAudio::VoiceAssetName(FName("event.hurricane.anchor"), ELanLanguage::Spanish).ToString(), FString(TEXT("voice_es_event_hurricane_anchor")));
+	TestEqual("no dots", LanAudio::VoiceAssetName(FName("anchor.generic.2"), ELanLanguage::English).ToString().Contains(TEXT(".")), false);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

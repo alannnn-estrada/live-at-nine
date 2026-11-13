@@ -161,6 +161,7 @@ struct FLanTables
 	float FinaleDeltaMult = 0.f;        // complication finale: Rating/segment/beat x this before quota (2); not deltas
 	float FinaleMinTags = 0.f;          // complication finale: distinct tags needed across the 3 beats (3)
 	float HeroTrustMin = 0.f;           // contract success + Trust >= this => hero, else mogul (50)
+	float IntroSeconds = 8.f;           // reporter intro before broadcast beat 0 (optional key: 8 if absent)
 
 	const FLanEventRow* FindEvent(FName Id) const { return Events.Find(Id); }
 	const FLanContractDef* FindContract(FName Id) const { return Contracts.FindByPredicate([Id](const FLanContractDef& C) { return C.Id == Id; }); }
