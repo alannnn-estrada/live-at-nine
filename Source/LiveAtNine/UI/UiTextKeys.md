@@ -65,6 +65,8 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.broadcast.rating | RATING |
 | ui.broadcast.speed | {0}x |
 | ui.broadcast.skip | Skip |
+| ui.broadcast.live_report | LIVE REPORT (reporter badge + intro ticker) |
+| reporter.<1-7>.name / .intro | Reporter name / intro line (Reporter.csv) |
 | ui.debrief.title | Day {0} report |
 | ui.debrief.rating | Rating |
 | ui.debrief.passed | Quota {0}: passed |
@@ -88,6 +90,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.settings.resume | Resume |
 | ui.settings.restart | Restart run |
 | ui.credits.title | Credits |
+| ui.credits.authors | Created by ... (first line under the title) |
 | ui.credits.team | Made for the Epic AI MegaJam 2026 |
 | ui.credits.engine | Built with Unreal Engine |
 | ui.credits.fonts | Fonts: Bungee and Nunito (SIL Open Font License) |

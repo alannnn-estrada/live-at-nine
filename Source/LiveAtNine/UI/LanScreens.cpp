@@ -4,12 +4,36 @@
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Overlay.h"
+#include "Components/ScaleBox.h"
+#include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 
 using namespace LanUi;
+
+namespace
+{
+	// Debrief count-up schedule: start delays (each tween then runs ULanHostWidget::CountDur). The PASS/FAIL stamp lands after all of them.
+	constexpr float DebriefRatingDelay = 0.1f;
+	constexpr float DebriefSegDelay = 0.1f;   // + DebriefRowStep per segment
+	constexpr float DebriefStatDelay = 0.15f; // + DebriefRowStep per stat row
+	constexpr float DebriefBarDelay = 0.3f;
+	constexpr float DebriefRowStep = 0.08f;
+	constexpr float StampBeat = 0.2f;         // pause between the last number settling and the stamp
+	constexpr float StampDur = 0.4f;          // slam tween (EaseOutBack)
+	constexpr float StampOvershoot = 1.6f;
+	constexpr float ShakeDur = 0.15f;
+	constexpr float ShakePx = 4.f;
+
+	float StampStart()
+	{
+		const float LastSeg = DebriefSegDelay + DebriefRowStep * 2.f;
+		const float LastStat = DebriefStatDelay + DebriefRowStep * 3.f;
+		return FMath::Max(FMath::Max(DebriefRatingDelay, LastSeg), FMath::Max(LastStat, DebriefBarDelay)) + ULanHostWidget::CountDur + StampBeat;
+	}
+}
 
 // ---------------------------------------------------------------------------------------------
 // Title
@@ -54,7 +78,6 @@ UWidget* ULanTitleScreen::BuildContent()
 	});
 	Menu(TEXT("ui.title.settings"), ELanUiScreen::Settings);
 	Menu(TEXT("ui.title.credits"), ELanUiScreen::Credits);
-	AddV(V, Txt(T(TEXT("ui.title.footer")), 16, Shadow(), false, ETextJustify::Center), FMargin(0.f, 40.f, 0.f, 0.f), false, HAlign_Center);
 	return ScreenFrame(V, 0.92f);
 }
 
@@ -63,19 +86,47 @@ UWidget* ULanTitleScreen::BuildContent()
 // ---------------------------------------------------------------------------------------------
 UWidget* ULanContractScreen::BuildContent()
 {
-	UVerticalBox* V = W<UVerticalBox>();
-	AddV(V, Txt(T(TEXT("ui.contract.header")), 44, Cream(), true, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
-	AddV(V, Txt(T(TEXT("ui.contract.sub")), 22, Key(), false, ETextJustify::Center, true), FMargin(0.f, 6.f, 0.f, 28.f), false, HAlign_Center);
+	// Entrance: header + subtitle drop in first, then the cards rise staggered (slide 40 px + fade + scale 0.92 -> 1, EaseOutBack).
+	// Each element animates its own wrapper (the card's button keeps its hover spring), so the whole-screen slide is off.
+	auto Enter = [this](UWidget* Target, FName Key_, float Delay, float Dur, float Rise, float FromScale, FEaseFn Ease)
+	{
+		Track(Key_, 1.f, Dur, Delay, Ease, [Weak = TWeakObjectPtr<UWidget>(Target), Rise, FromScale](float E) -> bool
+		{
+			UWidget* Tgt = Weak.Get();
+			if (!Tgt)
+			{
+				return false;
+			}
+			LanMotion::SetXform(Tgt, FVector2D(0.f, Rise * (1.f - E)), FromScale + (1.f - FromScale) * E, 0.f);
+			Tgt->SetRenderOpacity(FMath::Clamp(E * 2.5f, 0.f, 1.f));
+			return true;
+		}, 0.f);
+	};
 
+	UVerticalBox* V = W<UVerticalBox>();
+	UTextBlock* Header = Txt(T(TEXT("ui.contract.header")), 44, Cream(), true, ETextJustify::Center);
+	AddV(V, Header, FMargin(0.f), false, HAlign_Center);
+	Enter(Header, FName("contract.header"), 0.f, 0.3f, -24.f, 1.f, &LanMotion::EaseOutCubic);
+	UTextBlock* Sub = Txt(T(TEXT("ui.contract.sub")), 22, Key(), false, ETextJustify::Center, true);
+	AddV(V, Sub, FMargin(0.f, 8.f, 0.f, 40.f), false, HAlign_Center);
+	Enter(Sub, FName("contract.sub"), 0.06f, 0.3f, -24.f, 1.f, &LanMotion::EaseOutCubic);
+
+	constexpr float CardW = 310.f;
+	constexpr float CardGap = 22.f; // per side: 44 px between cards
 	UHorizontalBox* Row = W<UHorizontalBox>();
+	int32 Idx = 0;
 	for (const FLanUiContract& C : ULanUiSettings::Get()->Contracts)
 	{
 		const FName Id = C.Id;
 		const FName IconId = Id == FName("cats") ? FName("catparade") : Id == FName("panic") ? FName("crowd") : Id;
 		UVerticalBox* Face = W<UVerticalBox>();
-		AddV(Face, EventIcon(IconId), FMargin(0.f, 0.f, 0.f, 12.f), false, HAlign_Center);
-		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Id.ToString())), 30, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
-		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.desc"), *Id.ToString())), 20, false, ETextJustify::Center, true));
+		UScaleBox* IconScale = W<UScaleBox>(); // 96 px code-built glyph shown at 80
+		IconScale->SetContent(EventIcon(IconId));
+		AddV(Face, Sized(IconScale, 80.f, 80.f), FMargin(0.f, 0.f, 0.f, 20.f), false, HAlign_Center);
+		AddV(Face, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Id.ToString())), 28, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 16.f));
+		UTextBlock* Desc = InkTxt(T(FString::Printf(TEXT("contract.%s.desc"), *Id.ToString())), 18, false, ETextJustify::Center, true);
+		Desc->SetLineHeightPercentage(1.3f);
+		AddV(Face, Desc);
 		UButton* Card = ClickPanel(Face, Cream(), [this, Id]()
 		{
 			if (View)
@@ -83,12 +134,23 @@ UWidget* ULanContractScreen::BuildContent()
 				View->StartRun(Id);
 			}
 			Navigate(ELanUiScreen::Brief);
-		}, FName("ui.contract.pick"), FMargin(22.f));
-		AddH(Row, Sized(Card, 340.f, 300.f), FMargin(12.f, 0.f), false, VAlign_Fill);
+		}, FName("ui.contract.pick"), FMargin(28.f, 28.f));
+		HoverStyle(Card, 8.f, (Idx % 2 == 0) ? -1.f : 1.f, 1.03f);
+		// Fixed width, height grows with the text (never clips, even for Spanish); the row stretches the cards to equal height.
+		USizeBox* CardBox = W<USizeBox>();
+		CardBox->SetWidthOverride(CardW);
+		CardBox->SetMinDesiredHeight(330.f);
+		CardBox->SetContent(Card);
+		AddH(Row, CardBox, FMargin(CardGap, 0.f), false, VAlign_Fill);
+		Enter(CardBox,FName(*FString::Printf(TEXT("contract.card.%d"), Idx)), 0.2f + 0.08f * Idx, 0.5f, 40.f, 0.92f,
+			[](float T) { return LanMotion::EaseOutBack(T, 1.4f); });
+		++Idx;
 	}
 	AddV(V, Row, FMargin(0.f), false, HAlign_Center);
-	AddV(V, Button(T(TEXT("ui.common.back")), [this]() { Navigate(ELanUiScreen::Title); }, Cream(), 22), FMargin(0.f, 28.f, 0.f, 0.f), false, HAlign_Center);
-	return ScreenFrame(V, 0.92f);
+	AddV(V, Button(T(TEXT("ui.common.back")), [this]() { Navigate(ELanUiScreen::Title); }, Cream(), 22), FMargin(0.f, 40.f, 0.f, 0.f), false, HAlign_Center);
+	UWidget* Frame = ScreenFrame(V, 0.92f);
+	IntroBody = nullptr; // per-element entrance replaces the whole-content slide
+	return Frame;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -102,15 +164,19 @@ UWidget* ULanBriefScreen::BuildContent()
 	const FString CompKey = FString::Printf(TEXT("day.%d.complication"), Day);
 
 	UVerticalBox* V = W<UVerticalBox>();
-	AddV(V, InkTxt(T(TEXT("ui.brief.from")), 18), FMargin(0.f, 0.f, 0.f, 2.f));
-	AddV(V, InkTxt(FText::Format(T(TEXT("ui.common.day")), Num(Day)), 44, true), FMargin(0.f, 0.f, 0.f, 18.f));
-	AddV(V, InkTxt(T(TEXT("ui.brief.story")), 16));
-	AddV(V, InkTxt(T(StoryKey), 28, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 16.f));
+	AddV(V, InkTxt(T(TEXT("ui.brief.from")), 18), FMargin(0.f, 0.f, 0.f, 4.f));
+	AddV(V, InkTxt(FText::Format(T(TEXT("ui.common.day")), Num(Day)), 44, true), FMargin(0.f, 0.f, 0.f, 26.f));
+	AddV(V, InkTxt(T(TEXT("ui.brief.story")), 16), FMargin(0.f, 0.f, 0.f, 4.f));
+	UTextBlock* Story = InkTxt(T(StoryKey), 28, false, ETextJustify::Left, true);
+	Story->SetLineHeightPercentage(1.15f);
+	AddV(V, Story, FMargin(0.f, 0.f, 0.f, 24.f));
 	UTextBlock* QuotaText = Txt(FText::GetEmpty(), 30, Cream(), true);
 	CountText(QuotaText, FName("brief.quota"), static_cast<float>(Quota), 0.f, 0, false, T(TEXT("ui.brief.quota")), 0.2f);
-	AddV(V, Panel(QuotaText, Accent(), 12.f, 3.f, FMargin(16.f, 6.f)), FMargin(0.f, 0.f, 0.f, 16.f), false, HAlign_Left);
-	AddV(V, InkTxt(T(TEXT("ui.brief.complication")), 16));
-	AddV(V, InkTxt(T(CompKey), 24, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 24.f));
+	AddV(V, Panel(QuotaText, Accent(), 12.f, 3.f, FMargin(18.f, 8.f)), FMargin(0.f, 0.f, 0.f, 24.f), false, HAlign_Left);
+	AddV(V, InkTxt(T(TEXT("ui.brief.complication")), 16), FMargin(0.f, 0.f, 0.f, 4.f));
+	UTextBlock* Comp = InkTxt(T(CompKey), 24, false, ETextJustify::Left, true);
+	Comp->SetLineHeightPercentage(1.15f);
+	AddV(V, Comp, FMargin(0.f, 0.f, 0.f, 32.f));
 	AddV(V, Button(T(TEXT("ui.brief.roll")), [this]()
 	{
 		if (View)
@@ -118,7 +184,10 @@ UWidget* ULanBriefScreen::BuildContent()
 			View->BeginRecon();
 		}
 	}, Key(), 30), FMargin(0.f), false, HAlign_Right);
-	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 760.f), 0.7f, true);
+	// Entrance: the panel rises 40 px and fades/scales in (ScreenFrame's IntroBody tween, EaseOutCubic over 0.25 s).
+	UWidget* Frame = ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(44.f, 38.f)), 800.f), 0.7f, true);
+	IntroOffset = FVector2D(0.f, 40.f);
+	return Frame;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -175,7 +244,7 @@ UWidget* ULanDebriefScreen::StatRow(ELanUiStat Stat, const FLanStats& Now, const
 {
 	// Count up from the pre-broadcast value (Now - Delta); rows start 80 ms apart.
 	const int32 Idx = static_cast<int32>(Stat);
-	const float Delay = 0.15f + 0.08f * Idx;
+	const float Delay = DebriefStatDelay + DebriefRowStep * Idx;
 	const float To = StatValue(Now, Stat);
 	const float D = StatValue(Delta, Stat);
 	UTextBlock* Value = InkTxt(FText::GetEmpty(), 22, true);
@@ -204,7 +273,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 	UVerticalBox* Big = W<UVerticalBox>();
 	AddV(Big, Txt(T(TEXT("ui.debrief.rating")), 16, Cream(), false, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
 	UTextBlock* RatingText = Txt(FText::GetEmpty(), 84, Cream(), true, ETextJustify::Center);
-	CountText(RatingText, FName("debrief.rating"), R.Rating, 0.f, 0, false, FText::GetEmpty(), 0.1f);
+	CountText(RatingText, FName("debrief.rating"), R.Rating, 0.f, 0, false, FText::GetEmpty(), DebriefRatingDelay);
 	AddV(Big, RatingText, FMargin(0.f), false, HAlign_Center);
 	AddH(Top, Panel(Big, Accent(), 16.f, 3.f, FMargin(26.f, 10.f)), FMargin(0.f, 0.f, 24.f, 0.f), false, VAlign_Fill);
 
@@ -215,7 +284,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 		UHorizontalBox* Vals = W<UHorizontalBox>();
 		AddH(Vals, Pips(Stars, 3, Accent()), FMargin(0.f, 0.f, 10.f, 0.f));
 		UTextBlock* SegValue = InkTxt(FText::GetEmpty(), 20, true);
-		CountText(SegValue, FName(*FString::Printf(TEXT("debrief.seg.%d"), s)), R.SegmentRating[s], 0.f, 0, false, FText::GetEmpty(), 0.1f + 0.08f * s);
+		CountText(SegValue, FName(*FString::Printf(TEXT("debrief.seg.%d"), s)), R.SegmentRating[s], 0.f, 0, false, FText::GetEmpty(), DebriefSegDelay + DebriefRowStep * s);
 		AddH(Vals, SegValue);
 		AddV(Segs, Row2(InkTxt(SegmentName(s), 22), Vals), FMargin(0.f, 4.f));
 	}
@@ -230,22 +299,69 @@ UWidget* ULanDebriefScreen::BuildContent()
 
 	// Quota + pink slips
 	UHorizontalBox* Q = W<UHorizontalBox>();
-	// PASS / FAIL stamp: slams in (scale 2 -> 1, tilts to -3 deg, fades in) once the numbers have counted.
-	UBorder* Stamp = Panel(InkTxt(FText::Format(T(R.bPassedQuota ? TEXT("ui.debrief.passed") : TEXT("ui.debrief.missed")), Num(Quota)), 24, true),
-		R.bPassedQuota ? Ground() : Pink(), 12.f, 3.f, FMargin(14.f, 4.f));
-	Track(FName("debrief.stamp"), 1.f, 0.3f, 0.9f, &LanMotion::EaseOutCubic,
-		[Weak = TWeakObjectPtr<UBorder>(Stamp)](float A) -> bool
+	// PASS / FAIL stamp. Invisible (opacity 0, no box) in a fixed-size slot until the rating + stat count-ups finish
+	// (StampStart derives from CountDur), then it slams: scale 2.2 -> 1 with overshoot, tilt to -4 deg, a ring flash behind it,
+	// and a short 4 px shake of the whole panel. Reduce Motion: it simply appears.
+	UBorder* Card = Panel(nullptr, Cream(), 20.f, 4.f, FMargin(32.f)); // content set at the end; the impact shakes it
+	const FLinearColor StampColor = R.bPassedQuota ? Ground() : Pink();
+	UBorder* Stamp = Panel(InkTxt(FText::Format(T(R.bPassedQuota ? TEXT("ui.debrief.passed") : TEXT("ui.debrief.missed")), Num(Quota)), 28, true),
+		StampColor, 12.f, 3.f, FMargin(18.f, 6.f));
+	Stamp->SetRenderOpacity(0.f);
+	UBorder* Ring = W<UBorder>(); // expanding ring + soft flash, same footprint as the stamp
+	Ring->SetBrush(Box(WithAlpha(StampColor, 0.35f), 14.f, 5.f, &StampColor));
+	Ring->SetRenderOpacity(0.f);
+	Ring->SetVisibility(ESlateVisibility::HitTestInvisible);
+	UOverlay* StampStack = W<UOverlay>();
+	AddO(StampStack, Ring, HAlign_Fill, VAlign_Fill);
+	AddO(StampStack, Stamp, HAlign_Fill, VAlign_Fill);
+	UOverlay* StampSlot = W<UOverlay>();
+	AddO(StampSlot, StampStack, HAlign_Left, VAlign_Center);
+	const float Land = StampStart();
+	const float Impact = Land + LanMotion::Dur(StampDur) / (StampOvershoot + 1.f); // EaseOutBack first reaches 1 at T = 1 / (S + 1)
+	Track(FName("debrief.stamp"), 1.f, StampDur, Land, [](float T) { return LanMotion::EaseOutBack(T, StampOvershoot); },
+		[Weak = TWeakObjectPtr<UBorder>(Stamp)](float E) -> bool
 		{
 			UBorder* S = Weak.Get();
 			if (!S)
 			{
 				return false;
 			}
-			LanMotion::SetXform(S, FVector2D::ZeroVector, 2.f - A, -3.f * A - 9.f * (1.f - A));
-			S->SetRenderOpacity(FMath::Min(1.f, A * 3.f));
+			LanMotion::SetXform(S, FVector2D::ZeroVector, 2.2f - 1.2f * E, -4.f - 8.f * (1.f - E));
+			S->SetRenderOpacity(FMath::Clamp(E * 5.f, 0.f, 1.f));
 			return true;
 		}, 0.f);
-	AddH(Q, Stamp, FMargin(0.f, 0.f, 20.f, 0.f), false, VAlign_Center);
+	Track(FName("debrief.ring"), 1.f, 0.35f, Impact, &LanMotion::EaseOutCubic,
+		[Weak = TWeakObjectPtr<UBorder>(Ring)](float V) -> bool
+		{
+			UBorder* Rg = Weak.Get();
+			if (!Rg)
+			{
+				return false;
+			}
+			LanMotion::SetXform(Rg, FVector2D::ZeroVector, 1.f + 0.6f * V, 0.f);
+			Rg->SetRenderOpacity(V > 0.f && V < 1.f ? 0.9f * (1.f - V) : 0.f);
+			return true;
+		}, 0.f);
+	Track(FName("debrief.impact"), 1.f, ShakeDur, Impact, nullptr,
+		[this, Weak = TWeakObjectPtr<UBorder>(Card)](float V) -> bool
+		{
+			UBorder* C = Weak.Get();
+			if (!C)
+			{
+				return false;
+			}
+			if (V > 0.f && !bStampImpact)
+			{
+				bStampImpact = true;
+				Feedback(FName("ui.stamp")); // visual landing frame: audio may play its stamp hit here
+			}
+			if (V > 0.f && !LanMotion::ReduceMotion())
+			{
+				C->SetRenderTranslation(FVector2D(FMath::Sin(V * UE_PI * 8.f) * ShakePx * (1.f - V), 0.f)); // damped; ends at 0
+			}
+			return true;
+		}, 0.f);
+	AddH(Q, Sized(StampSlot, 460.f, 84.f), FMargin(0.f, 0.f, 20.f, 0.f), false, VAlign_Center);
 	AddH(Q, Spacer(0.f, 0.f), FMargin(0.f), true);
 	AddH(Q, InkTxt(T(TEXT("ui.debrief.slips")), 18), FMargin(0.f, 0.f, 8.f, 0.f));
 	AddH(Q, Pips(Strikes, 3, Accent()));
@@ -264,7 +380,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 		{
 			const FName Cid = View->GetContractId();
 			FLanBar B = Bar(Ground(), 22.f);
-			AnimateBar(B, FName("debrief.progress"), ProgressTarget > 0.f ? ProgressValue / ProgressTarget : 0.f, 0.3f);
+			AnimateBar(B, FName("debrief.progress"), ProgressTarget > 0.f ? ProgressValue / ProgressTarget : 0.f, DebriefBarDelay);
 			UHorizontalBox* P = W<UHorizontalBox>();
 			AddH(P, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Cid.ToString())), 20, true), FMargin(0.f, 0.f, 14.f, 0.f));
 			AddH(P, B.Root, FMargin(0.f, 0.f, 14.f, 0.f), true);
@@ -293,7 +409,8 @@ UWidget* ULanDebriefScreen::BuildContent()
 			View->NextDay();
 		}
 	}, Key(), 28), FMargin(0.f, 20.f, 0.f, 0.f), false, HAlign_Right);
-	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 820.f), 0.7f, true);
+	Card->SetContent(V);
+	return ScreenFrame(Sized(Card, 820.f), 0.7f, true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -424,7 +541,9 @@ UWidget* ULanCreditsScreen::BuildContent()
 		TEXT("ui.credits.kenney"), TEXT("ui.credits.quaternius"), TEXT("ui.credits.thanks")
 	};
 	UVerticalBox* V = W<UVerticalBox>();
-	AddV(V, Txt(T(TEXT("ui.credits.title")), 52, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 24.f), false, HAlign_Center);
+	AddV(V, Txt(T(TEXT("ui.credits.title")), 52, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 16.f), false, HAlign_Center);
+	// Authors first: bigger and bolder (display font, key colour) than the rest.
+	AddV(V, Txt(T(TEXT("ui.credits.authors")), 32, Key(), true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 18.f), false, HAlign_Center);
 	for (const TCHAR* Key_ : Lines)
 	{
 		AddV(V, Txt(T(Key_), 22, Cream(), false, ETextJustify::Center, true), FMargin(0.f, 6.f), false, HAlign_Center);

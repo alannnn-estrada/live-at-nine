@@ -60,8 +60,29 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 
 	UVerticalBox* Lower = W<UVerticalBox>();
 	LowerThird = Lower;
+
+	// Reporter badge (intro only; ApplyIntroLook shows/hides it): pulsing ON-AIR dot, LIVE REPORT label, reporter name.
+	IntroDot = W<UBorder>();
+	IntroDot->SetBrush(Box(Accent(), 8.f, 2.f));
+	IntroName = InkTxt(Data.ReporterName, 22, true);
+	UVerticalBox* BadgeText = W<UVerticalBox>();
+	AddV(BadgeText, InkTxt(T(TEXT("ui.broadcast.live_report")), 14));
+	AddV(BadgeText, IntroName);
+	UHorizontalBox* BadgeRow = W<UHorizontalBox>();
+	AddH(BadgeRow, Sized(IntroDot, 16.f, 16.f), FMargin(0.f, 0.f, 12.f, 0.f));
+	AddH(BadgeRow, BadgeText);
+	IntroBadge = Panel(BadgeRow, Pink(), 12.f, 3.f, FMargin(14.f, 6.f));
+	IntroBadge->SetVisibility(ESlateVisibility::Collapsed);
+	AddV(Lower, IntroBadge, FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Left);
+
+	// Headline: HeadlineText holds the layout; during the intro typewriter it is transparent and TypeText draws the growing prefix.
 	HeadlineText = Txt(Data.Headline, 34, Cream(), true, ETextJustify::Left, true);
-	AddV(Lower, Panel(HeadlineText, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(20.f, 10.f)));
+	TypeText = Txt(FText::GetEmpty(), 34, Cream(), true, ETextJustify::Left, true);
+	TypeText->SetVisibility(ESlateVisibility::Collapsed);
+	UOverlay* HeadStack = W<UOverlay>();
+	AddO(HeadStack, HeadlineText);
+	AddO(HeadStack, TypeText);
+	AddV(Lower, Panel(HeadStack, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(20.f, 10.f)));
 	TickerText = InkTxt(Data.Ticker, 20, false, ETextJustify::Left);
 	TickerClip = Panel(TickerText, Cream(), 10.f, 3.f, FMargin(18.f, 4.f));
 	TickerClip->SetClipping(EWidgetClipping::ClipToBounds);
@@ -98,7 +119,83 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	VignetteEdge(48.f, 0.f, HAlign_Left, VAlign_Fill, 0.035f);
 	VignetteEdge(48.f, 0.f, HAlign_Right, VAlign_Fill, 0.035f);
 	AddO(O, CRT, HAlign_Fill, VAlign_Fill);
+	ApplyIntroLook();
 	return O;
+}
+
+void ULanBroadcastOverlay::ApplyIntroLook()
+{
+	const bool bOn = Data.bIntro;
+	const int32 Size = bOn ? 28 : 34; // the intro text is longer: no clipping in Spanish
+	if (HeadlineText)
+	{
+		HeadlineText->SetFont(LanUi::Font(true, Size));
+	}
+	if (TypeText)
+	{
+		TypeText->SetFont(LanUi::Font(true, Size));
+	}
+	if (IntroName)
+	{
+		IntroName->SetText(Data.ReporterName);
+	}
+	if (IntroBadge)
+	{
+		IntroBadge->SetVisibility(bOn ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (bOn && IntroDot)
+	{
+		AddLoop(FName("intro.dot"), [this, Weak = TWeakObjectPtr<UBorder>(IntroDot)](float Time) -> bool
+		{
+			UBorder* D = Weak.Get();
+			if (!D || !Data.bIntro)
+			{
+				return false;
+			}
+			const float S = 0.5f + 0.5f * FMath::Sin(Time * 6.f);
+			D->SetRenderOpacity(0.45f + 0.55f * S);
+			LanMotion::SetXform(D, FVector2D::ZeroVector, 0.85f + 0.3f * S, 0.f);
+			return true;
+		});
+	}
+	if (HeadlineText && TypeText)
+	{
+		const bool bTyping = TypeChars >= 0.f; // mid-typewriter Rebuild(): resume the prefix on the fresh widgets
+		HeadlineText->SetRenderOpacity(bTyping ? 0.f : 1.f);
+		TypeText->SetVisibility(bTyping ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+		if (bTyping)
+		{
+			TypeText->SetText(FText::FromString(Data.Headline.ToString().Left(TypeShown)));
+		}
+	}
+}
+
+void ULanBroadcastOverlay::FinishTyping()
+{
+	TypeChars = -1.f;
+	TypeShown = 0;
+	if (HeadlineText)
+	{
+		HeadlineText->SetRenderOpacity(1.f);
+	}
+	if (TypeText)
+	{
+		TypeText->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void ULanBroadcastOverlay::SetIntro(bool bOn, const FText& ReporterName, bool bType)
+{
+	Data.bIntro = bOn;
+	Data.ReporterName = ReporterName;
+	FinishTyping();
+	ApplyIntroLook();
+	if (bOn && bType && !LanMotion::ReduceMotion() && HeadlineText && TypeText && !Data.Headline.IsEmpty())
+	{
+		TypeChars = 0.f;
+		TypeShown = 0;
+		ApplyIntroLook(); // hides the full headline, shows the (empty) typed prefix
+	}
 }
 
 void ULanBroadcastOverlay::OnContentBuilt()
@@ -122,6 +219,25 @@ void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDelta
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 	const bool bReduce = LanMotion::ReduceMotion();
+	if (TypeChars >= 0.f)
+	{
+		// Typewriter (~30 chars/s): the text only changes when a new character appears.
+		const FString& Full = Data.Headline.ToString();
+		TypeChars += 30.f * InDeltaTime;
+		const int32 N = FMath::Min(Full.Len(), FMath::FloorToInt(TypeChars));
+		if (bReduce || N >= Full.Len())
+		{
+			FinishTyping();
+		}
+		else if (N != TypeShown)
+		{
+			TypeShown = N;
+			if (TypeText)
+			{
+				TypeText->SetText(FText::FromString(Full.Left(N)));
+			}
+		}
+	}
 	if (!FMath::IsNearlyEqual(Data.Meter, MeterTarget))
 	{
 		constexpr float MeterSpeed = 25.f; // rating points per second
@@ -171,6 +287,7 @@ void ULanBroadcastOverlay::Refresh()
 
 void ULanBroadcastOverlay::SetHeadline(const FText& Text)
 {
+	FinishTyping(); // a new headline overrides a running typewriter
 	Data.Headline = Text;
 	if (HeadlineText)
 	{
@@ -266,6 +383,7 @@ void ULanBroadcastOverlay::SetData(const FLanBroadcastData& NewData)
 	SetTicker(Data.Ticker);
 	SetMeter(Data.Meter);
 	RebuildChat();
+	ApplyIntroLook(); // badge state restored without retyping
 }
 
 void ULanBroadcastOverlay::RebuildChat()

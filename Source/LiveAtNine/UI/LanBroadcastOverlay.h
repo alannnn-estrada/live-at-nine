@@ -30,6 +30,9 @@ struct FLanBroadcastData
 	/** Speed button state (1 or 2). */
 	int32 Speed = 1;
 	TArray<FLanChatLine> Chat;
+	/** Reporter intro (before beat 0): badge with the name over the lower-third. */
+	bool bIntro = false;
+	FText ReporterName;
 };
 
 UCLASS()
@@ -46,6 +49,11 @@ public:
 	void SetMeter(float Rating, bool bAnimate = false);
 	void PushChat(const FText& Text, int32 Segment = -1);
 	void ClearChat();
+	/**
+	 * Reporter intro on/off. On: pink reporter badge (pulsing ON-AIR dot, name, LIVE REPORT) over the lower-third, headline font 28.
+	 * bType (and no Reduce Motion): the current headline (set it first) is typed out at ~30 chars/s. Off: badge hidden, font 34.
+	 */
+	void SetIntro(bool bOn, const FText& ReporterName, bool bType = true);
 	void SetData(const FLanBroadcastData& NewData);
 	const FLanBroadcastData& GetData() const { return Data; }
 
@@ -66,8 +74,15 @@ private:
 	void RequestSkipBroadcast();
 	/** Writes the shown meter value (Data.Meter) to the widgets; text only when the rounded number changes. */
 	void ApplyMeter(float Value);
+	/** Syncs badge visibility, name and headline font size with Data.bIntro (widgets may not exist yet). */
+	void ApplyIntroLook();
+	/** Cancels the typewriter and shows the full headline. */
+	void FinishTyping();
 
 	FLanBroadcastData Data;
+	/** Typewriter state: characters of the headline shown so far (fractional), < 0 = not typing. */
+	float TypeChars = -1.f;
+	int32 TypeShown = 0;
 	/** Where the animated meter is heading (Data.Meter is the value currently shown). */
 	float MeterTarget = 0.f;
 	int32 ShownMeterInt = -1;
@@ -92,6 +107,15 @@ private:
 	TObjectPtr<UTextBlock> HeadlineText;
 	UPROPERTY()
 	TObjectPtr<UTextBlock> TickerText;
+	/** Same font/wrap as HeadlineText, drawn over it while typing (HeadlineText keeps the layout at opacity 0). */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> TypeText;
+	UPROPERTY()
+	TObjectPtr<UBorder> IntroBadge;
+	UPROPERTY()
+	TObjectPtr<UBorder> IntroDot;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> IntroName;
 	UPROPERTY()
 	TObjectPtr<UTextBlock> MeterText;
 	UPROPERTY()
