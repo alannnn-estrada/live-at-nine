@@ -68,6 +68,7 @@ private:
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<USoundWave>> Waves;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CrowdBed;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> RainBed;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicBed;
 	float LastMeowCatness = -1.f;
 	double LastMeowTime = -1000.0;
 

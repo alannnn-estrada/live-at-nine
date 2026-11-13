@@ -201,6 +201,9 @@ void ULanAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			StopBeds();
 			if (P == EDayPhase::Broadcast) { PlaySfx(ELanSfx::Whoosh); }
 			if (P == EDayPhase::Recon) { PlaySfx(ELanSfx::RecordBeep); StartBeds(Run->GetStats().Fear); }
+			// Music beds (AI-generated loops): tension while editing, upbeat news bed on air.
+			if (P == EDayPhase::Edit) { MusicBed = StartBed(TEXT("bed_tension"), 0.35f * ULanSettings::Get()->MusicVolume); }
+			if (P == EDayPhase::Broadcast) { MusicBed = StartBed(TEXT("bed_broadcast"), 0.35f * ULanSettings::Get()->MusicVolume); }
 		});
 		Run->OnStatsChanged.AddWeakLambda(this, [this](const FLanStats& S) { OnStats(S); });
 		// OnDayResult fires in EnterDebrief right before the Debrief phase; bPassedQuota is already set.
@@ -270,7 +273,7 @@ USoundWave* ULanAudioSubsystem::LoadWave(FName Name, bool bLoop)
 		return *Found;
 	}
 	const FString N = Name.ToString();
-	USoundWave* Wave = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/_Game/Audio/Sfx/SW_%s.SW_%s"), *N, *N)).TryLoad());
+	USoundWave* Wave = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/_Game/Audio/%s/SW_%s.SW_%s"), N.StartsWith(TEXT("bed_")) ? TEXT("Music") : TEXT("Sfx"), *N, *N)).TryLoad());
 	if (Wave && bLoop) { Wave->bLooping = true; } // assets are not flagged looping: set at runtime (main may also set it in the editor)
 	Waves.Add(Name, Wave);
 	return Wave;
@@ -294,7 +297,7 @@ void ULanAudioSubsystem::StartBeds(float Fear)
 
 void ULanAudioSubsystem::StopBeds()
 {
-	for (TObjectPtr<UAudioComponent>* Bed : { &CrowdBed, &RainBed })
+	for (TObjectPtr<UAudioComponent>* Bed : { &CrowdBed, &RainBed, &MusicBed })
 	{
 		if (*Bed) { (*Bed)->Stop(); (*Bed)->DestroyComponent(); *Bed = nullptr; }
 	}
