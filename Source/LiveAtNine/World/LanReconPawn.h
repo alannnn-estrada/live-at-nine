@@ -7,6 +7,12 @@
 class UCameraComponent;
 class USceneComponent;
 
+namespace LanReconCameraTuning
+{
+	constexpr float DefaultPitchDegrees = 42.0f; // Retuned from 45 degrees to reveal the skyline behind the board.
+	constexpr float SprawlPanRadiusUU = 18000.0f; // Retuned from 1200 uu to 0.6 * the 30000 uu sprawl extent.
+}
+
 UCLASS()
 class LIVEATNINE_API ALanReconPawn : public APawn
 {
@@ -25,7 +31,7 @@ public:
 	float Distance = 3600.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recon Camera", meta = (ClampMin = "0.0"))
-	float PanRadius = 1200.0f;
+	float PanRadius = LanReconCameraTuning::SprawlPanRadiusUU;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recon Camera")
 	float OrbitSensitivity = 0.25f;
@@ -85,8 +91,8 @@ private:
 	float CurrentDistance = 3600.0f;
 	float TargetYaw = 0.0f;
 	float CurrentYaw = 0.0f;
-	float TargetPitch = 45.0f;
-	float CurrentPitch = 45.0f;
+	float TargetPitch = LanReconCameraTuning::DefaultPitchDegrees;
+	float CurrentPitch = LanReconCameraTuning::DefaultPitchDegrees;
 	FVector FocusVelocity = FVector::ZeroVector;
 	float DistanceVelocity = 0.0f;
 	float YawVelocity = 0.0f;
@@ -100,7 +106,7 @@ private:
 	FVector BroadcastHomeFocusPoint = FVector::ZeroVector;
 	float BroadcastHomeDistance = 3600.0f;
 	float BroadcastHomeYaw = 0.0f;
-	float BroadcastHomePitch = 45.0f;
+	float BroadcastHomePitch = LanReconCameraTuning::DefaultPitchDegrees;
 	float BroadcastBaseYaw = 0.0f;
 	float BroadcastDriftElapsed = 0.0f;
 	float BroadcastSwayElapsed = 0.0f;
@@ -108,7 +114,7 @@ private:
 	FVector BroadcastTransitionStartFocus = FVector::ZeroVector;
 	float BroadcastTransitionStartDistance = 3600.0f;
 	float BroadcastTransitionStartYaw = 0.0f;
-	float BroadcastTransitionStartPitch = 45.0f;
+	float BroadcastTransitionStartPitch = LanReconCameraTuning::DefaultPitchDegrees;
 	bool bBroadcastTransition = false;
 
 	static void RegisterInputMappings();
