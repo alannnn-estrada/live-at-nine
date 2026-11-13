@@ -50,7 +50,19 @@ public:
 	float PulseMinScale = 1.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
-	float PulseMaxScale = 1.15f;
+	float PulseMaxScale = 1.12f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Motion")
+	float IdleBobAmplitude = 12.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Motion")
+	float IdleBobPeriod = 1.2f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Motion")
+	float HoverScaleMultiplier = 1.08f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Motion")
+	float PopDuration = 0.35f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hotspot|Look")
 	float PulseSpeed = 12.56637f;
@@ -96,7 +108,20 @@ private:
 	TObjectPtr<UMaterialInstanceDynamic> FilmedAccentMaterial;
 
 	float PulseTime = 0.0f;
+	float HoverScale = 1.0f;
+	float HoverScaleVelocity = 0.0f;
+	float IdleTime = 0.0f;
+	float PopElapsed = 0.0f;
+	FVector GlowBaseLocation = FVector::ZeroVector;
+	bool bHovered = false;
+	bool bPopActive = false;
 
 	UFUNCTION()
 	void HandleActorClicked(AActor* TouchedActor, FKey ButtonPressed);
+
+	UFUNCTION()
+	void HandleBeginCursorOver(AActor* TouchedActor);
+
+	UFUNCTION()
+	void HandleEndCursorOver(AActor* TouchedActor);
 };

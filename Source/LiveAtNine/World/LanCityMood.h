@@ -6,6 +6,7 @@
 #include "LanCityMood.generated.h"
 
 class UInstancedStaticMeshComponent;
+class ULanAmbientMotion;
 class UStaticMesh;
 class USceneComponent;
 class AExponentialHeightFog;
@@ -82,6 +83,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "City Mood")
 	static bool TrustSigns(const FLanStats& Stats);
 
+	/** Pure hop helpers kept separate so the motion remains cheap and testable. */
+	static float CatHopHeight(float Elapsed, float Phase, float Duration, float Amplitude = 18.0f);
+
+	static FVector CatHopScale(float Elapsed, float Phase, float Duration);
+
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -92,6 +98,9 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UInstancedStaticMeshComponent>> Pools;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<ULanAmbientMotion>> AmbientMotions;
+
 	int32 AppliedCats = INDEX_NONE;
 	bool bAppliedGiantCat = false;
 	bool bAppliedBlimp = false;
@@ -101,6 +110,7 @@ private:
 	bool bTargetGiantCat = false;
 	bool bTargetBlimp = false;
 	bool bTargetBlimpDrift = false;
+	bool bAmbientScanned = false;
 	bool bEnvironmentSearched = false;
 	bool bHasOriginalFog = false;
 	bool bHasOriginalPostProcess = false;
@@ -123,7 +133,10 @@ private:
 	int32 TargetCatCount = 0;
 	TArray<FTransform> CatTransforms;
 	TArray<float> CatScales;
-	TArray<float> CatBobPhases;
+	TArray<float> CatHopCooldowns;
+	TArray<float> CatHopElapsed;
+	TArray<float> CatHopDurations;
+	TArray<float> CatHopPhases;
 	TWeakObjectPtr<AExponentialHeightFog> FogActor;
 	TWeakObjectPtr<APostProcessVolume> PostProcessVolume;
 
@@ -137,4 +150,5 @@ private:
 	void ApplyFearEnvironment(float Blend);
 	void RestoreEnvironment();
 	void UpdateAnimatedPools(float DeltaSeconds);
+	void ScanAmbientMotionActors();
 };

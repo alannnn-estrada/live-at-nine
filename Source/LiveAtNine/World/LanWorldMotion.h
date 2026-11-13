@@ -1,0 +1,13 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+namespace LanWorldMotion
+{
+	/** One critically damped step. Velocity is kept by the caller between frames. */
+	LIVEATNINE_API float CriticallyDampedStep(float Current, float Target, float& Velocity, float DeltaSeconds, float Frequency = 10.0f);
+	LIVEATNINE_API FVector CriticallyDampedStep(const FVector& Current, const FVector& Target, FVector& Velocity, float DeltaSeconds, float Frequency = 10.0f);
+	LIVEATNINE_API float EaseInOutCubic(float Alpha);
+	LIVEATNINE_API float EventScaleEnvelope(float Elapsed, float Duration, float TransitionSeconds = 0.25f);
+	LIVEATNINE_API float HotspotPopScale(float Elapsed, float Duration = 0.35f);
+}
