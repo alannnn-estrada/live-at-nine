@@ -59,8 +59,7 @@ HALF = _Half()
 def build_base():
     b = Base("Diorama_Base")
     X, Y = 7400, 3900
-    b.box((X, Y, 500), 0, 0, -250, "MI_GroundDark")          # stone wall
-    b.box((X + 100, Y + 100, 40), 0, 0, -20, "MI_Cream")     # cap lip
+    # no plinth wall / cap lip any more: the board blends into ALanCitySprawl (the city continues around it)
     b.box((X - 100, Y - 100, 12), 0, 0, 6, "MI_Sand")        # sidewalk deck
     # roads
     b.box((X - 100, 300, 6), 0, 0, 15, "MI_Ink")             # spine along X
