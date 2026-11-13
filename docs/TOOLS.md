@@ -127,3 +127,5 @@ Free plan + $50 in credits that expire 7 days after claiming. Treat it as a huma
 | 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): TV camera record start beep | RawAssets\fal_audio\record_beep.wav |
 | 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): small desk bell ding | RawAssets\fal_audio\bell.wav |
 | 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.wav |
+| 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): playful upbeat instrumental TV news background music, light synth pizzicato and soft drums, loopable, no vocals, 110 bpm | RawAssets\fal_audio\music\bed_broadcast.wav |
+| 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): quirky suspenseful instrumental bed, ticking clock, plucked bass and light percussion, loopable, no vocals, 90 bpm | RawAssets\fal_audio\music\bed_tension.wav |

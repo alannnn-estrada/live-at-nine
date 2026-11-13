@@ -6,3 +6,4 @@
 | Nunito | Google Fonts | https://fonts.google.com/specimen/Nunito | OFL | Body font |
 | toy_tower_a | meshy.ai | https://www.meshy.ai | Meshy (generated; commercial use per plan) | /Game/_Game/ThirdParty/Meshy |
 | sfx_* (24 sound effects, SW_*) | fal.ai (ElevenLabs sound-effects v2, AI-generated) | https://fal.ai/models/fal-ai/elevenlabs/sound-effects/v2 | Generated via fal under the account terms (verify before commercial release) | /Game/_Game/Audio/Sfx |
+| bed_broadcast, bed_tension (32 s music beds, SW_bed_*) | fal.ai (Stable Audio 2.5, AI-generated) | https://fal.ai/models/fal-ai/stable-audio-25/text-to-audio | Generated via fal; Stability AI community licence terms apply (verify before commercial release) | /Game/_Game/Audio/Music |
