@@ -129,4 +129,14 @@ The first real request (<code>toy_tower_a</code>) stopped immediately with <code
 <strong>Sound and motion pass (Day 2, later):</strong> 24 new sound effects were generated with fal (ElevenLabs sound-effects v2, WAV) and two 32 s music beds with fal Stable Audio 2.5, imported as SoundWaves; the audio subsystem now plays them (pitch variation, crowd and rain beds, a meow when Catness jumps, stamp + bell + applause at Debrief) and keeps the old code synth as fallback. Three workers ran in parallel: gameplay (audio playback), ui (screen transitions, button springs, card pop-in, count-ups, stamp-in, Reduce Motion setting) and world (hotspot bob and pop, tree sway, van bob, cat hops, eased camera, event props scale in/out). A myinstants.com download was considered and rejected: meme clips with unknown rights do not fit the jam credit list. A worker's old experimental commits rode along in its branch and had to be checked; the compile error in the new motion helper (double vs float vectors) was fixed by main. Suite 38/38.
 </li><li>
 <strong>Still open:</strong> the flat sidewalk colour (palette has no grey) and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
+</li></ul>
+<h2>Extra: Android build and a full seven-day run (2026-11-13)</h2>
+<ul><li>
+Android: the reinstalled engine finally had the Android component. UAT then needed NDK 27.2 and JAVA_HOME. First compile failed on a clang-only error (a <code>/*</code> inside a doc comment in <code>LanTables.h</code>); fixed. Result: a 117 MB arm64 APK (Vulkan, ASTC, Android 10+). Not tested on a device yet.
+</li><li>
+Review loop: Codex reviewed the audio/motion code and found three issues (cats stopped hopping because the actor ticked off, Reduce Motion ignored by the ticker/meter, widgets ticking idle). Reduce Motion now also covers the world (camera sway, hotspot bob, trees, cat hops, event props).
+</li><li>
+Full week: a scripted real-click PIE run played Day 1 to Day 7 and reached an ending with no crash (docs/art/2026-11-12/g3_full_week_pie.png). The contract ending shown was the failure one; a winning run is still to be played by hand.
+</li><li>
+Packaged: Windows Shipping package #5 (444 MB) launches to the title screen.
 </li></ul></main></body></html>
