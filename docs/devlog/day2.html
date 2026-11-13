@@ -21,5 +21,7 @@ a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></he
 </li><li>
 <strong>Android attempt (Day 2, later):</strong> asked to build for Android. The SDK/NDK are installed, but UAT stops at once with "Missing files required to build Android targets" because the engine install lacks the Android target platform component; needs a Launcher change by the human. Android runtime settings (arm64, Vulkan, landscape) and touch-as-mouse are already committed. Open risk: the project is set up for desktop rendering (Lumen/Substrate), so the mobile look is untested.
 </li><li>
-<strong>Still open:</strong> the sky gradient, the flat sidewalk colour (palette has no grey), event props look small in close-ups, and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
+<strong>Sky gradient + bigger event props (Day 2, later):</strong> the backdrop floor now uses <code>M_FloorGradient</code> (periwinkle <code>#7C8CFF</code> fading to pink <code>#FF8FB7</code> along world +X, i.e. towards the top of the Recon view), so the horizon reads as a toy-box sunset instead of a flat colour (docs/art/2026-11-12/diorama_sky_gradient.png). Event props got a <code>PropScale</code> of 2.2 on the event player; the Broadcast look of the bigger props is not re-verified yet.
+</li><li>
+<strong>Still open:</strong> the flat sidewalk colour (palette has no grey) and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
 </li></ul></main></body></html>
