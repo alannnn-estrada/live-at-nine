@@ -70,6 +70,12 @@ void ULanHostWidget::Rebuild()
 void ULanHostWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	// Idle host: nothing to advance. (Slate ticking is not toggled per widget: subclasses also use NativeTick
+	// for dirty refresh / failsafes, so the tick stays registered and this is a cheap early-out.)
+	if (Anims.IsEmpty() && Relays.IsEmpty())
+	{
+		return;
+	}
 	for (ULanClickRelay* R : Relays)
 	{
 		if (R && R->bMoving)

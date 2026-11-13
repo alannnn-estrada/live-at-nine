@@ -121,13 +121,22 @@ void ULanBroadcastOverlay::RequestSkipBroadcast()
 void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	const bool bReduce = LanMotion::ReduceMotion();
 	if (!FMath::IsNearlyEqual(Data.Meter, MeterTarget))
 	{
 		constexpr float MeterSpeed = 25.f; // rating points per second
-		ApplyMeter(FMath::FInterpConstantTo(Data.Meter, MeterTarget, InDeltaTime, MeterSpeed));
+		ApplyMeter(bReduce ? MeterTarget : FMath::FInterpConstantTo(Data.Meter, MeterTarget, InDeltaTime, MeterSpeed));
 	}
-	// Scrolling ticker: a render translation only, no text rebuild.
-	if (TickerText && TickerClip)
+	// Scrolling ticker: a render translation only, no text rebuild. Reduce motion: static, start of the text, clipped.
+	if (bReduce)
+	{
+		if (TickerOffset != 0.f && TickerText)
+		{
+			TickerOffset = 0.f;
+			TickerText->SetRenderTranslation(FVector2D::ZeroVector);
+		}
+	}
+	else if (TickerText && TickerClip)
 	{
 		const float ClipW = TickerClip->GetCachedGeometry().GetLocalSize().X;
 		const float TextW = TickerText->GetDesiredSize().X;
