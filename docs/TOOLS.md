@@ -129,3 +129,64 @@ Free plan + $50 in credits that expire 7 days after claiming. Treat it as a huma
 | 2026-11-13 | fal | sound-effects (fal-ai/elevenlabs/sound-effects/v2): cute bubble pop | RawAssets\fal_audio\pop.wav |
 | 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): playful upbeat instrumental TV news background music, light synth pizzicato and soft drums, loopable, no vocals, 110 bpm | RawAssets\fal_audio\music\bed_broadcast.wav |
 | 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): quirky suspenseful instrumental bed, ticking clock, plucked bass and light percussion, loopable, no vocals, 90 bpm | RawAssets\fal_audio\music\bed_tension.wav |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.1.intro en voice=Rachel | RawAssets\fal_audio\voice\voice_en_reporter_1_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.1.intro es voice=Rachel | RawAssets\fal_audio\voice\voice_es_reporter_1_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.2.intro en voice=Sarah | RawAssets\fal_audio\voice\voice_en_reporter_2_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.2.intro es voice=Sarah | RawAssets\fal_audio\voice\voice_es_reporter_2_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.3.intro en voice=Charlie | RawAssets\fal_audio\voice\voice_en_reporter_3_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.3.intro es voice=Charlie | RawAssets\fal_audio\voice\voice_es_reporter_3_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.4.intro en voice=Laura | RawAssets\fal_audio\voice\voice_en_reporter_4_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.4.intro es voice=Laura | RawAssets\fal_audio\voice\voice_es_reporter_4_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.5.intro en voice=George | RawAssets\fal_audio\voice\voice_en_reporter_5_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.5.intro es voice=George | RawAssets\fal_audio\voice\voice_es_reporter_5_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.6.intro en voice=Jessica | RawAssets\fal_audio\voice\voice_en_reporter_6_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.6.intro es voice=Jessica | RawAssets\fal_audio\voice\voice_es_reporter_6_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.7.intro en voice=Brian | RawAssets\fal_audio\voice\voice_en_reporter_7_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) reporter.7.intro es voice=Brian | RawAssets\fal_audio\voice\voice_es_reporter_7_intro.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.1 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_1.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.1 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_1.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.2 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_2.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.2 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_2.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.3 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_3.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.3 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_3.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.4 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_4.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.4 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_4.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.5 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_5.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.5 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_5.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.6 en voice=Daniel | RawAssets\fal_audio\voice\voice_en_anchor_generic_6.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) anchor.generic.6 es voice=Daniel | RawAssets\fal_audio\voice\voice_es_anchor_generic_6.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.rain.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_rain_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.rain.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_rain_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.traffic.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_traffic_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.traffic.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_traffic_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.crowd.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_crowd_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.crowd.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_crowd_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.blackout.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_blackout_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.blackout.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_blackout_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.flood.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_flood_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.flood.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_flood_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.cat.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_cat_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.cat.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_cat_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.catparade.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_catparade_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.catparade.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_catparade_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.pigeons.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_pigeons_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.pigeons.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_pigeons_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.hurricane.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_hurricane_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.hurricane.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_hurricane_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.fishrain.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_fishrain_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.fishrain.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_fishrain_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.sinkhole.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_sinkhole_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.sinkhole.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_sinkhole_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.flying.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_flying_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.flying.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_flying_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.ufo.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_ufo_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.ufo.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_ufo_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.giantcat.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_giantcat_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.giantcat.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_giantcat_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.zoompop.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_zoompop_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.zoompop.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_zoompop_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.expert.anchor en voice=Daniel | RawAssets\fal_audio\voice\voice_en_event_expert_anchor.mp3 |
+| 2026-11-13 | fal | tts (fal-ai/elevenlabs/tts/multilingual-v2) event.expert.anchor es voice=Daniel | RawAssets\fal_audio\voice\voice_es_event_expert_anchor.mp3 |
+| 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): warm, playful, light jazzy pop for a quirky TV-news game title screen, gentle, 100 bpm, instrumental, no vocals, loopable | RawAssets\fal_audio\music\bed_menu.wav |
+| 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): curious, bouncy instrumental with light percussion and pizzicato, exploring a toy city, 110 bpm, no vocals, loopable | RawAssets\fal_audio\music\bed_recon.wav |
+| 2026-11-13 | fal | text-to-audio (fal-ai/stable-audio-25/text-to-audio): classic TV news theme, confident brass and snare, energetic but not loud, newsroom, 120 bpm, instrumental, no vocals, loopable | RawAssets\fal_audio\music\bed_news.wav |
