@@ -18,14 +18,40 @@ UWidget* ULanTitleScreen::BuildContent()
 {
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, Panel(Txt(T(TEXT("ui.common.live")), 22, Cream(), true, ETextJustify::Center), Accent(), 10.f, 3.f, FMargin(14.f, 4.f)), FMargin(0.f, 0.f, 0.f, 12.f), false, HAlign_Center);
-	AddV(V, Txt(T(TEXT("ui.title.name")), 96, Cream(), true, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
+	UTextBlock* Logo = Txt(T(TEXT("ui.title.name")), 96, Cream(), true, ETextJustify::Center);
+	AddV(V, Logo, FMargin(0.f), false, HAlign_Center);
 	AddV(V, Txt(T(TEXT("ui.title.tagline")), 26, Key(), false, ETextJustify::Center, true), FMargin(0.f, 8.f, 0.f, 40.f), false, HAlign_Center);
+	// Logo bobs 2 px (sin); only a render translation, no layout.
+	AddLoop(FName("title.bob"), [Weak = TWeakObjectPtr<UTextBlock>(Logo)](float Time) -> bool
+	{
+		UTextBlock* L = Weak.Get();
+		if (!L)
+		{
+			return false;
+		}
+		L->SetRenderTranslation(FVector2D(0.f, FMath::Sin(Time * 2.f) * 2.f));
+		return true;
+	});
 
 	auto Menu = [this, V](const TCHAR* LabelKey, ELanUiScreen Target)
 	{
 		AddV(V, Sized(Button(T(LabelKey), [this, Target]() { Navigate(Target); }, Cream()), 360.f), FMargin(0.f, 8.f), false, HAlign_Center);
 	};
-	Menu(TEXT("ui.title.start"), ELanUiScreen::Contract);
+	// START prompt: label pulses (scale + opacity) so it never fights the button's hover spring.
+	UTextBlock* StartLabel = InkTxt(T(TEXT("ui.title.start")), 24, true, ETextJustify::Center);
+	AddV(V, Sized(ClickPanel(StartLabel, Cream(), [this]() { Navigate(ELanUiScreen::Contract); }, FName("ui.click"), FMargin(24.f, 10.f)), 360.f), FMargin(0.f, 8.f), false, HAlign_Center);
+	AddLoop(FName("title.pulse"), [Weak = TWeakObjectPtr<UTextBlock>(StartLabel)](float Time) -> bool
+	{
+		UTextBlock* L = Weak.Get();
+		if (!L)
+		{
+			return false;
+		}
+		const float S = 0.5f + 0.5f * FMath::Sin(Time * 3.f);
+		LanMotion::SetXform(L, FVector2D::ZeroVector, 1.f + 0.06f * S, 0.f);
+		L->SetRenderOpacity(0.8f + 0.2f * S);
+		return true;
+	});
 	Menu(TEXT("ui.title.settings"), ELanUiScreen::Settings);
 	Menu(TEXT("ui.title.credits"), ELanUiScreen::Credits);
 	AddV(V, Txt(T(TEXT("ui.title.footer")), 16, Shadow(), false, ETextJustify::Center), FMargin(0.f, 40.f, 0.f, 0.f), false, HAlign_Center);
@@ -80,7 +106,9 @@ UWidget* ULanBriefScreen::BuildContent()
 	AddV(V, InkTxt(FText::Format(T(TEXT("ui.common.day")), Num(Day)), 44, true), FMargin(0.f, 0.f, 0.f, 18.f));
 	AddV(V, InkTxt(T(TEXT("ui.brief.story")), 16));
 	AddV(V, InkTxt(T(StoryKey), 28, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 16.f));
-	AddV(V, Panel(Txt(FText::Format(T(TEXT("ui.brief.quota")), Num(Quota)), 30, Cream(), true), Accent(), 12.f, 3.f, FMargin(16.f, 6.f)), FMargin(0.f, 0.f, 0.f, 16.f), false, HAlign_Left);
+	UTextBlock* QuotaText = Txt(FText::GetEmpty(), 30, Cream(), true);
+	CountText(QuotaText, FName("brief.quota"), static_cast<float>(Quota), 0.f, 0, false, T(TEXT("ui.brief.quota")), 0.2f);
+	AddV(V, Panel(QuotaText, Accent(), 12.f, 3.f, FMargin(16.f, 6.f)), FMargin(0.f, 0.f, 0.f, 16.f), false, HAlign_Left);
 	AddV(V, InkTxt(T(TEXT("ui.brief.complication")), 16));
 	AddV(V, InkTxt(T(CompKey), 24, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 24.f));
 	AddV(V, Button(T(TEXT("ui.brief.roll")), [this]()
@@ -126,7 +154,10 @@ UWidget* ULanReconHud::BuildContent()
 	AddV(Info, Txt(T(TEXT("ui.recon.hint")), 18, Key(), false, ETextJustify::Center), FMargin(0.f, 2.f, 0.f, 0.f), false, HAlign_Center);
 
 	UOverlay* O = W<UOverlay>();
-	AddO(O, Panel(Info, LanUi::WithAlpha(Ink(), 0.88f), 16.f, 3.f, FMargin(24.f, 10.f)), HAlign_Center, VAlign_Top, FMargin(0.f, 24.f));
+	UBorder* InfoPanel = Panel(Info, LanUi::WithAlpha(Ink(), 0.88f), 16.f, 3.f, FMargin(24.f, 10.f));
+	IntroBody = InfoPanel; // HUD: the clip counter drops in from above, no backdrop to hold still
+	IntroOffset = FVector2D(0.f, -24.f);
+	AddO(O, InfoPanel, HAlign_Center, VAlign_Top, FMargin(0.f, 24.f));
 	AddO(O, Button(T(TEXT("ui.recon.skip")), [this]()
 	{
 		if (View)
@@ -142,9 +173,18 @@ UWidget* ULanReconHud::BuildContent()
 // ---------------------------------------------------------------------------------------------
 UWidget* ULanDebriefScreen::StatRow(ELanUiStat Stat, const FLanStats& Now, const FLanStats& Delta)
 {
+	// Count up from the pre-broadcast value (Now - Delta); rows start 80 ms apart.
+	const int32 Idx = static_cast<int32>(Stat);
+	const float Delay = 0.15f + 0.08f * Idx;
+	const float To = StatValue(Now, Stat);
+	const float D = StatValue(Delta, Stat);
+	UTextBlock* Value = InkTxt(FText::GetEmpty(), 22, true);
+	CountText(Value, FName(*FString::Printf(TEXT("debrief.stat.%d"), Idx)), To, To - D, 0, false, FText::GetEmpty(), Delay);
+	UTextBlock* Change = InkTxt(FText::GetEmpty(), 20);
+	CountText(Change, FName(*FString::Printf(TEXT("debrief.delta.%d"), Idx)), D, 0.f, 1, true, FText::GetEmpty(), Delay);
 	UHorizontalBox* Vals = W<UHorizontalBox>();
-	AddH(Vals, InkTxt(Num(StatValue(Now, Stat), 0), 22, true), FMargin(0.f, 0.f, 10.f, 0.f));
-	AddH(Vals, InkTxt(Num(StatValue(Delta, Stat), 1, true), 20));
+	AddH(Vals, Value, FMargin(0.f, 0.f, 10.f, 0.f));
+	AddH(Vals, Change);
 	return Row2(InkTxt(StatName(Stat), 22), Vals);
 }
 
@@ -163,7 +203,9 @@ UWidget* ULanDebriefScreen::BuildContent()
 	UHorizontalBox* Top = W<UHorizontalBox>();
 	UVerticalBox* Big = W<UVerticalBox>();
 	AddV(Big, Txt(T(TEXT("ui.debrief.rating")), 16, Cream(), false, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
-	AddV(Big, Txt(Num(R.Rating, 0), 84, Cream(), true, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
+	UTextBlock* RatingText = Txt(FText::GetEmpty(), 84, Cream(), true, ETextJustify::Center);
+	CountText(RatingText, FName("debrief.rating"), R.Rating, 0.f, 0, false, FText::GetEmpty(), 0.1f);
+	AddV(Big, RatingText, FMargin(0.f), false, HAlign_Center);
 	AddH(Top, Panel(Big, Accent(), 16.f, 3.f, FMargin(26.f, 10.f)), FMargin(0.f, 0.f, 24.f, 0.f), false, VAlign_Fill);
 
 	UVerticalBox* Segs = W<UVerticalBox>();
@@ -172,7 +214,9 @@ UWidget* ULanDebriefScreen::BuildContent()
 		const int32 Stars = FMath::Clamp(FMath::RoundToInt(R.SegmentRating[s] / 33.3f), 0, 3);
 		UHorizontalBox* Vals = W<UHorizontalBox>();
 		AddH(Vals, Pips(Stars, 3, Accent()), FMargin(0.f, 0.f, 10.f, 0.f));
-		AddH(Vals, InkTxt(Num(R.SegmentRating[s], 0), 20, true));
+		UTextBlock* SegValue = InkTxt(FText::GetEmpty(), 20, true);
+		CountText(SegValue, FName(*FString::Printf(TEXT("debrief.seg.%d"), s)), R.SegmentRating[s], 0.f, 0, false, FText::GetEmpty(), 0.1f + 0.08f * s);
+		AddH(Vals, SegValue);
 		AddV(Segs, Row2(InkTxt(SegmentName(s), 22), Vals), FMargin(0.f, 4.f));
 	}
 	AddH(Top, Segs, FMargin(0.f), true);
@@ -186,7 +230,23 @@ UWidget* ULanDebriefScreen::BuildContent()
 
 	// Quota + pink slips
 	UHorizontalBox* Q = W<UHorizontalBox>();
-	AddH(Q, InkTxt(FText::Format(T(R.bPassedQuota ? TEXT("ui.debrief.passed") : TEXT("ui.debrief.missed")), Num(Quota)), 24, true), FMargin(0.f, 0.f, 20.f, 0.f), true);
+	// PASS / FAIL stamp: slams in (scale 2 -> 1, tilts to -3 deg, fades in) once the numbers have counted.
+	UBorder* Stamp = Panel(InkTxt(FText::Format(T(R.bPassedQuota ? TEXT("ui.debrief.passed") : TEXT("ui.debrief.missed")), Num(Quota)), 24, true),
+		R.bPassedQuota ? Ground() : Pink(), 12.f, 3.f, FMargin(14.f, 4.f));
+	Track(FName("debrief.stamp"), 1.f, 0.3f, 0.9f, &LanMotion::EaseOutCubic,
+		[Weak = TWeakObjectPtr<UBorder>(Stamp)](float A) -> bool
+		{
+			UBorder* S = Weak.Get();
+			if (!S)
+			{
+				return false;
+			}
+			LanMotion::SetXform(S, FVector2D::ZeroVector, 2.f - A, -3.f * A - 9.f * (1.f - A));
+			S->SetRenderOpacity(FMath::Min(1.f, A * 3.f));
+			return true;
+		}, 0.f);
+	AddH(Q, Stamp, FMargin(0.f, 0.f, 20.f, 0.f), false, VAlign_Center);
+	AddH(Q, Spacer(0.f, 0.f), FMargin(0.f), true);
 	AddH(Q, InkTxt(T(TEXT("ui.debrief.slips")), 18), FMargin(0.f, 0.f, 8.f, 0.f));
 	AddH(Q, Pips(Strikes, 3, Accent()));
 	AddV(V, Q, FMargin(0.f, 14.f, 0.f, 6.f));
@@ -204,7 +264,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 		{
 			const FName Cid = View->GetContractId();
 			FLanBar B = Bar(Ground(), 22.f);
-			B.Set(ProgressTarget > 0.f ? ProgressValue / ProgressTarget : 0.f);
+			AnimateBar(B, FName("debrief.progress"), ProgressTarget > 0.f ? ProgressValue / ProgressTarget : 0.f, 0.3f);
 			UHorizontalBox* P = W<UHorizontalBox>();
 			AddH(P, InkTxt(T(FString::Printf(TEXT("contract.%s.name"), *Cid.ToString())), 20, true), FMargin(0.f, 0.f, 14.f, 0.f));
 			AddH(P, B.Root, FMargin(0.f, 0.f, 14.f, 0.f), true);
@@ -318,6 +378,16 @@ UWidget* ULanPauseSettings::BuildContent()
 	AddV(V, ToggleRow(T(TEXT("ui.settings.fullscreen")),
 		Choice(T(TEXT("ui.common.on")), bFull, [SetFull]() { SetFull(true); }),
 		Choice(T(TEXT("ui.common.off")), !bFull, [SetFull]() { SetFull(false); })), FMargin(0.f, 6.f));
+
+	const bool bReduce = LanMotion::ReduceMotion();
+	auto SetReduce = [this](bool bOn)
+	{
+		LanMotion::SetReduceMotion(bOn);
+		Rebuild();
+	};
+	AddV(V, ToggleRow(T(TEXT("ui.settings.reducemotion")),
+		Choice(T(TEXT("ui.common.on")), bReduce, [SetReduce]() { SetReduce(true); }),
+		Choice(T(TEXT("ui.common.off")), !bReduce, [SetReduce]() { SetReduce(false); })), FMargin(0.f, 6.f));
 
 	if (LanText::HasSpanish()) // D6: hidden unless Spanish is complete
 	{

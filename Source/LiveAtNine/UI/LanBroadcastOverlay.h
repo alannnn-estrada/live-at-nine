@@ -61,6 +61,8 @@ protected:
 
 private:
 	void RebuildChat();
+	/** bPop: the bubble pops in (scale + fade, overshoot). */
+	void AddChatBubble(const FLanChatLine& Line, bool bPop);
 	void RequestSkipBroadcast();
 	/** Writes the shown meter value (Data.Meter) to the widgets; text only when the rounded number changes. */
 	void ApplyMeter(float Value);
@@ -71,6 +73,7 @@ private:
 	int32 ShownMeterInt = -1;
 	FLanBar MeterBar;
 	float TickerOffset = 0.f;
+	int32 ChatSerial = 0;
 	/** Seconds spent on this Broadcast presentation (reset when the overlay rebuilds). */
 	float BroadcastElapsed = 0.f;
 	bool bSkipRequested = false;
@@ -78,6 +81,10 @@ private:
 	/** Clips the ticker; the text slides inside it. */
 	UPROPERTY()
 	TObjectPtr<UBorder> TickerClip;
+
+	/** Headline + ticker block; slides in from the left whenever the headline changes. */
+	UPROPERTY()
+	TObjectPtr<UVerticalBox> LowerThird;
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> DayText;

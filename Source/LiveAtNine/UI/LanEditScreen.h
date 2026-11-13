@@ -14,9 +14,24 @@ class UTextBlock;
 class ULanSlotWidget;
 class ULanCardWidget;
 
+/** EXP soft-newsroom: host with a layered "soft surface" builder (shadow + frame + upper-edge highlight), Edit screen only. */
+UCLASS(Abstract)
+class ULanSoftHostWidget : public ULanHostWidget
+{
+	GENERATED_BODY()
+
+protected:
+	/**
+	 * Wraps Content in Overlay[shadow, Frame, highlight]. Frame (out) is the bordered body; callers restyle it via SetBrush.
+	 * Shadow is a render-transform offset and the highlight lives in Pad, so layout size equals a plain Panel().
+	 */
+	UWidget* SoftSurface(UWidget* Content, const FLinearColor& Fill, float Radius, float OutlineWidth, FMargin Pad,
+		const FLinearColor& Highlight, float ShadowAlpha, float ShadowDrop, UBorder*& OutFrame);
+};
+
 /** One event card: click selects, drag starts a drag-drop (payload = this widget). */
 UCLASS()
-class ULanCardWidget : public ULanHostWidget
+class ULanCardWidget : public ULanSoftHostWidget
 {
 	GENERATED_BODY()
 
@@ -27,14 +42,28 @@ public:
 
 	void Setup(FName InId, const FLanEventRow& InRow, bool bInInteractive, bool bInUsed);
 	void SetSelected(bool bInSelected);
+	/** Pops in from below (0.3 s, overshoot) after DelaySec. Used to stagger the hand 40 ms per card. No-op under reduce motion. */
+	void PlayPop(float DelaySec);
 
 protected:
 	virtual UWidget* BuildContent() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
 
 private:
 	void ApplyFrame();
+	/** Pop + hover lift/tilt on the card body (a child, so hit-testing of this widget never moves). */
+	void ApplyMotion();
+
+	TWeakObjectPtr<UWidget> Body;
+	LanMotion::FSpring Hover;
+	bool bHoverMoving = false;
+	bool bPopping = false;
+	float PopT = 0.f;
+	float PopDur = 0.f;
 
 	FLanEventRow Row;
 	bool bInteractive = false;
@@ -46,7 +75,7 @@ private:
 
 /** Storyboard slot: drop target + click target. */
 UCLASS()
-class ULanSlotWidget : public ULanHostWidget
+class ULanSlotWidget : public ULanSoftHostWidget
 {
 	GENERATED_BODY()
 
@@ -64,6 +93,7 @@ public:
 
 protected:
 	virtual UWidget* BuildContent() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual bool NativeOnDragOver(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override { return true; }
 	virtual void NativeOnDragEnter(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
@@ -72,6 +102,16 @@ protected:
 
 private:
 	void ApplyFrame();
+	/** Dropped card: the card scales 1.12 -> 1 with a spring overshoot, and the slot flashes. */
+	void StartSnap();
+	void ApplyMotion();
+
+	TWeakObjectPtr<UWidget> SnapBody;
+	TWeakObjectPtr<UWidget> Flash;
+	LanMotion::FSpring Snap;
+	bool bSnapMoving = false;
+	float FlashT = 1.f; // seconds since the flash started; >= FlashDur = finished
+	static constexpr float FlashDur = 0.25f;
 
 	FLanEventRow Row;
 	bool bFilled = false;
@@ -110,7 +150,7 @@ private:
 	void PlaceSelected(int32 Slot);
 	void PlaceCard(int32 Slot, FName EventId);
 	void OnCardPressed(ULanCardWidget* Card);
-	void RebuildHand(const TArray<FName>& Hand, const TArray<FName>& Spice);
+	void RebuildHand(const TArray<FName>& Hand, const TArray<FName>& Spice, bool bPop);
 	void UpdateSelection();
 	void StyleToneButton(int32 Slot, int32 ToneIdx, bool bSelected);
 	/** Emoji-like 22x22 pictogram for a tone chip, built from palette shapes (no font glyph, no texture). */
@@ -123,6 +163,10 @@ private:
 
 	FName Selected;
 	FString HandSignature;
+	/** Hand/spice ids only (no "used" marks): the stagger pop plays when this changes, not on every placement. */
+	FString HandIdsSignature;
+	/** Per tone chip: -1 unknown yet, 0 off, 1 selected (bounce on 0 -> 1). */
+	int8 ToneWasSelected[12];
 
 	UPROPERTY()
 	TObjectPtr<UWrapBox> HandBox;

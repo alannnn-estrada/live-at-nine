@@ -80,6 +80,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.settings.music | Music |
 | ui.settings.sfx | Effects |
 | ui.settings.fullscreen | Fullscreen |
+| ui.settings.reducemotion | Reduce motion (es: Reducir movimiento) |
 | ui.settings.language | Language |
 | ui.settings.lang.en | English |
 | ui.settings.lang.es | Español |

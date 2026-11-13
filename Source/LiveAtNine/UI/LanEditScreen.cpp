@@ -286,6 +286,11 @@ namespace
 	constexpr int32 StatFontMin = 11;
 	constexpr int32 TitleFontMin = 14;
 	constexpr float WrapSlack = 6.f;
+	constexpr float SoftCardRadius = 16.f; // EXP soft-newsroom: 12-18 px corners
+	constexpr float SoftSlotRadius = 18.f;
+
+	/** Cream nudged 5% toward navy so the pure-cream upper-edge highlight is visible. Palette blend, no new colour. */
+	FLinearColor SoftFace() { return Tint(Cream(), Ink(), 0.05f); }
 
 	TSharedPtr<FSlateFontMeasure> GetMeasure()
 	{
@@ -430,6 +435,35 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 }
 
 // ---------------------------------------------------------------------------------------------
+// Soft surface (EXP soft-newsroom)
+// ---------------------------------------------------------------------------------------------
+UWidget* ULanSoftHostWidget::SoftSurface(UWidget* Content, const FLinearColor& Fill, float Radius, float OutlineWidth, FMargin Pad,
+	const FLinearColor& Highlight, float ShadowAlpha, float ShadowDrop, UBorder*& OutFrame)
+{
+	UOverlay* O = W<UOverlay>();
+
+	// Restrained shadow: same size as the frame, drawn ShadowDrop px lower via render transform (no layout change).
+	UBorder* Under = W<UBorder>();
+	Under->SetBrush(Box(WithAlpha(Ink(), ShadowAlpha), Radius, 0.f));
+	Under->SetRenderTranslation(FVector2D(0.f, ShadowDrop));
+	Under->SetVisibility(ESlateVisibility::HitTestInvisible);
+	AddO(O, Under);
+
+	OutFrame = Panel(Content, Fill, Radius, OutlineWidth, Pad);
+	AddO(O, OutFrame);
+
+	// Upper-edge highlight: a thin rounded bar tucked inside the frame's top padding, clear of the content.
+	UBorder* Hi = W<UBorder>();
+	Hi->SetBrush(Box(Highlight, 1.5f, 0.f));
+	Hi->SetVisibility(ESlateVisibility::HitTestInvisible);
+	USizeBox* HiBar = Sized(Hi, 0.f, 3.f);
+	HiBar->SetVisibility(ESlateVisibility::HitTestInvisible);
+	const float Inset = OutlineWidth + Radius * 0.45f;
+	AddO(O, HiBar, HAlign_Fill, VAlign_Top, FMargin(Inset, OutlineWidth + 2.f, Inset, 0.f));
+	return O;
+}
+
+// ---------------------------------------------------------------------------------------------
 // ULanCardWidget
 // ---------------------------------------------------------------------------------------------
 void ULanCardWidget::Setup(FName InId, const FLanEventRow& InRow, bool bInInteractive, bool bInUsed)
@@ -438,6 +472,8 @@ void ULanCardWidget::Setup(FName InId, const FLanEventRow& InRow, bool bInIntera
 	Row = InRow;
 	bInteractive = bInInteractive;
 	bUsed = bInUsed;
+	Hover.X = 0.f;
+	Hover.Target = 0.f;
 	Rebuild();
 }
 
@@ -455,16 +491,84 @@ void ULanCardWidget::ApplyFrame()
 	if (Frame)
 	{
 		const FLinearColor& Sel = Shadow();
-		Frame->SetBrush(Box(Cream(), 14.f, bSelected ? 5.f : 3.f, bSelected ? &Sel : nullptr));
+		Frame->SetBrush(Box(SoftFace(), SoftCardRadius, bSelected ? 4.f : 2.f, bSelected ? &Sel : nullptr));
 	}
 }
 
 UWidget* ULanCardWidget::BuildContent()
 {
-	Frame = Panel(Sized(CardFace(Row, true), 150.f), Cream(), 14.f, 3.f, FMargin(10.f));
+	UBorder* F = nullptr;
+	UWidget* Root = SoftSurface(Sized(CardFace(Row, true), 150.f), SoftFace(), SoftCardRadius, 2.f, FMargin(10.f),
+		Cream(), 0.22f, 3.f, F);
+	Frame = F;
 	ApplyFrame();
 	SetRenderOpacity(bUsed ? 0.5f : 1.f);
-	return Frame;
+	Body = Root;
+	ApplyMotion();
+	return Root;
+}
+
+void ULanCardWidget::PlayPop(float DelaySec)
+{
+	PopDur = LanMotion::Dur(0.3f);
+	if (PopDur <= 0.f)
+	{
+		return;
+	}
+	PopT = -DelaySec;
+	bPopping = true;
+	ApplyMotion(); // hidden until its turn
+}
+
+void ULanCardWidget::ApplyMotion()
+{
+	UWidget* B = Body.Get();
+	if (!B)
+	{
+		return;
+	}
+	const float P = PopDur > 0.f ? FMath::Clamp(PopT / PopDur, 0.f, 1.f) : 1.f;
+	const float Back = LanMotion::EaseOutBack(P, 1.4f);
+	LanMotion::SetXform(B, FVector2D(0.f, (1.f - Back) * 48.f - 6.f * Hover.X), 0.92f + 0.08f * Back, 2.f * Hover.X);
+	B->SetRenderOpacity(LanMotion::EaseOutQuad(P * 2.f));
+}
+
+void ULanCardWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	bool bMoved = false;
+	if (bPopping)
+	{
+		PopT += InDeltaTime;
+		bPopping = PopT < PopDur;
+		bMoved = true;
+	}
+	if (bHoverMoving)
+	{
+		bHoverMoving = Hover.Step(InDeltaTime);
+		bMoved = true;
+	}
+	if (bMoved)
+	{
+		ApplyMotion();
+	}
+}
+
+void ULanCardWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+	if (bInteractive && !LanMotion::ReduceMotion())
+	{
+		Hover.Target = 1.f; // lift 6 px + 2 deg tilt
+		bHoverMoving = true;
+	}
+}
+
+void ULanCardWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseLeave(InMouseEvent);
+	Hover.Target = 0.f;
+	bHoverMoving = true;
 }
 
 FReply ULanCardWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -508,6 +612,55 @@ void ULanSlotWidget::SetEvent(const FLanEventRow* InRow)
 		Row = *InRow;
 	}
 	Rebuild();
+	if (bFilled)
+	{
+		StartSnap();
+	}
+}
+
+void ULanSlotWidget::StartSnap()
+{
+	if (LanMotion::ReduceMotion())
+	{
+		return;
+	}
+	Snap.X = 1.12f;
+	Snap.V = 0.f;
+	Snap.Target = 1.f;
+	Snap.Stiffness = 520.f;
+	Snap.Damping = 17.f; // underdamped: one small overshoot
+	bSnapMoving = true;
+	FlashT = 0.f;
+	ApplyMotion();
+}
+
+void ULanSlotWidget::ApplyMotion()
+{
+	LanMotion::SetXform(SnapBody.Get(), FVector2D::ZeroVector, Snap.X, 0.f);
+	if (UWidget* F = Flash.Get())
+	{
+		F->SetRenderOpacity(FlashT >= FlashDur ? 0.f : 0.55f * (1.f - LanMotion::EaseOutQuad(FlashT / FlashDur)));
+	}
+}
+
+void ULanSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	bool bMoved = false;
+	if (bSnapMoving)
+	{
+		bSnapMoving = Snap.Step(InDeltaTime);
+		bMoved = true;
+	}
+	if (FlashT < FlashDur)
+	{
+		FlashT += InDeltaTime;
+		bMoved = true;
+	}
+	if (bMoved)
+	{
+		ApplyMotion();
+	}
 }
 
 void ULanSlotWidget::SetHint(bool bInHint)
@@ -538,8 +691,8 @@ void ULanSlotWidget::ApplyFrame()
 	{
 		// Locked uses Shadow outline (not Accent — reserved for rating/live per ART.md).
 		const FLinearColor Outline = bLocked ? Shadow() : (bHover ? Key() : (bHint ? Shadow() : Cream()));
-		const float Width = bLocked ? 5.f : ((bHover || bHint) ? 5.f : 3.f);
-		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, Width, &Outline));
+		const float Width = bLocked ? 4.f : ((bHover || bHint) ? 4.f : 2.f);
+		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), SoftSlotRadius, Width, &Outline));
 	}
 }
 
@@ -548,17 +701,35 @@ UWidget* ULanSlotWidget::BuildContent()
 	static const TCHAR* LabelKeys[] = { TEXT("ui.edit.slot.open"), TEXT("ui.edit.slot.middle"), TEXT("ui.edit.slot.close") };
 
 	UWidget* Inner = bFilled
-		? static_cast<UWidget*>(Panel(Sized(CardFace(Row, false), 142.f), Cream(), 12.f, 3.f, FMargin(10.f)))
+		? [&]() -> UWidget*
+		{
+			UBorder* Unused = nullptr;
+			return SoftSurface(Sized(CardFace(Row, false), 142.f), SoftFace(), 14.f, 2.f, FMargin(10.f), Cream(), 0.22f, 3.f, Unused);
+		}()
 		: static_cast<UWidget*>(Txt(T(TEXT("ui.edit.drop")), 18, WithAlpha(Cream(), 0.65f), false, ETextJustify::Center, true));
+	SnapBody = bFilled ? Inner : nullptr;
 	UOverlay* Center = W<UOverlay>();
 	AddO(Center, Inner, HAlign_Center, VAlign_Center);
 
-	Frame = Panel(Sized(Center, 190.f, 190.f), Ink(), 16.f, 3.f, FMargin(12.f));
+	UBorder* F = nullptr;
+	UWidget* FrameRoot = SoftSurface(Sized(Center, 190.f, 190.f), Ink(), SoftSlotRadius, 2.f, FMargin(12.f),
+		WithAlpha(Cream(), 0.18f), 0.25f, 4.f, F);
+	Frame = F;
 	ApplyFrame();
+
+	// Flash layer above the frame (palette cream, opacity driven by the snap animation, never hit-testable).
+	UBorder* FlashLayer = W<UBorder>();
+	FlashLayer->SetBrush(Box(Cream(), SoftSlotRadius, 0.f));
+	FlashLayer->SetVisibility(ESlateVisibility::HitTestInvisible);
+	Flash = FlashLayer;
+	UOverlay* FrameStack = W<UOverlay>();
+	AddO(FrameStack, FrameRoot);
+	AddO(FrameStack, FlashLayer);
+	ApplyMotion();
 
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, Txt(T(LabelKeys[FMath::Clamp(Index, 0, 2)]), 24, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Center);
-	AddV(V, Frame);
+	AddV(V, FrameStack);
 	LockLabel = Txt(T(TEXT("ui.edit.locked")), 16, Shadow(), true, ETextJustify::Center);
 	LockLabel->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	AddV(V, LockLabel, FMargin(0.f, 6.f, 0.f, 0.f), false, HAlign_Center);
@@ -659,6 +830,11 @@ UWidget* ULanEditScreen::ToneIcon(ETone Tone)
 
 UWidget* ULanEditScreen::BuildContent()
 {
+	for (int8& S : ToneWasSelected)
+	{
+		S = -1; // unknown: the first style pass must not bounce
+	}
+	HandIdsSignature.Reset(); // new hand widgets: pop them in
 	UVerticalBox* V = W<UVerticalBox>();
 
 	// ---- top bar
@@ -860,17 +1036,24 @@ void ULanEditScreen::StyleToneButton(int32 SlotIdx, int32 ToneIdx, bool bSelecte
 	{
 		const FLinearColor C = ToneColor(static_cast<ETone>(ToneIdx));
 		B->SetStyle(ButtonStyle(bSelected ? C : Tint(C, Cream(), 0.6f), 12.f, bSelected ? 5.f : 2.f));
+		int8& Was = ToneWasSelected[SlotIdx * 4 + ToneIdx];
+		if (bSelected && Was == 0)
+		{
+			BounceButton(B); // chip pops when it becomes the selected tone
+		}
+		Was = bSelected ? 1 : 0;
 	}
 }
 
-void ULanEditScreen::RebuildHand(const TArray<FName>& Hand, const TArray<FName>& Spice)
+void ULanEditScreen::RebuildHand(const TArray<FName>& Hand, const TArray<FName>& Spice, bool bPop)
 {
 	TSet<FName> Used;
 	for (int32 s = 0; s < 3; ++s)
 	{
 		Used.Add(View->GetSlot(s).EventId);
 	}
-	auto AddCards = [this, &Used](UWrapBox* Box, const TArray<FName>& Ids)
+	int32 PopIndex = 0;
+	auto AddCards = [this, &Used, bPop, &PopIndex](UWrapBox* Box, const TArray<FName>& Ids)
 	{
 		Box->ClearChildren();
 		for (const FName& Id : Ids)
@@ -879,6 +1062,10 @@ void ULanEditScreen::RebuildHand(const TArray<FName>& Hand, const TArray<FName>&
 			C->Setup(Id, View->GetEventRow(Id), true, Used.Contains(Id));
 			C->OnPressed = [this](ULanCardWidget* Card) { OnCardPressed(Card); };
 			C->OnFeedback.AddWeakLambda(this, [this](FName Sound) { Feedback(Sound); });
+			if (bPop)
+			{
+				C->PlayPop(0.04f * PopIndex++); // stagger 40 ms
+			}
 			Box->AddChildToWrapBox(C);
 		}
 	};
@@ -985,10 +1172,12 @@ void ULanEditScreen::Refresh()
 	const FBroadcastResult Pv = View->GetPreview();
 	for (int32 s = 0; s < 3; ++s)
 	{
-		SegBars[s].Set(Pv.SegmentRating[s] / 100.f);
-		SegText[s]->SetText(Num(Pv.SegmentRating[s], 0));
+		const FName BarKey(*FString::Printf(TEXT("edit.bar.%d"), s));
+		const FName NumKey(*FString::Printf(TEXT("edit.seg.%d"), s));
+		AnimateBar(SegBars[s], BarKey, Pv.SegmentRating[s] / 100.f);
+		CountText(SegText[s], NumKey, Pv.SegmentRating[s]);
 	}
-	TotalText->SetText(Num(Pv.Rating, 0));
+	CountText(TotalText, FName("edit.total"), Pv.Rating);
 	SetEnabledLook(GoLiveButton, View->CanGoLive());
 
 	// hand: rebuild only when the card set or the "used" marks change
@@ -1005,7 +1194,13 @@ void ULanEditScreen::Refresh()
 	if (Sig != HandSignature)
 	{
 		HandSignature = Sig;
-		RebuildHand(Hand, Spice);
+		FString Ids;
+		for (const FName& N : Hand) { Ids += N.ToString() + TEXT(","); }
+		Ids += TEXT("|");
+		for (const FName& N : Spice) { Ids += N.ToString() + TEXT(","); }
+		const bool bNewHand = Ids != HandIdsSignature; // placing a card only flips "used" marks: no re-pop
+		HandIdsSignature = Ids;
+		RebuildHand(Hand, Spice, bNewHand);
 	}
 	UpdateSelection();
 }

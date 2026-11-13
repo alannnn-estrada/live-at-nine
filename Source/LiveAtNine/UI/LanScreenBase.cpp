@@ -66,6 +66,136 @@ void ULanHostWidget::Rebuild()
 	OnContentBuilt();
 }
 
+// ---- motion engine ----
+void ULanHostWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	for (ULanClickRelay* R : Relays)
+	{
+		if (R && R->bMoving)
+		{
+			R->TickMotion(InDeltaTime);
+		}
+	}
+	// Backwards so swap-remove is safe. Fn must not add/remove tweens (Apply callbacks only touch widgets).
+	for (int32 i = Anims.Num() - 1; i >= 0; --i)
+	{
+		if (!Anims[i].Fn(InDeltaTime))
+		{
+			Anims.RemoveAtSwap(i);
+		}
+	}
+}
+
+void ULanHostWidget::Launch(FName Key, const FTrack& Init, TFunction<bool(float)> Apply)
+{
+	Tracks.FindOrAdd(Key) = Init;
+	Anims.RemoveAll([Key](const FAnim& A) { return A.Key == Key; });
+	const FTrack& E = Tracks[Key];
+	if (!Apply(E.Value()) || E.Done())
+	{
+		return;
+	}
+	Anims.Add({ Key, [this, Key, Apply = MoveTemp(Apply)](float Dt) -> bool
+	{
+		FTrack* T = Tracks.Find(Key);
+		if (!T)
+		{
+			return false;
+		}
+		T->T += Dt;
+		return Apply(T->Value()) && !T->Done();
+	} });
+}
+
+void ULanHostWidget::Play(FName Key, float From, float To, float DurSec, float DelaySec, FEaseFn Ease, TFunction<bool(float)> Apply)
+{
+	FTrack Init;
+	Init.From = From;
+	Init.To = To;
+	Init.Dur = LanMotion::Dur(DurSec);
+	Init.T = Init.Dur > 0.f ? -DelaySec : 0.f;
+	Init.Ease = Ease;
+	Launch(Key, Init, MoveTemp(Apply));
+}
+
+void ULanHostWidget::Track(FName Key, float To, float DurSec, float DelaySec, FEaseFn Ease, TFunction<bool(float)> Apply, float FirstFrom)
+{
+	const FTrack* Old = Tracks.Find(Key);
+	if (Old && FMath::IsNearlyEqual(Old->To, To))
+	{
+		const FTrack Same = *Old; // widgets were rebuilt: keep the progress, rebind Apply
+		Launch(Key, Same, MoveTemp(Apply));
+		return;
+	}
+	Play(Key, Old ? Old->Value() : FirstFrom, To, DurSec, DelaySec, Ease, MoveTemp(Apply));
+}
+
+void ULanHostWidget::CountText(UTextBlock* Text, FName Key, float To, float From, int32 Decimals, bool bSign, const FText& Format, float DelaySec)
+{
+	const float Scale = FMath::Pow(10.f, static_cast<float>(Decimals));
+	Track(Key, To, 0.6f, DelaySec, &LanMotion::EaseOutQuad,
+		[Weak = TWeakObjectPtr<UTextBlock>(Text), Scale, Decimals, bSign, Format, Last = MAX_int32](float V) mutable -> bool
+		{
+			UTextBlock* T = Weak.Get();
+			if (!T)
+			{
+				return false;
+			}
+			const int32 Q = FMath::RoundToInt(V * Scale);
+			if (Q != Last)
+			{
+				Last = Q;
+				const FText N = LanUi::Num(V, Decimals, bSign);
+				T->SetText(Format.IsEmpty() ? N : FText::Format(Format, N));
+			}
+			return true;
+		}, From);
+}
+
+void ULanHostWidget::AnimateBar(const FLanBar& InBar, FName Key, float Pct01, float DelaySec)
+{
+	Track(Key, FMath::Clamp(Pct01, 0.f, 1.f), 0.6f, DelaySec, &LanMotion::EaseOutQuad,
+		[F = TWeakObjectPtr<UHorizontalBoxSlot>(InBar.Fill), R = TWeakObjectPtr<UHorizontalBoxSlot>(InBar.Rest)](float V) -> bool
+		{
+			if (!F.IsValid() || !R.IsValid())
+			{
+				return false;
+			}
+			FLanBar B;
+			B.Fill = F.Get();
+			B.Rest = R.Get();
+			B.Set(V);
+			return true;
+		});
+}
+
+void ULanHostWidget::AddLoop(FName Key, TFunction<bool(float)> Fn)
+{
+	if (LanMotion::ReduceMotion())
+	{
+		return;
+	}
+	Anims.RemoveAll([Key](const FAnim& A) { return A.Key == Key; });
+	Anims.Add({ Key, [Time = 0.f, Fn = MoveTemp(Fn)](float Dt) mutable -> bool
+	{
+		Time += Dt;
+		return Fn(Time);
+	} });
+}
+
+void ULanHostWidget::BounceButton(UButton* Button, float Peak)
+{
+	for (ULanClickRelay* R : Relays)
+	{
+		if (R && R->MotionTarget.Get() == Button)
+		{
+			R->Bounce(Peak);
+			return;
+		}
+	}
+}
+
 UTextBlock* ULanHostWidget::Txt(const FText& Text, int32 Size, const FLinearColor& Color, bool bDisplay, ETextJustify::Type Just, bool bWrap)
 {
 	UTextBlock* T = W<UTextBlock>();
@@ -158,8 +288,14 @@ UButton* ULanHostWidget::ClickPanel(UWidget* Content, const FLinearColor& Fill, 
 			Fn();
 		}
 	};
+	R->MotionTarget = B;
+	R->Scale.X = 1.f;
 	Relays.Add(R);
 	B->OnClicked.AddDynamic(R, &ULanClickRelay::HandleClick);
+	B->OnHovered.AddDynamic(R, &ULanClickRelay::HandleHover);
+	B->OnUnhovered.AddDynamic(R, &ULanClickRelay::HandleUnhover);
+	B->OnPressed.AddDynamic(R, &ULanClickRelay::HandlePress);
+	B->OnReleased.AddDynamic(R, &ULanClickRelay::HandleRelease);
 	return B;
 }
 
@@ -286,6 +422,40 @@ void ULanScreenBase::NativeConstruct()
 {
 	Super::NativeConstruct();
 	MarkDirty();
+	StartIntro();
+}
+
+void ULanScreenBase::StartIntro()
+{
+	// Whole screen fades in; IntroBody (centred content) also slides up and scales 0.96 -> 1. Backdrop stays put.
+	Play(FName("screen"), 0.f, 1.f, 0.25f, 0.f, &LanMotion::EaseOutCubic, [this](float A) -> bool
+	{
+		SetRenderOpacity(A);
+		LanMotion::SetXform(IntroBody.Get(), IntroOffset * (1.f - A), 0.96f + 0.04f * A, 0.f);
+		return true;
+	});
+}
+
+void ULanScreenBase::Dismiss()
+{
+	Unsubscribe();
+	View = nullptr; // stop refreshing while fading out
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+	if (LanMotion::Dur(0.15f) <= 0.f)
+	{
+		RemoveFromParent();
+		return;
+	}
+	Play(FName("screen"), GetRenderOpacity(), 0.f, 0.15f, 0.f, &LanMotion::EaseOutQuad, [this](float A) -> bool
+	{
+		SetRenderOpacity(A);
+		if (A <= 0.f)
+		{
+			RemoveFromParent();
+			return false;
+		}
+		return true;
+	});
 }
 
 void ULanScreenBase::NativeDestruct()
@@ -313,11 +483,13 @@ void ULanScreenBase::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 UWidget* ULanScreenBase::ScreenFrame(UWidget* Inner, float BackdropAlpha, bool bMenuButton)
 {
 	UOverlay* O = W<UOverlay>();
+	AddO(O, Backdrop(nullptr, LanUi::WithAlpha(LanUi::Ink(), BackdropAlpha))); // sibling, so the intro can move the content only
 	AddO(O, Inner, HAlign_Center, VAlign_Center);
+	IntroBody = Inner;
 	if (bMenuButton)
 	{
 		AddO(O, Button(LanUi::T(TEXT("ui.common.menu")), [this]() { Navigate(ELanUiScreen::Settings); }, LanUi::Cream(), 18),
 			HAlign_Right, VAlign_Top, FMargin(0.f, 24.f, 24.f, 0.f));
 	}
-	return Backdrop(O, LanUi::WithAlpha(LanUi::Ink(), BackdropAlpha));
+	return O;
 }

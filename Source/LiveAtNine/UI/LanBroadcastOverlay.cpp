@@ -59,6 +59,7 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 		FMargin(0.f, 0.f, 16.f, 0.f), false, VAlign_Bottom);
 
 	UVerticalBox* Lower = W<UVerticalBox>();
+	LowerThird = Lower;
 	HeadlineText = Txt(Data.Headline, 34, Cream(), true, ETextJustify::Left, true);
 	AddV(Lower, Panel(HeadlineText, WithAlpha(Ink(), 0.92f), 14.f, 4.f, FMargin(20.f, 10.f)));
 	TickerText = InkTxt(Data.Ticker, 20, false, ETextJustify::Left);
@@ -164,7 +165,23 @@ void ULanBroadcastOverlay::SetHeadline(const FText& Text)
 	Data.Headline = Text;
 	if (HeadlineText)
 	{
+		const bool bChanged = !HeadlineText->GetText().EqualTo(Text);
 		HeadlineText->SetText(Text);
+		if (bChanged && !Text.IsEmpty() && LowerThird)
+		{
+			// Lower-third slides in from the left with overshoot (render translation only).
+			Play(FName("lowerthird"), -640.f, 0.f, 0.45f, 0.f, [](float T) { return LanMotion::EaseOutBack(T, 1.1f); },
+				[Weak = TWeakObjectPtr<UVerticalBox>(LowerThird)](float X) -> bool
+				{
+					UVerticalBox* L = Weak.Get();
+					if (!L)
+					{
+						return false;
+					}
+					L->SetRenderTranslation(FVector2D(X, 0.f));
+					return true;
+				});
+		}
 	}
 }
 
@@ -211,7 +228,20 @@ void ULanBroadcastOverlay::PushChat(const FText& Text, int32 Segment)
 	{
 		Data.Chat.RemoveAt(0, Data.Chat.Num() - MaxChatBubbles);
 	}
-	RebuildChat();
+	if (!ChatBox)
+	{
+		return;
+	}
+	// Incremental: older bubbles stay untouched, only the new one pops in.
+	while (ChatBox->GetChildrenCount() >= MaxChatBubbles)
+	{
+		ChatBox->RemoveChildAt(0);
+	}
+	AddChatBubble(Data.Chat.Last(), true);
+	if (ChatBox->GetChildrenCount() != Data.Chat.Num())
+	{
+		RebuildChat(); // out of sync (e.g. SetData raced): fall back to a full rebuild
+	}
 }
 
 void ULanBroadcastOverlay::ClearChat()
@@ -238,7 +268,29 @@ void ULanBroadcastOverlay::RebuildChat()
 	ChatBox->ClearChildren();
 	for (const FLanChatLine& L : Data.Chat)
 	{
-		const FLinearColor Fill = L.Segment >= 0 ? Tint(Cream(), SegmentColor(L.Segment), 0.35f) : Cream();
-		AddV(ChatBox, Panel(InkTxt(L.Text, 18, false, ETextJustify::Left, true), Fill, 14.f, 3.f, FMargin(12.f, 6.f)), FMargin(0.f, 4.f), false, HAlign_Right);
+		AddChatBubble(L, false);
+	}
+}
+
+void ULanBroadcastOverlay::AddChatBubble(const FLanChatLine& L, bool bPop)
+{
+	const FLinearColor Fill = L.Segment >= 0 ? Tint(Cream(), SegmentColor(L.Segment), 0.35f) : Cream();
+	UBorder* Bubble = Panel(InkTxt(L.Text, 18, false, ETextJustify::Left, true), Fill, 14.f, 3.f, FMargin(12.f, 6.f));
+	AddV(ChatBox, Bubble, FMargin(0.f, 4.f), false, HAlign_Right);
+	if (bPop)
+	{
+		Bubble->SetRenderTransformPivot(FVector2D(1.f, 1.f)); // grows out of the bottom-right corner
+		Play(FName(*FString::Printf(TEXT("chatpop.%d"), ChatSerial++ % 8)), 0.f, 1.f, 0.3f, 0.f, [](float T) { return LanMotion::EaseOutBack(T, 2.2f); },
+			[Weak = TWeakObjectPtr<UBorder>(Bubble)](float A) -> bool
+			{
+				UBorder* B = Weak.Get();
+				if (!B)
+				{
+					return false;
+				}
+				LanMotion::SetXform(B, FVector2D::ZeroVector, 0.6f + 0.4f * A, 0.f);
+				B->SetRenderOpacity(FMath::Clamp(A * 2.f, 0.f, 1.f));
+				return true;
+			});
 	}
 }
