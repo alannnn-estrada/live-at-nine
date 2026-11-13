@@ -23,8 +23,8 @@ Test a softer, more tactile presentation across the city and Edit UI while prese
 
 - The Edit card/slot code experiment is in `LanEditScreen.cpp/.h` only. It adds a restrained offset shadow and top-edge highlight, softens corner radii, and keeps the labels, palette, and interaction layout. An Unreal Editor build succeeded on this branch before the editor was opened.
 - The current level screenshot shows a readable, coherent toy-city base; hard directional shadows and very smooth surfaces are the main contributors to the plasticine feel. The concept board explores softening those cues while retaining ink outlines and the locked palette.
-- The environment remains concept-only. No material, mesh, level, or binary asset has been modified. The actual UE Editor is open with the existing `M_Sky` recovery state preserved; a `dotnet.exe` application-error dialog is also visible. No PIE verification was attempted in this pass.
-- Earlier Claude art review judged the first board `FIX FIRST`: retain the palette and controlled navy outlines, prototype a subtle material cue on one mascot and one building, then compare real same-camera captures. The refined board has not yet had a fresh artcritic pass.
+- The environment remains concept-only. No material, mesh, level, or binary asset has been modified. The UE Editor is open; the untracked `M_Sky.uasset` recovery file remains untouched, and a `dotnet.exe` application-error dialog is visible. No PIE verification was attempted in this pass.
+- Claude's review of v2 is recorded at `docs/art/2026-11-12/artcritic_soft_newsroom_v2.md`: directionally viable with limits, `FIX FIRST`. Environment scores 2.8/5 and fails; UI concept scores 3.6/5 but still needs real PIE validation. The reviewer recommends keeping the actual diorama camera and applying only controlled surface/shadow changes.
 
 ## Merge decision
 
