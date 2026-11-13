@@ -1,89 +1,89 @@
 Key,en,es
-ui.common.live,LIVE,
-ui.common.day,Day {0},
-ui.common.menu,Menu,
-ui.common.back,Back,
-ui.common.on,On,
-ui.common.off,Off,
-ui.title.name,LIVE AT NINE,
-ui.title.tagline,Edit the news. The city becomes what you air.,
-ui.title.start,Start,
-ui.title.settings,Settings,
-ui.title.credits,Credits,
-ui.title.footer,KRZY-TV - Fernwick,
-ui.contract.header,Pick your assignment,
-ui.contract.sub,Dolores has three ideas for this week. Choose one.,
-ui.brief.from,From the desk of Dolores Vance,
-ui.brief.story,Today's real story,
-ui.brief.quota,Quota: {0},
-ui.brief.complication,Complication,
-ui.brief.roll,Roll tape,
-ui.recon.clips,Clips filmed: {0}/{1},
-ui.recon.hint,Click a glowing spot to film it.,
-ui.recon.skip,Skip recon,
-ui.edit.slot.open,OPEN,
-ui.edit.slot.middle,MIDDLE,
-ui.edit.slot.close,CLOSE,
-ui.edit.drop,"Drop a card here, or click a card then this slot",
-ui.edit.slips,Pink slips,
-ui.edit.quota,Quota {0},
-ui.edit.rating,RATING,
-ui.edit.golive,Go live,
-ui.edit.preview,Predicted audience,
-ui.edit.hand,Your cards,
-ui.edit.spice,Spice,
-ui.edit.locked,Tone locked,
-ui.card.power,Power,
-ui.card.truth,Truth,
-ui.tone.fear,Fear,
-ui.tone.cute,Cute,
-ui.tone.outrage,Outrage,
-ui.tone.humor,Humor,
-ui.tone.fear.short,Fear,
-ui.tone.cute.short,Cute,
-ui.tone.outrage.short,Rage,
-ui.tone.humor.short,Fun,
-ui.stat.fear,Fear,
-ui.stat.trust,Trust,
-ui.stat.catness,Catness,
-ui.stat.buzz,Buzz,
-ui.seg.families,Families,
-ui.seg.skeptics,Skeptics,
-ui.seg.thrill,Thrill-seekers,
-ui.broadcast.rating,RATING,
-ui.broadcast.speed,{0}x,
-ui.broadcast.skip,Skip,
-ui.debrief.title,Day {0} report,
-ui.debrief.rating,Rating,
-ui.debrief.passed,Quota {0}: passed,
-ui.debrief.missed,Quota {0}: missed,
-ui.debrief.strike,You lost a pink slip.,
-ui.debrief.slips,Pink slips left,
-ui.debrief.progress,{0} / {1},
-ui.debrief.stolen,Channel 3 stole {0}.,
-ui.debrief.next,Next day,
-ui.ending.mittens,Mr. Mittens was watching.,
-ui.ending.back,Back to title,
-ui.settings.title,Settings,
-ui.settings.master,Master volume,
-ui.settings.music,Music,
-ui.settings.sfx,Effects,
-ui.settings.fullscreen,Fullscreen,
-ui.settings.reducemotion,Reduce motion,
-ui.settings.language,Language,
-ui.settings.lang.en,English,
-ui.settings.lang.es,Español,
-ui.settings.resume,Resume,
-ui.settings.restart,Restart run,
-ui.credits.title,Credits,
-ui.credits.team,Made for the Epic AI MegaJam 2026,
-ui.credits.engine,Built with Unreal Engine,
-ui.credits.fonts,Fonts: Bungee and Nunito (SIL Open Font License),
-ui.credits.kenney,3D toys generated with Meshy; icons and marketing art generated with fal; sound effects and music generated with fal audio models,
-ui.credits.quaternius,All content is fictional. AI tools used are listed on our itch.io page,
-ui.credits.thanks,Thanks for watching. Cats are mandatory.,
-ui.tutorial.next,Next,
-ui.tutorial.skip,Skip tutorial,
-ui.tutorial.done,Got it,
-ui.fps.label,FPS {0}  {1} ms,
-ui.fps.minavg,min {0} avg {1},
+ui.common.live,LIVE,LIVE
+ui.common.day,Day {0},Day {0}
+ui.common.menu,Menu,Menu
+ui.common.back,Back,Back
+ui.common.on,On,On
+ui.common.off,Off,Off
+ui.title.name,LIVE AT NINE,LIVE AT NINE
+ui.title.tagline,Edit the news. The city becomes what you air.,Edit the news. The city becomes what you air.
+ui.title.start,Start,Start
+ui.title.settings,Settings,Settings
+ui.title.credits,Credits,Credits
+ui.title.footer,KRZY-TV - Fernwick,KRZY-TV - Fernwick
+ui.contract.header,Pick your assignment,Pick your assignment
+ui.contract.sub,Dolores has three ideas for this week. Choose one.,Dolores has three ideas for this week. Choose one.
+ui.brief.from,From the desk of Dolores Vance,From the desk of Dolores Vance
+ui.brief.story,Today's real story,Today's real story
+ui.brief.quota,Quota: {0},Quota: {0}
+ui.brief.complication,Complication,Complication
+ui.brief.roll,Roll tape,Roll tape
+ui.recon.clips,Clips filmed: {0}/{1},Clips filmed: {0}/{1}
+ui.recon.hint,Click a glowing spot to film it.,Click a glowing spot to film it.
+ui.recon.skip,Skip recon,Skip recon
+ui.edit.slot.open,OPEN,OPEN
+ui.edit.slot.middle,MIDDLE,MIDDLE
+ui.edit.slot.close,CLOSE,CLOSE
+ui.edit.drop,"Drop a card here, or click a card then this slot","Drop a card here, or click a card then this slot"
+ui.edit.slips,Pink slips,Pink slips
+ui.edit.quota,Quota {0},Quota {0}
+ui.edit.rating,RATING,RATING
+ui.edit.golive,Go live,Go live
+ui.edit.preview,Predicted audience,Predicted audience
+ui.edit.hand,Your cards,Your cards
+ui.edit.spice,Spice,Spice
+ui.edit.locked,Tone locked,Tone locked
+ui.card.power,Power,Power
+ui.card.truth,Truth,Truth
+ui.tone.fear,Fear,Fear
+ui.tone.cute,Cute,Cute
+ui.tone.outrage,Outrage,Outrage
+ui.tone.humor,Humor,Humor
+ui.tone.fear.short,Fear,Fear
+ui.tone.cute.short,Cute,Cute
+ui.tone.outrage.short,Rage,Rage
+ui.tone.humor.short,Fun,Fun
+ui.stat.fear,Fear,Fear
+ui.stat.trust,Trust,Trust
+ui.stat.catness,Catness,Catness
+ui.stat.buzz,Buzz,Buzz
+ui.seg.families,Families,Families
+ui.seg.skeptics,Skeptics,Skeptics
+ui.seg.thrill,Thrill-seekers,Thrill-seekers
+ui.broadcast.rating,RATING,RATING
+ui.broadcast.speed,{0}x,{0}x
+ui.broadcast.skip,Skip,Skip
+ui.debrief.title,Day {0} report,Day {0} report
+ui.debrief.rating,Rating,Rating
+ui.debrief.passed,Quota {0}: passed,Quota {0}: passed
+ui.debrief.missed,Quota {0}: missed,Quota {0}: missed
+ui.debrief.strike,You lost a pink slip.,You lost a pink slip.
+ui.debrief.slips,Pink slips left,Pink slips left
+ui.debrief.progress,{0} / {1},{0} / {1}
+ui.debrief.stolen,Channel 3 stole {0}.,Channel 3 stole {0}.
+ui.debrief.next,Next day,Next day
+ui.ending.mittens,Mr. Mittens was watching.,Mr. Mittens was watching.
+ui.ending.back,Back to title,Back to title
+ui.settings.title,Settings,Settings
+ui.settings.master,Master volume,Master volume
+ui.settings.music,Music,Music
+ui.settings.sfx,Effects,Effects
+ui.settings.fullscreen,Fullscreen,Fullscreen
+ui.settings.reducemotion,Reduce motion,Reduce motion
+ui.settings.language,Language,Language
+ui.settings.lang.en,English,English
+ui.settings.lang.es,Español,Español
+ui.settings.resume,Resume,Resume
+ui.settings.restart,Restart run,Restart run
+ui.credits.title,Credits,Credits
+ui.credits.team,Made for the Epic AI MegaJam 2026,Made for the Epic AI MegaJam 2026
+ui.credits.engine,Built with Unreal Engine,Built with Unreal Engine
+ui.credits.fonts,Fonts: Bungee and Nunito (SIL Open Font License),Fonts: Bungee and Nunito (SIL Open Font License)
+ui.credits.kenney,3D toys generated with Meshy; icons and marketing art generated with fal; sound effects and music generated with fal audio models,3D toys generated with Meshy; icons and marketing art generated with fal; sound effects and music generated with fal audio models
+ui.credits.quaternius,All content is fictional. AI tools used are listed on our itch.io page,All content is fictional. AI tools used are listed on our itch.io page
+ui.credits.thanks,Thanks for watching. Cats are mandatory.,Thanks for watching. Cats are mandatory.
+ui.tutorial.next,Next,Next
+ui.tutorial.skip,Skip tutorial,Skip tutorial
+ui.tutorial.done,Got it,Got it
+ui.fps.label,FPS {0}  {1} ms,FPS {0}  {1} ms
+ui.fps.minavg,min {0} avg {1},min {0} avg {1}

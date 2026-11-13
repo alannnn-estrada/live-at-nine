@@ -1,17 +1,17 @@
 Key,en,es
-ui.preview.ev.rain,Heavy Rain,
-ui.preview.ev.cat,Cat on a Roof,
-ui.preview.ev.traffic,Traffic Jam,
-ui.preview.ev.hurricane,Hurricane,
-ui.preview.ev.ufo,UFO Sighting,
-ui.preview.ev.giantcat,Giant Cat,
-ui.preview.ev.zoompop,ZoomPop Moment,
-ui.preview.ev.expert,Expert Interview,
-ui.preview.fact.rain,Wet. Very wet.,
-ui.preview.fact.cat,It will not come down.,
-ui.preview.fact.traffic,"Cars, but slowly.",
-ui.preview.headline,Giant Cat hits Downtown: citizens politely concerned!,
-ui.preview.ticker,BREAKING: local pothole refuses to comment,
-ui.preview.chat1,aww it is so fluffy,
-ui.preview.chat2,source?,
-ui.preview.chat3,RUN!!!,
+ui.preview.ev.rain,Heavy Rain,Heavy Rain
+ui.preview.ev.cat,Cat on a Roof,Cat on a Roof
+ui.preview.ev.traffic,Traffic Jam,Traffic Jam
+ui.preview.ev.hurricane,Hurricane,Hurricane
+ui.preview.ev.ufo,UFO Sighting,UFO Sighting
+ui.preview.ev.giantcat,Giant Cat,Giant Cat
+ui.preview.ev.zoompop,ZoomPop Moment,ZoomPop Moment
+ui.preview.ev.expert,Expert Interview,Expert Interview
+ui.preview.fact.rain,Wet. Very wet.,Wet. Very wet.
+ui.preview.fact.cat,It will not come down.,It will not come down.
+ui.preview.fact.traffic,"Cars, but slowly.","Cars, but slowly."
+ui.preview.headline,Giant Cat hits Downtown: citizens politely concerned!,Giant Cat hits Downtown: citizens politely concerned!
+ui.preview.ticker,BREAKING: local pothole refuses to comment,BREAKING: local pothole refuses to comment
+ui.preview.chat1,aww it is so fluffy,aww it is so fluffy
+ui.preview.chat2,source?,source?
+ui.preview.chat3,RUN!!!,RUN!!!
