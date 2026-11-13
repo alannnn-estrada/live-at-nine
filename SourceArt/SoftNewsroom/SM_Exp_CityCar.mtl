@@ -1,0 +1,78 @@
+newmtl body_coral
+Ka 0.960 0.280 0.120
+Kd 0.960 0.280 0.120
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl body_cream
+Ka 0.940 0.790 0.530
+Kd 0.940 0.790 0.530
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl roof_cream
+Ka 0.970 0.900 0.720
+Kd 0.970 0.900 0.720
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl glass_teal
+Ka 0.220 0.670 0.780
+Kd 0.220 0.670 0.780
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl trim_navy
+Ka 0.080 0.100 0.230
+Kd 0.080 0.100 0.230
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl rubber
+Ka 0.070 0.080 0.100
+Kd 0.070 0.080 0.100
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl hub_cream
+Ka 0.910 0.790 0.560
+Kd 0.910 0.790 0.560
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl hub_metal
+Ka 0.490 0.620 0.650
+Kd 0.490 0.620 0.650
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl handle_metal
+Ka 0.400 0.520 0.580
+Kd 0.400 0.520 0.580
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl mirror_coral
+Ka 0.900 0.220 0.100
+Kd 0.900 0.220 0.100
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl light_warm
+Ka 1.000 0.820 0.350
+Kd 1.000 0.820 0.350
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl light_red
+Ka 0.760 0.090 0.120
+Kd 0.760 0.090 0.120
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl trim_metal
+Ka 0.430 0.520 0.570
+Kd 0.430 0.520 0.570
+Ks 0.12 0.12 0.12
+Ns 24
+
