@@ -41,4 +41,32 @@ bool FLanWorldMotionCatHopTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionFunnelTest, "LiveAtNine.World.Motion.Funnel", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionFunnelTest::RunTest(const FString& Parameters)
+{
+	TArray<FTransform> Transforms;
+	LanWorldMotion::BuildFunnelTransforms(80, 1000.0f, 900.0f, 2.0f, 2.0f, false, false, Transforms);
+	TestEqual("funnel preserves count", Transforms.Num(), 80);
+
+	float PreviousRadius = 0.0f;
+	float PreviousHeight = -1.0f;
+	for (int32 Layer = 0; Layer < 8; ++Layer)
+	{
+		float LayerRadius = 0.0f;
+		const float LayerHeight = Transforms[Layer * 10 + 1].GetLocation().Z;
+		TestTrue("funnel has stacked layers", LayerHeight > PreviousHeight);
+		for (int32 Index = Layer * 10; Index < (Layer + 1) * 10; ++Index)
+		{
+			const FVector Location = Transforms[Index].GetLocation();
+			TestTrue("funnel location is finite", FMath::IsFinite(Location.X) && FMath::IsFinite(Location.Y) && FMath::IsFinite(Location.Z));
+			LayerRadius += FMath::Sqrt(Location.X * Location.X + Location.Y * Location.Y);
+		}
+		LayerRadius /= 10.0f;
+		TestTrue("funnel radius grows with height", Layer == 0 || LayerRadius > PreviousRadius);
+		PreviousRadius = LayerRadius;
+		PreviousHeight = LayerHeight;
+	}
+	return true;
+}
+
 #endif

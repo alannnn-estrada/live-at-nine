@@ -10,4 +10,7 @@ namespace LanWorldMotion
 	LIVEATNINE_API float EaseInOutCubic(float Alpha);
 	LIVEATNINE_API float EventScaleEnvelope(float Elapsed, float Duration, float TransitionSeconds = 0.25f);
 	LIVEATNINE_API float HotspotPopScale(float Elapsed, float Duration = 0.35f);
+
+	/** Builds a deterministic tapered funnel. OutTransforms is reused by the caller. */
+	LIVEATNINE_API void BuildFunnelTransforms(int32 Count, float Radius, float Height, float Elapsed, float AngularSpeed, bool bFlying, bool bReduceMotion, TArray<FTransform>& OutTransforms);
 }
