@@ -21,4 +21,27 @@ bool FLanAudioSynthTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanAudioMapTest, "LiveAtNine.Audio.Mapping", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanAudioMapTest::RunTest(const FString& Parameters)
+{
+	TestEqual("NumSfx", LanAudio::NumSfx, 20);
+	TestEqual("last enum is Pop", static_cast<int32>(ELanSfx::Pop), LanAudio::NumSfx - 1);
+	TestEqual("append-only: StingerLose index", static_cast<int32>(ELanSfx::StingerLose), 10);
+	TSet<FString> Names;
+	for (int32 i = 0; i < LanAudio::NumSfx; ++i)
+	{
+		const FString N = LanAudio::AssetName(static_cast<ELanSfx>(i));
+		TestFalse(FString::Printf(TEXT("sfx %d has asset name"), i), N.IsEmpty());
+		Names.Add(N);
+	}
+	TestEqual("asset names unique", Names.Num(), LanAudio::NumSfx);
+	TestEqual("UiClick", FString(LanAudio::AssetName(ELanSfx::UiClick)), FString(TEXT("ui_click")));
+	TestEqual("Place", FString(LanAudio::AssetName(ELanSfx::Place)), FString(TEXT("card_place")));
+	TestEqual("SlotSnap", FString(LanAudio::AssetName(ELanSfx::SlotSnap)), FString(TEXT("slot_snap")));
+	TestEqual("Meow v0", FString(LanAudio::AssetName(ELanSfx::Meow, 0)), FString(TEXT("meow_1")));
+	TestEqual("Meow v1", FString(LanAudio::AssetName(ELanSfx::Meow, 1)), FString(TEXT("meow_2")));
+	TestEqual("Meow v2", FString(LanAudio::AssetName(ELanSfx::Meow, 2)), FString(TEXT("meow_3")));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
