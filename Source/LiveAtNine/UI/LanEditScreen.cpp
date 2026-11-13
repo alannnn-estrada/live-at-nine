@@ -286,6 +286,11 @@ namespace
 	constexpr int32 StatFontMin = 11;
 	constexpr int32 TitleFontMin = 14;
 	constexpr float WrapSlack = 6.f;
+	constexpr float SoftCardRadius = 16.f; // EXP soft-newsroom: 12-18 px corners
+	constexpr float SoftSlotRadius = 18.f;
+
+	/** Cream nudged 5% toward navy so the pure-cream upper-edge highlight is visible. Palette blend, no new colour. */
+	FLinearColor SoftFace() { return Tint(Cream(), Ink(), 0.05f); }
 
 	TSharedPtr<FSlateFontMeasure> GetMeasure()
 	{
@@ -430,6 +435,35 @@ UWidget* ULanHostWidget::CardFace(const FLanEventRow& Row, bool bFull)
 }
 
 // ---------------------------------------------------------------------------------------------
+// Soft surface (EXP soft-newsroom)
+// ---------------------------------------------------------------------------------------------
+UWidget* ULanSoftHostWidget::SoftSurface(UWidget* Content, const FLinearColor& Fill, float Radius, float OutlineWidth, FMargin Pad,
+	const FLinearColor& Highlight, float ShadowAlpha, float ShadowDrop, UBorder*& OutFrame)
+{
+	UOverlay* O = W<UOverlay>();
+
+	// Restrained shadow: same size as the frame, drawn ShadowDrop px lower via render transform (no layout change).
+	UBorder* Under = W<UBorder>();
+	Under->SetBrush(Box(WithAlpha(Ink(), ShadowAlpha), Radius, 0.f));
+	Under->SetRenderTranslation(FVector2D(0.f, ShadowDrop));
+	Under->SetVisibility(ESlateVisibility::HitTestInvisible);
+	AddO(O, Under);
+
+	OutFrame = Panel(Content, Fill, Radius, OutlineWidth, Pad);
+	AddO(O, OutFrame);
+
+	// Upper-edge highlight: a thin rounded bar tucked inside the frame's top padding, clear of the content.
+	UBorder* Hi = W<UBorder>();
+	Hi->SetBrush(Box(Highlight, 1.5f, 0.f));
+	Hi->SetVisibility(ESlateVisibility::HitTestInvisible);
+	USizeBox* HiBar = Sized(Hi, 0.f, 3.f);
+	HiBar->SetVisibility(ESlateVisibility::HitTestInvisible);
+	const float Inset = OutlineWidth + Radius * 0.45f;
+	AddO(O, HiBar, HAlign_Fill, VAlign_Top, FMargin(Inset, OutlineWidth + 2.f, Inset, 0.f));
+	return O;
+}
+
+// ---------------------------------------------------------------------------------------------
 // ULanCardWidget
 // ---------------------------------------------------------------------------------------------
 void ULanCardWidget::Setup(FName InId, const FLanEventRow& InRow, bool bInInteractive, bool bInUsed)
@@ -455,16 +489,19 @@ void ULanCardWidget::ApplyFrame()
 	if (Frame)
 	{
 		const FLinearColor& Sel = Shadow();
-		Frame->SetBrush(Box(Cream(), 14.f, bSelected ? 5.f : 3.f, bSelected ? &Sel : nullptr));
+		Frame->SetBrush(Box(SoftFace(), SoftCardRadius, bSelected ? 4.f : 2.f, bSelected ? &Sel : nullptr));
 	}
 }
 
 UWidget* ULanCardWidget::BuildContent()
 {
-	Frame = Panel(Sized(CardFace(Row, true), 150.f), Cream(), 14.f, 3.f, FMargin(10.f));
+	UBorder* F = nullptr;
+	UWidget* Root = SoftSurface(Sized(CardFace(Row, true), 150.f), SoftFace(), SoftCardRadius, 2.f, FMargin(10.f),
+		Cream(), 0.22f, 3.f, F);
+	Frame = F;
 	ApplyFrame();
 	SetRenderOpacity(bUsed ? 0.5f : 1.f);
-	return Frame;
+	return Root;
 }
 
 FReply ULanCardWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -538,8 +575,8 @@ void ULanSlotWidget::ApplyFrame()
 	{
 		// Locked uses Shadow outline (not Accent — reserved for rating/live per ART.md).
 		const FLinearColor Outline = bLocked ? Shadow() : (bHover ? Key() : (bHint ? Shadow() : Cream()));
-		const float Width = bLocked ? 5.f : ((bHover || bHint) ? 5.f : 3.f);
-		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, Width, &Outline));
+		const float Width = bLocked ? 4.f : ((bHover || bHint) ? 4.f : 2.f);
+		Frame->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), SoftSlotRadius, Width, &Outline));
 	}
 }
 
@@ -548,17 +585,24 @@ UWidget* ULanSlotWidget::BuildContent()
 	static const TCHAR* LabelKeys[] = { TEXT("ui.edit.slot.open"), TEXT("ui.edit.slot.middle"), TEXT("ui.edit.slot.close") };
 
 	UWidget* Inner = bFilled
-		? static_cast<UWidget*>(Panel(Sized(CardFace(Row, false), 142.f), Cream(), 12.f, 3.f, FMargin(10.f)))
+		? [&]() -> UWidget*
+		{
+			UBorder* Unused = nullptr;
+			return SoftSurface(Sized(CardFace(Row, false), 142.f), SoftFace(), 14.f, 2.f, FMargin(10.f), Cream(), 0.22f, 3.f, Unused);
+		}()
 		: static_cast<UWidget*>(Txt(T(TEXT("ui.edit.drop")), 18, WithAlpha(Cream(), 0.65f), false, ETextJustify::Center, true));
 	UOverlay* Center = W<UOverlay>();
 	AddO(Center, Inner, HAlign_Center, VAlign_Center);
 
-	Frame = Panel(Sized(Center, 190.f, 190.f), Ink(), 16.f, 3.f, FMargin(12.f));
+	UBorder* F = nullptr;
+	UWidget* FrameRoot = SoftSurface(Sized(Center, 190.f, 190.f), Ink(), SoftSlotRadius, 2.f, FMargin(12.f),
+		WithAlpha(Cream(), 0.18f), 0.25f, 4.f, F);
+	Frame = F;
 	ApplyFrame();
 
 	UVerticalBox* V = W<UVerticalBox>();
 	AddV(V, Txt(T(LabelKeys[FMath::Clamp(Index, 0, 2)]), 24, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 6.f), false, HAlign_Center);
-	AddV(V, Frame);
+	AddV(V, FrameRoot);
 	LockLabel = Txt(T(TEXT("ui.edit.locked")), 16, Shadow(), true, ETextJustify::Center);
 	LockLabel->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	AddV(V, LockLabel, FMargin(0.f, 6.f, 0.f, 0.f), false, HAlign_Center);
