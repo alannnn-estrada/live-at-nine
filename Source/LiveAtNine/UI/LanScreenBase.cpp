@@ -310,7 +310,8 @@ USlider* ULanHostWidget::Slider(float Value, TFunction<void(float)> OnChange)
 	USlider* S = W<USlider>();
 	S->SetValue(Value);
 	S->SetStepSize(0.05f);
-	S->SetSliderBarColor(LanUi::Cream());
+	// The Settings panel is cream, so a cream track was invisible (only the handle showed): use translucent ink.
+	S->SetSliderBarColor(FLinearColor(LanUi::Ink().R, LanUi::Ink().G, LanUi::Ink().B, 0.35f));
 	S->SetSliderHandleColor(LanUi::Key());
 	ULanClickRelay* R = NewObject<ULanClickRelay>(this);
 	R->OnFloat = [this, Fn = MoveTemp(OnChange)](float V)
