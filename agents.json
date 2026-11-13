@@ -186,6 +186,31 @@
           "model": "auto"
         }
       ]
+    },
+    "world2": {
+      "role": "agents/world.md",
+      "owns": [
+        "Source/*/World/LanCitySprawl*",
+        "Source/*/World/LanReconPawn*"
+      ],
+      "chain": [
+        {
+          "provider": "codex",
+          "model": "gpt-5.6-luna"
+        },
+        {
+          "provider": "claude",
+          "model": "sonnet"
+        },
+        {
+          "provider": "agy",
+          "model": "claude-sonnet-4-6"
+        },
+        {
+          "provider": "cursor",
+          "model": "auto"
+        }
+      ]
     }
   }
 }
