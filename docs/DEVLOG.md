@@ -83,3 +83,5 @@
 - Review loop: Codex reviewed the audio/motion code and found three issues (cats stopped hopping because the actor ticked off, Reduce Motion ignored by the ticker/meter, widgets ticking idle). Reduce Motion now also covers the world (camera sway, hotspot bob, trees, cat hops, event props).
 - Full week: a scripted real-click PIE run played Day 1 to Day 7 and reached an ending with no crash (docs/art/2026-11-12/g3_full_week_pie.png). The contract ending shown was the failure one; a winning run is still to be played by hand.
 - Packaged: Windows Shipping package #5 (444 MB) launches to the title screen.
+
+- Audio levelling: analysing the fal audio showed a 30 dB spread between sounds and some hard clipping, so a small script normalises everything to a common loudness with a peak cap before import. Done by measurement; a human listen is still pending.

@@ -139,4 +139,6 @@ Review loop: Codex reviewed the audio/motion code and found three issues (cats s
 Full week: a scripted real-click PIE run played Day 1 to Day 7 and reached an ending with no crash (docs/art/2026-11-12/g3_full_week_pie.png). The contract ending shown was the failure one; a winning run is still to be played by hand.
 </li><li>
 Packaged: Windows Shipping package #5 (444 MB) launches to the title screen.
+</li><li>
+Audio levelling: analysing the fal audio showed a 30 dB spread between sounds and some hard clipping, so a small script normalises everything to a common loudness with a peak cap before import. Done by measurement; a human listen is still pending.
 </li></ul></main></body></html>
