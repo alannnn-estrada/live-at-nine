@@ -21,10 +21,14 @@ namespace LanWorldMotion
 
 	FVector CriticallyDampedStep(const FVector& Current, const FVector& Target, FVector& Velocity, const float DeltaSeconds, const float Frequency)
 	{
-		return FVector(
-			CriticallyDampedStep(Current.X, Target.X, Velocity.X, DeltaSeconds, Frequency),
-			CriticallyDampedStep(Current.Y, Target.Y, Velocity.Y, DeltaSeconds, Frequency),
-			CriticallyDampedStep(Current.Z, Target.Z, Velocity.Z, DeltaSeconds, Frequency));
+		// FVector components are doubles in UE5; the scalar step works on floats.
+		float Vx = static_cast<float>(Velocity.X), Vy = static_cast<float>(Velocity.Y), Vz = static_cast<float>(Velocity.Z);
+		const FVector Next(
+			CriticallyDampedStep(static_cast<float>(Current.X), static_cast<float>(Target.X), Vx, DeltaSeconds, Frequency),
+			CriticallyDampedStep(static_cast<float>(Current.Y), static_cast<float>(Target.Y), Vy, DeltaSeconds, Frequency),
+			CriticallyDampedStep(static_cast<float>(Current.Z), static_cast<float>(Target.Z), Vz, DeltaSeconds, Frequency));
+		Velocity = FVector(Vx, Vy, Vz);
+		return Next;
 	}
 
 	float EaseInOutCubic(const float Alpha)
