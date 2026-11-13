@@ -1,39 +1,39 @@
 Key,en,es
-event.rain.name,Heavy Rain,Heavy Rain
-event.rain.fact,Rain falls on 5th Street.,Rain falls on 5th Street.
-event.rain.anchor,The sky has entered its dramatic sprinkler phase.,The sky has entered its dramatic sprinkler phase.
-event.traffic.name,Traffic Jam,Traffic Jam
-event.traffic.fact,Cars wait patiently in a very long line.,Cars wait patiently in a very long line.
-event.traffic.anchor,Fernwick traffic is moving at the speed of paperwork.,Fernwick traffic is moving at the speed of paperwork.
-event.crowd.name,Big Crowd,Big Crowd
-event.crowd.fact,Many neighbors gather in one place.,Many neighbors gather in one place.
-event.crowd.anchor,"That is a crowd, Chip. We counted past three.","That is a crowd, Chip. We counted past three."
-event.blackout.name,Blackout,Blackout
-event.blackout.fact,The lights flicker and then go dark.,The lights flicker and then go dark.
-event.blackout.anchor,The lights took a tiny vacation without filing paperwork.,The lights took a tiny vacation without filing paperwork.
-event.flood.name,Street Flood,Street Flood
-event.flood.fact,Water covers part of the street.,Water covers part of the street.
-event.flood.anchor,The street has become a very shallow swimming pool.,The street has become a very shallow swimming pool.
-event.cat.name,Cat on a Roof,Cat on a Roof
-event.cat.fact,A cat watches from a rooftop.,A cat watches from a rooftop.
-event.cat.anchor,"One cat, one roof, and absolutely no explanation.","One cat, one roof, and absolutely no explanation."
-event.catparade.name,Cat Parade,Cat Parade
-event.catparade.anchor,The cats are marching. Their tiny agenda remains classified.,The cats are marching. Their tiny agenda remains classified.
-event.pigeons.name,Pigeon Swarm,Pigeon Swarm
-event.pigeons.anchor,The pigeons have formed a committee with wings.,The pigeons have formed a committee with wings.
-event.hurricane.name,Hurricane,Hurricane
-event.hurricane.anchor,Please secure your hats and your less-secure opinions.,Please secure your hats and your less-secure opinions.
-event.fishrain.name,Raining Fish,Raining Fish
-event.fishrain.anchor,Forecast update: fish. Umbrellas remain confused.,Forecast update: fish. Umbrellas remain confused.
-event.sinkhole.name,Sinkhole,Sinkhole
-event.sinkhole.anchor,The ground has misplaced a perfectly good hole.,The ground has misplaced a perfectly good hole.
-event.flying.name,Flying Objects,Flying Objects
-event.flying.anchor,Several objects are flying. None submitted a flight plan.,Several objects are flying. None submitted a flight plan.
-event.ufo.name,UFO Sighting,UFO Sighting
-event.ufo.anchor,A saucer is visiting and ignoring the welcome brochure.,A saucer is visiting and ignoring the welcome brochure.
-event.giantcat.name,Giant Cat,Giant Cat
-event.giantcat.anchor,That cat is now larger than the weather department.,That cat is now larger than the weather department.
-event.zoompop.name,ZoomPop Moment,ZoomPop Moment
-event.zoompop.anchor,"ZoomPop has arrived, loudly and suspiciously refreshingly.","ZoomPop has arrived, loudly and suspiciously refreshingly."
-event.expert.name,Expert Interview,Expert Interview
-event.expert.anchor,"Our expert has facts, charts, and excellent eyebrows.","Our expert has facts, charts, and excellent eyebrows."
+event.rain.name,Heavy Rain,Lluvia intensa
+event.rain.fact,Rain falls on 5th Street.,Llueve en la calle 5.
+event.rain.anchor,The sky has entered its dramatic sprinkler phase.,El cielo ha entrado en su dramática fase de regadera.
+event.traffic.name,Traffic Jam,Atasco
+event.traffic.fact,Cars wait patiently in a very long line.,Los coches esperan con paciencia en una fila muy larga.
+event.traffic.anchor,Fernwick traffic is moving at the speed of paperwork.,El tráfico de Fernwick avanza a la velocidad del papeleo.
+event.crowd.name,Big Crowd,Gran multitud
+event.crowd.fact,Many neighbors gather in one place.,Muchos vecinos se reúnen en un mismo lugar.
+event.crowd.anchor,"That is a crowd, Chip. We counted past three.","Eso es una multitud, Chip. Contamos más de tres."
+event.blackout.name,Blackout,Apagón
+event.blackout.fact,The lights flicker and then go dark.,Las luces parpadean y luego se apagan.
+event.blackout.anchor,The lights took a tiny vacation without filing paperwork.,Las luces se tomaron unas vacaciones diminutas sin presentar papeles.
+event.flood.name,Street Flood,Inundación en la calle
+event.flood.fact,Water covers part of the street.,El agua cubre parte de la calle.
+event.flood.anchor,The street has become a very shallow swimming pool.,La calle se ha convertido en una piscina muy poco profunda.
+event.cat.name,Cat on a Roof,Gato en un tejado
+event.cat.fact,A cat watches from a rooftop.,Un gato observa desde la azotea.
+event.cat.anchor,"One cat, one roof, and absolutely no explanation.","Un gato, un tejado y absolutamente ninguna explicación."
+event.catparade.name,Cat Parade,Desfile de gatos
+event.catparade.anchor,The cats are marching. Their tiny agenda remains classified.,Los gatos marchan. Su agenda diminuta sigue siendo confidencial.
+event.pigeons.name,Pigeon Swarm,Enjambre de palomas
+event.pigeons.anchor,The pigeons have formed a committee with wings.,Las palomas han formado un comité con alas.
+event.hurricane.name,Hurricane,Huracán
+event.hurricane.anchor,Please secure your hats and your less-secure opinions.,Asegura tus sombreros y tus opiniones menos seguras.
+event.fishrain.name,Raining Fish,Lluvia de peces
+event.fishrain.anchor,Forecast update: fish. Umbrellas remain confused.,Actualización del pronóstico: peces. Los paraguas siguen confundidos.
+event.sinkhole.name,Sinkhole,Socavón
+event.sinkhole.anchor,The ground has misplaced a perfectly good hole.,El suelo ha extraviado un agujero perfectamente bueno.
+event.flying.name,Flying Objects,Objetos voladores
+event.flying.anchor,Several objects are flying. None submitted a flight plan.,Varios objetos vuelan. Ninguno presentó plan de vuelo.
+event.ufo.name,UFO Sighting,Avistamiento OVNI
+event.ufo.anchor,A saucer is visiting and ignoring the welcome brochure.,Un platillo volador visita la ciudad e ignora el folleto de bienvenida.
+event.giantcat.name,Giant Cat,Gato gigante
+event.giantcat.anchor,That cat is now larger than the weather department.,Ese gato ya es más grande que el departamento del clima.
+event.zoompop.name,ZoomPop Moment,Momento ZoomPop
+event.zoompop.anchor,"ZoomPop has arrived, loudly and suspiciously refreshingly.","ZoomPop ha llegado, ruidosamente y con una frescura sospechosa."
+event.expert.name,Expert Interview,Entrevista a experto
+event.expert.anchor,"Our expert has facts, charts, and excellent eyebrows.","Nuestro experto tiene datos, gráficas y cejas excelentes."

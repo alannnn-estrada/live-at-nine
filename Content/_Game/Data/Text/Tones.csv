@@ -1,9 +1,9 @@
 Key,en,es
-tone.fear.name,Fear,Fear
-tone.fear.stinger,Please remain calm. Or look convincingly calm.,Please remain calm. Or look convincingly calm.
-tone.cute.name,Cute,Cute
-tone.cute.stinger,Adorable developments are developing adorably.,Adorable developments are developing adorably.
-tone.outrage.name,Outrage,Outrage
-tone.outrage.stinger,This is a lot for one perfectly ordinary Tuesday.,This is a lot for one perfectly ordinary Tuesday.
+tone.fear.name,Fear,Miedo
+tone.fear.stinger,Please remain calm. Or look convincingly calm.,"Mantén la calma, por favor. O finge estar convincentemente tranquilo."
+tone.cute.name,Cute,Ternura
+tone.cute.stinger,Adorable developments are developing adorably.,Los acontecimientos adorables se desarrollan de forma adorable.
+tone.outrage.name,Outrage,Furia
+tone.outrage.stinger,This is a lot for one perfectly ordinary Tuesday.,Esto es mucho para un martes perfectamente normal.
 tone.humor.name,Humor,Humor
-tone.humor.stinger,We now return to news that knows it is news.,We now return to news that knows it is news.
+tone.humor.stinger,We now return to news that knows it is news.,Ahora volvemos a noticias que saben que son noticias.

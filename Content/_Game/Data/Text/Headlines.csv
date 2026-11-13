@@ -1,56 +1,56 @@
 Key,en,es
-headline.tpl.1,{Event} hits {District}: {Reaction}!,{Event} hits {District}: {Reaction}!
-headline.tpl.2,{Event} arrives in {District}: {Reaction}!,{Event} arrives in {District}: {Reaction}!
-headline.tpl.3,{District} faces {Event}: {Reaction}!,{District} faces {Event}: {Reaction}!
-headline.tpl.4,{Event} spotted near {District}: {Reaction}!,{Event} spotted near {District}: {Reaction}!
-headline.tpl.5,{District} reports {Event}: {Reaction}!,{District} reports {Event}: {Reaction}!
-headline.tpl.6,{Event} rolls into {District}: {Reaction}!,{Event} rolls into {District}: {Reaction}!
-headline.tpl.7,{Event} shakes {District}: {Reaction}!,{Event} shakes {District}: {Reaction}!
-headline.tpl.8,{District} gets today's {Event}: {Reaction}!,{District} gets today's {Event}: {Reaction}!
-headline.tpl.9,{Event} takes center stage in {District}: {Reaction}!,{Event} takes center stage in {District}: {Reaction}!
-headline.tpl.10,{District} meets {Event}: {Reaction}!,{District} meets {Event}: {Reaction}!
-headline.tpl.11,{Event} makes a splash in {District}: {Reaction}!,{Event} makes a splash in {District}: {Reaction}!
-headline.tpl.12,{District} asks about {Event}: {Reaction}!,{District} asks about {Event}: {Reaction}!
-reaction.fear.1,Alarm bells disagree!,Alarm bells disagree!
-reaction.fear.2,Everyone check the curtains!,Everyone check the curtains!
-reaction.fear.3,That seems deeply alarming!,That seems deeply alarming!
-reaction.fear.4,Hide the tiny snacks!,Hide the tiny snacks!
-reaction.fear.5,"Remain calm-ish, please!","Remain calm-ish, please!"
-reaction.fear.6,The siren has opinions!,The siren has opinions!
-reaction.fear.7,This is not relaxing!,This is not relaxing!
-reaction.fear.8,Someone alert the mayor!,Someone alert the mayor!
-reaction.fear.9,The danger looks busy!,The danger looks busy!
-reaction.fear.10,Excellent time for caution!,Excellent time for caution!
-reaction.cute.1,"Aw, it has manners!","Aw, it has manners!"
-reaction.cute.2,Somebody get tiny mittens!,Somebody get tiny mittens!
-reaction.cute.3,That is squeak-worthy!,That is squeak-worthy!
-reaction.cute.4,Adorable chaos incoming!,Adorable chaos incoming!
-reaction.cute.5,Please admire responsibly!,Please admire responsibly!
-reaction.cute.6,Look at that little thing!,Look at that little thing!
-reaction.cute.7,Too sweet for paperwork!,Too sweet for paperwork!
-reaction.cute.8,The tiny citizens approve!,The tiny citizens approve!
-reaction.cute.9,Give it a sticker!,Give it a sticker!
-reaction.cute.10,"Absolutely precious, somehow!","Absolutely precious, somehow!"
-reaction.outrage.1,Who approved this nonsense!,Who approved this nonsense!
-reaction.outrage.2,This is highly inconvenient!,This is highly inconvenient!
-reaction.outrage.3,The outrage has arrived!,The outrage has arrived!
-reaction.outrage.4,Demand a proper explanation!,Demand a proper explanation!
-reaction.outrage.5,That is simply rude!,That is simply rude!
-reaction.outrage.6,The committee will hear this!,The committee will hear this!
-reaction.outrage.7,"Unacceptable, yet oddly tidy!","Unacceptable, yet oddly tidy!"
-reaction.outrage.8,Someone misplaced the rules!,Someone misplaced the rules!
-reaction.outrage.9,This calls for stern eyebrows!,This calls for stern eyebrows!
-reaction.outrage.10,Enough with the surprises!,Enough with the surprises!
-reaction.humor.1,The paperwork is thrilled!,The paperwork is thrilled!
-reaction.humor.2,At least it is punctual!,At least it is punctual!
-reaction.humor.3,That went according to something!,That went according to something!
-reaction.humor.4,Please hold your applause!,Please hold your applause!
-reaction.humor.5,The pigeons saw everything!,The pigeons saw everything!
-reaction.humor.6,No refunds on weather!,No refunds on weather!
-reaction.humor.7,This seems legally unusual!,This seems legally unusual!
-reaction.humor.8,"Finally, a sensible disaster!","Finally, a sensible disaster!"
-reaction.humor.9,The hat department objects!,The hat department objects!
-reaction.humor.10,News has become interesting again!,News has become interesting again!
-district.harbor,Harbor,Harbor
-district.downtown,Downtown,Downtown
-district.suburb,Suburb,Suburb
+headline.tpl.1,{Event} hits {District}: {Reaction}!,"{District}: {Event}. {Reaction}"
+headline.tpl.2,{Event} arrives in {District}: {Reaction}!,"Última hora: {Event}. {District} reacciona. {Reaction}"
+headline.tpl.3,{District} faces {Event}: {Reaction}!,"{Event}, {District}. {Reaction}"
+headline.tpl.4,{Event} spotted near {District}: {Reaction}!,"{District} no esperaba {Event}. {Reaction}"
+headline.tpl.5,{District} reports {Event}: {Reaction}!,"Ojo con {District}: {Event}. {Reaction}"
+headline.tpl.6,{Event} rolls into {District}: {Reaction}!,"{District} sin palabras ante {Event}. {Reaction}"
+headline.tpl.7,{Event} shakes {District}: {Reaction}!,"Reporte urgente: {Event} y {District}. {Reaction}"
+headline.tpl.8,{District} gets today's {Event}: {Reaction}!,"Nuevo: {District} tiene {Event}. {Reaction}"
+headline.tpl.9,{Event} takes center stage in {District}: {Reaction}!,"Cobertura especial: {District} y {Event}. {Reaction}"
+headline.tpl.10,{District} meets {Event}: {Reaction}!,"{District} pregunta por {Event}. {Reaction}"
+headline.tpl.11,{Event} makes a splash in {District}: {Reaction}!,"Exclusiva: {District} con {Event}. {Reaction}"
+headline.tpl.12,{District} asks about {Event}: {Reaction}!,"Hoy: {District} recibe {Event}. {Reaction}"
+reaction.fear.1,Alarm bells disagree!,¡Las alarmas no están de acuerdo!
+reaction.fear.2,Everyone check the curtains!,¡Que todos revisen las cortinas!
+reaction.fear.3,That seems deeply alarming!,¡Eso suena muy alarmante!
+reaction.fear.4,Hide the tiny snacks!,¡Escondan los bocadillos diminutos!
+reaction.fear.5,"Remain calm-ish, please!","¡Mantengan la calma, más o menos!"
+reaction.fear.6,The siren has opinions!,¡La sirena tiene opiniones!
+reaction.fear.7,This is not relaxing!,¡Esto no es nada relajante!
+reaction.fear.8,Someone alert the mayor!,¡Que alguien avise al alcalde!
+reaction.fear.9,The danger looks busy!,¡El peligro parece ocupado!
+reaction.fear.10,Excellent time for caution!,¡Momento excelente para la precaución!
+reaction.cute.1,"Aw, it has manners!","¡Ay, tiene buenos modales!"
+reaction.cute.2,Somebody get tiny mittens!,¡Que alguien traiga manoplas diminutas!
+reaction.cute.3,That is squeak-worthy!,¡Eso es digno de un chillido!
+reaction.cute.4,Adorable chaos incoming!,¡Llega un caos adorable!
+reaction.cute.5,Please admire responsibly!,¡Admírenlo con responsabilidad!
+reaction.cute.6,Look at that little thing!,¡Miren esa cosita!
+reaction.cute.7,Too sweet for paperwork!,¡Demasiado tierno para el papeleo!
+reaction.cute.8,The tiny citizens approve!,¡Los ciudadanitos aprueban!
+reaction.cute.9,Give it a sticker!,¡Dale una calcomanía!
+reaction.cute.10,"Absolutely precious, somehow!","¡Absolutamente adorable, de algún modo!"
+reaction.outrage.1,Who approved this nonsense!,¡Quién aprobó esta tontería!
+reaction.outrage.2,This is highly inconvenient!,¡Esto es muy inconveniente!
+reaction.outrage.3,The outrage has arrived!,¡Llegó la indignación!
+reaction.outrage.4,Demand a proper explanation!,¡Exijo una explicación como se debe!
+reaction.outrage.5,That is simply rude!,¡Eso es simplemente grosero!
+reaction.outrage.6,The committee will hear this!,¡El comité va a escuchar esto!
+reaction.outrage.7,"Unacceptable, yet oddly tidy!","¡Inaceptable, pero curiosamente ordenado!"
+reaction.outrage.8,Someone misplaced the rules!,¡Alguien extravió las reglas!
+reaction.outrage.9,This calls for stern eyebrows!,¡Esto pide cejas severas!
+reaction.outrage.10,Enough with the surprises!,¡Basta ya de sorpresas!
+reaction.humor.1,The paperwork is thrilled!,¡El papeleo está encantado!
+reaction.humor.2,At least it is punctual!,¡Al menos es puntual!
+reaction.humor.3,That went according to something!,¡Eso salió según algún plan!
+reaction.humor.4,Please hold your applause!,"Por favor, guarden el aplauso."
+reaction.humor.5,The pigeons saw everything!,¡Las palomas lo vieron todo!
+reaction.humor.6,No refunds on weather!,¡Sin reembolsos por el clima!
+reaction.humor.7,This seems legally unusual!,¡Esto parece legalmente raro!
+reaction.humor.8,"Finally, a sensible disaster!","¡Por fin, un desastre sensato!"
+reaction.humor.9,The hat department objects!,¡El departamento de sombreros protesta!
+reaction.humor.10,News has become interesting again!,¡Las noticias volvieron a ser interesantes!
+district.harbor,Harbor,Puerto
+district.downtown,Downtown,Centro
+district.suburb,Suburb,Suburbio
