@@ -12,6 +12,10 @@
 #include "UI/LanScreens.h"
 #include "LanUiManager.generated.h"
 
+class FLanFpsHotkey;
+class SLanFpsOverlay;
+class UGameViewportClient;
+
 UCLASS()
 class ULanUiManager : public UGameInstanceSubsystem
 {
@@ -68,6 +72,8 @@ public:
 private:
 	void Show(ELanUiScreen Screen);
 	void ShowForPhase();
+	/** F3: adds/removes the fps widget on the game viewport. */
+	void ToggleFpsOverlay();
 	void HandleViewChanged();
 	/** Clears Pending feed + UsedChat and restores speed 1 (OnSpeed). Called on phase change into/out of Broadcast. */
 	void ResetFeed();
@@ -84,6 +90,10 @@ private:
 	FLanTutorialState Tutorial;
 	/** Chat keys already shown in the current broadcast (no repeats while unused ones remain). */
 	TSet<FName> UsedChat;
+
+	TSharedPtr<FLanFpsHotkey> FpsHotkey;
+	TSharedPtr<SLanFpsOverlay> FpsWidget;
+	TWeakObjectPtr<UGameViewportClient> FpsViewport;
 
 	UPROPERTY()
 	TObjectPtr<ULanScreenBase> Current;

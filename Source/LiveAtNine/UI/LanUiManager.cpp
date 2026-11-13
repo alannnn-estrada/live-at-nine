@@ -5,6 +5,9 @@
 #include "Math/RandomStream.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "UI/LanFpsOverlay.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/LanEditScreen.h"
 
@@ -55,13 +58,53 @@ void ULanUiManager::Initialize(FSubsystemCollectionBase& Collection)
 			S->Save();
 		}
 	};
+
+	if (FSlateApplication::IsInitialized() && !IsRunningDedicatedServer() && !IsRunningCommandlet())
+	{
+		FpsHotkey = MakeShared<FLanFpsHotkey>();
+		FpsHotkey->OnToggle.BindUObject(this, &ULanUiManager::ToggleFpsOverlay);
+		FSlateApplication::Get().RegisterInputPreProcessor(FpsHotkey);
+	}
 }
 
 void ULanUiManager::Deinitialize()
 {
+	if (FpsHotkey.IsValid())
+	{
+		if (FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().UnregisterInputPreProcessor(FpsHotkey);
+		}
+		FpsHotkey.Reset();
+	}
+	if (FpsWidget.IsValid())
+	{
+		ToggleFpsOverlay(); // removes it
+	}
 	SetView(nullptr);
 	HideAll();
 	Super::Deinitialize();
+}
+
+void ULanUiManager::ToggleFpsOverlay()
+{
+	if (FpsWidget.IsValid())
+	{
+		if (UGameViewportClient* VP = FpsViewport.Get())
+		{
+			VP->RemoveViewportWidgetContent(FpsWidget.ToSharedRef());
+		}
+		FpsWidget.Reset();
+		return;
+	}
+	UGameViewportClient* VP = GetGameInstance() ? GetGameInstance()->GetGameViewportClient() : nullptr;
+	if (!VP)
+	{
+		return;
+	}
+	FpsWidget = SNew(SLanFpsOverlay);
+	FpsViewport = VP;
+	VP->AddViewportWidgetContent(FpsWidget.ToSharedRef(), 1000); // above every screen (screens use Z 10)
 }
 
 TSubclassOf<ULanScreenBase> ULanUiManager::ClassFor(ELanUiScreen Screen)

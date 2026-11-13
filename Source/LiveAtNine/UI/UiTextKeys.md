@@ -11,6 +11,8 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.common.day | Day {0} |
 | ui.common.menu | Menu |
 | ui.common.back | Back |
+| ui.fps.label | FPS {0}  {1} ms |
+| ui.fps.minavg | min {0} avg {1} |
 | ui.common.on | On |
 | ui.common.off | Off |
 | ui.title.name | LIVE AT NINE |
