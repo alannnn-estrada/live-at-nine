@@ -72,7 +72,7 @@ float ALanCityMood::FearTint(const FLanStats& Stats)
 
 float ALanCityMood::FogDensity(const FLanStats& Stats)
 {
-	return FMath::Lerp(0.004f, 0.014f, FearTint(Stats));
+	return FMath::Lerp(0.004f, 0.022f, FearTint(Stats));
 }
 
 FLinearColor ALanCityMood::FearFogColor(const FLanStats& Stats)
@@ -87,12 +87,12 @@ FLinearColor ALanCityMood::FearFogColor(const FLanStats& Stats)
 
 float ALanCityMood::FearVignette(const FLanStats& Stats)
 {
-	return FMath::Lerp(0.35f, 0.75f, FearTint(Stats));
+	return FMath::Lerp(0.35f, 0.95f, FearTint(Stats));
 }
 
 float ALanCityMood::FearSaturation(const FLanStats& Stats)
 {
-	return FMath::Lerp(1.0f, 0.6f, FearTint(Stats));
+	return FMath::Lerp(1.0f, 0.35f, FearTint(Stats));
 }
 
 bool ALanCityMood::ShowBlimp(const FLanStats& Stats)
