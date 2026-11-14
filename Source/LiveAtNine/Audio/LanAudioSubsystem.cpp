@@ -225,7 +225,7 @@ void ULanAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		// OnDayResult fires in EnterDebrief right before the Debrief phase; bPassedQuota is already set.
 		Run->OnDayResult.AddWeakLambda(this, [this](const FBroadcastResult& R)
 		{
-			PlaySfx(ELanSfx::Stamp);
+			// Stamp hit plays when the visual stamp lands (ui.stamp feedback), not on debrief entry.
 			PlaySfx(ELanSfx::Bell);
 			PlaySfx(R.bPassedQuota ? ELanSfx::StingerWin : ELanSfx::StingerLose);
 			if (R.bPassedQuota) { PlaySfx(ELanSfx::Applause); }
@@ -236,8 +236,9 @@ void ULanAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		// Every UI click carries a key (ui.click, ui.place, ...). Drag / slider / speed fire too often or have their own audio: skip.
 		Ui->OnFeedback.AddWeakLambda(this, [this](FName Key)
 		{
-			static const FName Place(TEXT("ui.place")), Drag(TEXT("ui.drag")), Slider(TEXT("ui.slider"));
+			static const FName Place(TEXT("ui.place")), Drag(TEXT("ui.drag")), Slider(TEXT("ui.slider")), Stamp(TEXT("ui.stamp"));
 			if (Key == Drag || Key == Slider) { return; }
+			if (Key == Stamp) { PlaySfx(ELanSfx::Stamp); return; }
 			PlaySfx(Key == Place ? ELanSfx::Place : ELanSfx::UiClick);
 			if (Key == Place) { PlaySfx(ELanSfx::SlotSnap); }
 		});

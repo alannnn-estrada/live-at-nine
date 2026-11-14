@@ -104,3 +104,6 @@ virtual void SetTone(int32 Slot, ETone Tone) = 0; virtual void GoLive() = 0; vir
 
 ### Runtime CSV staging  (owner: main)  v1
 The runtime reads `Content/_Game/Data` CSVs from disk. Shipping must stage `_Game/Data` as non-UFS (`DirectoriesToAlwaysStageAsNonUFS`) and set `GameUserSettingsClassName` to `/Script/LiveAtNine.LanSettings` so language and volume settings persist.
+
+### Voice lines  (owner: main)  v1
+`ULanUiManager::OnVoiceLine(FName TextKey)` fires once per spoken line: `reporter.N.intro` (broadcast intro, N = day reporter), `event.<id>.anchor` or `anchor.generic.N` per beat. Audio plays `/Game/_Game/Audio/Voice/SW_voice_<en|es>_<key with . -> _>`; missing `es` falls back to `en`; missing both is silent (logged). Music ducks while a line plays.
