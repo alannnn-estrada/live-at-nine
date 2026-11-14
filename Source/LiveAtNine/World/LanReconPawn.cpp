@@ -8,7 +8,7 @@
 #include "World/LanWorldMotion.h"
 
 #if PLATFORM_ANDROID || PLATFORM_IOS
-#include "Engine/SkyAtmosphere.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "EngineUtils.h"
 #endif
 
