@@ -15,13 +15,13 @@
 
 namespace
 {
-	const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(0x1B, 0x1F, 0x3B));
+	const FLinearColor StudioInk = FLinearColor::FromSRGBColor(FColor(0x1B, 0x1F, 0x3B));
 	const FLinearColor KeyLight = FLinearColor::FromSRGBColor(FColor(0xFF, 0xE3, 0xB0));
 	const FLinearColor Coral = FLinearColor::FromSRGBColor(FColor(0xFF, 0x5A, 0x3C));
-	const FLinearColor Cream = FLinearColor::FromSRGBColor(FColor(0xFF, 0xF6, 0xE5));
-	const FLinearColor Ground = FLinearColor::FromSRGBColor(FColor(0xA8, 0xD5, 0xBA));
-	const FLinearColor Pink = FLinearColor::FromSRGBColor(FColor(0xFF, 0x8F, 0xB8));
-	const FLinearColor Glow = FLinearColor::FromSRGBColor(FColor(0xFF, 0xF2, 0x7A));
+	const FLinearColor StudioCream = FLinearColor::FromSRGBColor(FColor(0xFF, 0xF6, 0xE5));
+	const FLinearColor StudioGround = FLinearColor::FromSRGBColor(FColor(0xA8, 0xD5, 0xBA));
+	const FLinearColor StudioPink = FLinearColor::FromSRGBColor(FColor(0xFF, 0x8F, 0xB8));
+	const FLinearColor StudioGlow = FLinearColor::FromSRGBColor(FColor(0xFF, 0xF2, 0x7A));
 
 	UStaticMesh* LoadBasicMesh(const TCHAR* Path)
 	{
@@ -259,15 +259,15 @@ void ALanStudio::BuildSet()
 	}
 
 	// The set is a compact palette-built TV stage, safely beyond the 45k city far-cull.
-	AddBox(TEXT("StudioFloor"), FVector(0.0f, 0.0f, 0.0f), FVector(3200.0f, 2200.0f, 36.0f), Ground);
-	AddBox(TEXT("BackdropLeft"), FVector(-1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), Ink, FRotator(0.0f, -8.0f, 0.0f));
-	AddBox(TEXT("BackdropCentre"), FVector(0.0f, 680.0f, 820.0f), FVector(1500.0f, 80.0f, 1640.0f), Ink);
-	AddBox(TEXT("BackdropRight"), FVector(1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), Ink, FRotator(0.0f, 8.0f, 0.0f));
-	AddBox(TEXT("LivePanel"), FVector(0.0f, 625.0f, 1350.0f), FVector(1900.0f, 35.0f, 300.0f), Glow, FRotator::ZeroRotator, true);
-	AddBox(TEXT("AnchorDeskBody"), FVector(-450.0f, -90.0f, 405.0f), FVector(1100.0f, 500.0f, 760.0f), Cream);
+	AddBox(TEXT("StudioFloor"), FVector(0.0f, 0.0f, 0.0f), FVector(3200.0f, 2200.0f, 36.0f), StudioGround);
+	AddBox(TEXT("BackdropLeft"), FVector(-1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), StudioInk, FRotator(0.0f, -8.0f, 0.0f));
+	AddBox(TEXT("BackdropCentre"), FVector(0.0f, 680.0f, 820.0f), FVector(1500.0f, 80.0f, 1640.0f), StudioInk);
+	AddBox(TEXT("BackdropRight"), FVector(1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), StudioInk, FRotator(0.0f, 8.0f, 0.0f));
+	AddBox(TEXT("LivePanel"), FVector(0.0f, 625.0f, 1350.0f), FVector(1900.0f, 35.0f, 300.0f), StudioGlow, FRotator::ZeroRotator, true);
+	AddBox(TEXT("AnchorDeskBody"), FVector(-450.0f, -90.0f, 405.0f), FVector(1100.0f, 500.0f, 760.0f), StudioCream);
 	AddBox(TEXT("AnchorDeskStripe"), FVector(-450.0f, -350.0f, 500.0f), FVector(1100.0f, 30.0f, 100.0f), Coral);
-	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 20.0f, 280.0f), FVector(520.0f, 360.0f, 500.0f), Cream);
-	AddBox(TEXT("ExpertChair"), FVector(600.0f, 250.0f, 160.0f), FVector(320.0f, 280.0f, 280.0f), Pink);
+	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 20.0f, 280.0f), FVector(520.0f, 360.0f, 500.0f), StudioCream);
+	AddBox(TEXT("ExpertChair"), FVector(600.0f, 250.0f, 160.0f), FVector(320.0f, 280.0f, 280.0f), StudioPink);
 	StreetMic = AddBox(TEXT("StreetMic"), FVector::ZeroVector, FVector(110.0f, 18.0f, 18.0f), Coral);
 	SetComponents.Remove(StreetMic);
 	if (StreetMic)
@@ -276,15 +276,15 @@ void ALanStudio::BuildSet()
 	}
 	AddLight(TEXT("StudioKey"), FVector(-700.0f, -650.0f, 1200.0f), KeyLight, 1100.0f);
 	AddLight(TEXT("StudioFill"), FVector(900.0f, -250.0f, 900.0f), KeyLight, 700.0f);
-	AddLight(TEXT("StudioRim"), FVector(0.0f, 600.0f, 1500.0f), Glow, 500.0f);
+	AddLight(TEXT("StudioRim"), FVector(0.0f, 600.0f, 1500.0f), StudioGlow, 500.0f);
 
-	AddCharacter(AnchorIndex, TEXT("anchor"), GetActorLocation() + FVector(-450.0f, 120.0f, LanStudioTuning::GroundZ), FRotator(0.0f, -90.0f, 0.0f), Cream);
-	AddCharacter(ExpertIndex, TEXT("expert"), GetActorLocation() + FVector(600.0f, 180.0f, LanStudioTuning::GroundZ), FRotator(0.0f, -90.0f, 0.0f), Pink);
+	AddCharacter(AnchorIndex, TEXT("anchor"), GetActorLocation() + FVector(-450.0f, 120.0f, LanStudioTuning::GroundZ), FRotator(0.0f, -90.0f, 0.0f), StudioCream);
+	AddCharacter(ExpertIndex, TEXT("expert"), GetActorLocation() + FVector(600.0f, 180.0f, LanStudioTuning::GroundZ), FRotator(0.0f, -90.0f, 0.0f), StudioPink);
 	AddCharacter(ReporterIndex, TEXT("reporter"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, Coral);
-	AddCharacter(CameramanIndex, TEXT("cameraman"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, Ink);
-	AddCharacter(PasserbyStartIndex, TEXT("person_walk"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, Ground);
-	AddCharacter(PasserbyStartIndex + 1, TEXT("person_phone"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, Pink);
-	AddCharacter(PasserbyStartIndex + 2, TEXT("person_sit"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, Glow);
+	AddCharacter(CameramanIndex, TEXT("cameraman"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, StudioInk);
+	AddCharacter(PasserbyStartIndex, TEXT("person_walk"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, StudioGround);
+	AddCharacter(PasserbyStartIndex + 1, TEXT("person_phone"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, StudioPink);
+	AddCharacter(PasserbyStartIndex + 2, TEXT("person_sit"), GetActorLocation() + FVector(0.0f, 0.0f, LanStudioTuning::GroundZ), FRotator::ZeroRotator, StudioGlow);
 }
 
 void ALanStudio::SetSetVisible(const bool bVisible)
