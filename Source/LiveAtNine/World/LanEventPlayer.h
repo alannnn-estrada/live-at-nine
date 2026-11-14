@@ -10,6 +10,7 @@ class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class UMaterialInterface;
 class USceneComponent;
+class USkeletalMeshComponent;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanBeatFinished, int32);
 
@@ -109,10 +110,17 @@ private:
 	// Flying junk / flood floaters: one extra instanced pool per Tripo prop beyond the primary + aux pools.
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> ExtraPools;
 	TArray<TArray<FTransform>> ExtraTransforms;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> CrowdWalkers;
+	TArray<uint8> CrowdWalkerReady;
+	TArray<float> CrowdWalkerYaw;
+	TArray<int32> CrowdStaticCounts;
 	bool bFlyingProps = false;
 	bool bFloodProps = false;
 	bool bCrowdProps = false;
 	void HideExtraPools();
+	void EnsureCrowdWalkers();
+	void HideCrowdWalkers();
 	TArray<float> TrafficOccupiedX;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey, UStaticMesh* Mesh);

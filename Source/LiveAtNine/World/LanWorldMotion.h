@@ -34,6 +34,8 @@ namespace LanWorldMotion
 	LIVEATNINE_API FVector2D PushOutOfObstacles(const FVector2D& Candidate, float CandidateRadius,
 		const TArray<FLanObstacleCircle>& Obstacles);
 	LIVEATNINE_API float WalkerPlayRate(float Speed, float ReferenceSpeed = 120.0f);
+	LIVEATNINE_API int32 CrowdWalkerCount(int32 PieceCount);
+	LIVEATNINE_API FName CrowdWalkerKey(int32 Kind);
 	LIVEATNINE_API ELanPedestrianReaction ChoosePedestrianReaction(FName EventId, float Distance, float Radius = 1800.0f);
 
 	/** Builds a deterministic tapered funnel. OutTransforms is reused by the caller. */

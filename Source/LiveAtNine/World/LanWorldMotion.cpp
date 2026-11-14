@@ -160,6 +160,26 @@ namespace LanWorldMotion
 		return FMath::Abs(Speed) / ReferenceSpeed;
 	}
 
+	int32 CrowdWalkerCount(const int32 PieceCount)
+	{
+#if PLATFORM_ANDROID
+		constexpr int32 MaxCrowdWalkers = 6;
+#else
+		constexpr int32 MaxCrowdWalkers = 12;
+#endif
+		return FMath::Clamp(PieceCount, 0, MaxCrowdWalkers);
+	}
+
+	FName CrowdWalkerKey(const int32 Kind)
+	{
+		static const FName Keys[] =
+		{
+			FName(TEXT("rg_man")), FName(TEXT("rg_woman_dress")), FName(TEXT("rg_kid")),
+			FName(TEXT("rg_elder")), FName(TEXT("rg_woman_bags")), FName(TEXT("rg_courier"))
+		};
+		return Keys[FMath::Clamp(Kind, 0, 5)];
+	}
+
 	ELanPedestrianReaction ChoosePedestrianReaction(const FName EventId, const float Distance, const float Radius)
 	{
 		if (!FMath::IsFinite(Distance) || Distance > FMath::Max(Radius, 0.0f))

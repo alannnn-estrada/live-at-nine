@@ -113,6 +113,14 @@ bool FLanWorldMotionWalkerTest::RunTest(const FString& Parameters)
 	TestEqual("reference speed is one", LanWorldMotion::WalkerPlayRate(120.0f), 1.0f);
 	TestEqual("half speed is half rate", LanWorldMotion::WalkerPlayRate(60.0f), 0.5f);
 	TestEqual("invalid reference speed stops", LanWorldMotion::WalkerPlayRate(120.0f, 0.0f), 0.0f);
+	TestEqual("crowd walker platform cap", LanWorldMotion::CrowdWalkerCount(99),
+#if PLATFORM_ANDROID
+		6
+#else
+		12
+#endif
+	);
+	TestEqual("crowd kind maps to rigged key", LanWorldMotion::CrowdWalkerKey(4), FName(TEXT("rg_woman_bags")));
 	return true;
 }
 

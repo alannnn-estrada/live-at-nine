@@ -108,6 +108,45 @@ namespace
 		if (PoolKey == FName(TEXT("pw_courier"))) return FName(TEXT("rg_courier"));
 		return FName(TEXT("rg_man"));
 	}
+
+	USkeletalMesh* ResolveWalkerMesh(const FName MeshKey)
+	{
+		const FString Key = MeshKey.ToString();
+		const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk.%s_walk"), *Key, *Key, *Key);
+		TSoftObjectPtr<USkeletalMesh> SoftMesh{ FSoftObjectPath(Path) };
+		return SoftMesh.LoadSynchronous();
+	}
+
+	UAnimSequence* ResolveWalkerAnimation(const FName MeshKey)
+	{
+		const FString Key = MeshKey.ToString();
+		const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk_Anim.%s_walk_Anim"), *Key, *Key, *Key);
+		TSoftObjectPtr<UAnimSequence> SoftAnimation{ FSoftObjectPath(Path) };
+		return SoftAnimation.LoadSynchronous();
+	}
+
+	void ApplyWalkerMaterial(USkeletalMeshComponent* Walker, const FName MeshKey)
+	{
+		if (!Walker || !Walker->GetSkeletalMeshAsset())
+		{
+			return;
+		}
+
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
+		if (!Base)
+		{
+			return;
+		}
+
+		const FString Key = MeshKey.ToString();
+		const FString TexturePath = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/Textures/T_%s_walk.T_%s_walk"), *Key, *Key, *Key);
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Walker);
+		if (UTexture* Texture = LoadObject<UTexture>(nullptr, *TexturePath))
+		{
+			Material->SetTextureParameterValue(TEXT("Tex"), Texture);
+		}
+		Walker->SetMaterial(0, Material);
+	}
 }
 
 ULanPedestriansComponent::ULanPedestriansComponent()
@@ -134,22 +173,6 @@ UStaticMesh* ULanPedestriansComponent::ResolveMesh(const FName MeshKey) const
 	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/StaticMeshes/%s.%s"), *Key, *Key, *Key);
 	TSoftObjectPtr<UStaticMesh> SoftMesh{ FSoftObjectPath(Path) };
 	return SoftMesh.LoadSynchronous();
-}
-
-USkeletalMesh* ULanPedestriansComponent::ResolveSkeletalMesh(const FName MeshKey) const
-{
-	const FString Key = MeshKey.ToString();
-	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk.%s_walk"), *Key, *Key, *Key);
-	TSoftObjectPtr<USkeletalMesh> SoftMesh{ FSoftObjectPath(Path) };
-	return SoftMesh.LoadSynchronous();
-}
-
-UAnimSequence* ULanPedestriansComponent::ResolveWalkAnimation(const FName MeshKey) const
-{
-	const FString Key = MeshKey.ToString();
-	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk_Anim.%s_walk_Anim"), *Key, *Key, *Key);
-	TSoftObjectPtr<UAnimSequence> SoftAnimation{ FSoftObjectPath(Path) };
-	return SoftAnimation.LoadSynchronous();
 }
 
 UInstancedStaticMeshComponent* ULanPedestriansComponent::EnsurePool(const FName PoolKey)
@@ -210,30 +233,6 @@ void ULanPedestriansComponent::ApplyMeshyMaterial(UInstancedStaticMeshComponent*
 		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
 	}
 	Pool->SetMaterial(0, Material);
-}
-
-void ULanPedestriansComponent::ApplyMeshyMaterial(USkeletalMeshComponent* Walker, const FName MeshKey) const
-{
-	if (!Walker || !Walker->GetSkeletalMeshAsset())
-	{
-		return;
-	}
-
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
-	if (!Base)
-	{
-		return;
-	}
-
-	const FString Key = MeshKey.ToString();
-	const FString TexturePath = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/Textures/T_%s_walk.T_%s_walk"), *Key, *Key, *Key);
-	UTexture* Texture = LoadObject<UTexture>(nullptr, *TexturePath);
-	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Walker);
-	if (Texture)
-	{
-		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
-	}
-	Walker->SetMaterial(0, Material);
 }
 
 void ULanPedestriansComponent::BuildObstacles()
@@ -333,22 +332,20 @@ ULanPedestriansComponent* ULanPedestriansComponent::Find(const UWorld* World)
 	return nullptr;
 }
 
-USkeletalMeshComponent* ULanPedestriansComponent::CreateSkeletalWalker(const FName MeshKey, FPedestrian& Person)
+bool ULanPedestriansComponent::ConfigureWalker(USkeletalMeshComponent* Walker, const FName MeshKey, const float StartOffset)
 {
-	if (!GetOwner() || !GetOwner()->GetRootComponent())
+	if (!Walker)
 	{
-		return nullptr;
+		return false;
 	}
 
-	USkeletalMesh* Mesh = ResolveSkeletalMesh(MeshKey);
-	UAnimSequence* Animation = ResolveWalkAnimation(MeshKey);
+	USkeletalMesh* Mesh = ResolveWalkerMesh(MeshKey);
+	UAnimSequence* Animation = ResolveWalkerAnimation(MeshKey);
 	if (!Mesh || !Animation)
 	{
-		return nullptr;
+		return false;
 	}
 
-	const FName ComponentName = *FString::Printf(TEXT("SkeletalPedestrian_%d"), People.Num());
-	USkeletalMeshComponent* Walker = NewObject<USkeletalMeshComponent>(GetOwner(), ComponentName);
 	Walker->SetSkeletalMesh(Mesh);
 	Walker->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Walker->SetAnimation(Animation);
@@ -357,16 +354,33 @@ USkeletalMeshComponent* ULanPedestriansComponent::CreateSkeletalWalker(const FNa
 	Walker->SetCastShadow(false);
 	Walker->bEnableUpdateRateOptimizations = true;
 	Walker->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	ApplyWalkerMaterial(Walker, MeshKey);
+	Walker->Play(true);
+	const float AnimationLength = Animation->GetPlayLength();
+	Walker->SetPosition(AnimationLength > 0.0f ? FMath::Fmod(FMath::Abs(StartOffset), AnimationLength) : 0.0f, false);
+	return true;
+}
+
+USkeletalMeshComponent* ULanPedestriansComponent::CreateSkeletalWalker(const FName MeshKey, FPedestrian& Person)
+{
+	if (!GetOwner() || !GetOwner()->GetRootComponent())
+	{
+		return nullptr;
+	}
+
+	const FName ComponentName = *FString::Printf(TEXT("SkeletalPedestrian_%d"), People.Num());
+	USkeletalMeshComponent* Walker = NewObject<USkeletalMeshComponent>(GetOwner(), ComponentName);
+	if (!ConfigureWalker(Walker, MeshKey, Person.Phase))
+	{
+		return nullptr;
+	}
+
 	Walker->RegisterComponent();
 	Walker->AttachToComponent(GetOwner()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-	ApplyMeshyMaterial(Walker, MeshKey);
 
 	Walker->SetWorldLocation(Person.CurrentLocation);
 	Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));
 	Walker->SetWorldScale3D(FVector(Person.Scale));
-	Walker->Play(true);
-	const float AnimationLength = Animation->GetPlayLength();
-	Walker->SetPosition(AnimationLength > 0.0f ? FMath::Fmod(FMath::Abs(Person.Phase), AnimationLength) : 0.0f, false);
 	Walker->SetPlayRate(LanWorldMotion::WalkerPlayRate(Person.Speed, WalkerReferenceSpeed));
 
 	Person.SkeletalComponentIndex = WalkerComponents.Add(Walker);

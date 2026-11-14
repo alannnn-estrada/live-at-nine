@@ -3,6 +3,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
 #include "EngineUtils.h"
@@ -382,13 +383,20 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	}
 	else if (Row.Id == CrowdId)
 	{
-		// The crowd is six different Tripo people in rotation (piece i is kind i % 6), not one painted peg figurine.
+		// Rigged walkers take the first capped pieces; the rest retain the six-kind ISM fallback.
 		bCrowdProps = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/pw_man_suit/StaticMeshes/pw_man_suit.pw_man_suit")) != nullptr;
-		if (bCrowdProps)
+		EnsureCrowdWalkers();
+		CrowdStaticCounts.Init(0, 6);
+		for (int32 Index = 0; Index < ActiveCount; ++Index)
 		{
-			ActivePrimaryCount = (ActiveCount + 5) / 6;
-			ActiveAuxCount = (ActiveCount + 4) / 6;
+			const bool bRigged = CrowdWalkerReady.IsValidIndex(Index) && CrowdWalkerReady[Index] != 0;
+			if (!bRigged)
+			{
+				CrowdStaticCounts[bCrowdProps ? Index % 6 : 0]++;
+			}
 		}
+		ActivePrimaryCount = CrowdStaticCounts[0];
+		ActiveAuxCount = bCrowdProps ? CrowdStaticCounts[1] : 0;
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -478,6 +486,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActivePool = EnsurePool(PoolKey, Mesh);
 	if (!ActivePool)
 	{
+		HideCrowdWalkers();
 		return;
 	}
 
@@ -680,7 +689,8 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			}
 			ExtraPool->ClearInstances();
 			ApplyTripoMaterial(ExtraPool, Name);
-			const int32 Instances = bFlood ? (Kind == 0 ? 5 : 2) : (ActiveCount - (Kind + 2) + 5) / 6;
+			const int32 Instances = bFlood ? (Kind == 0 ? 5 : 2)
+				: (CrowdStaticCounts.IsValidIndex(Kind + 2) ? CrowdStaticCounts[Kind + 2] : (ActiveCount - (Kind + 2) + 5) / 6);
 			for (int32 Index = 0; Index < Instances; ++Index)
 			{
 				ExtraPool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, FVector::ZeroVector));
@@ -694,6 +704,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	if (ActiveRow.Duration <= 0.0f)
 	{
 		HideExtraPools();
+		HideCrowdWalkers();
 		SetPedestrianFocus(false);
 		ActivePool->SetVisibility(false);
 		if (ActiveAuxPool)
@@ -729,9 +740,57 @@ void ALanEventPlayer::HideExtraPools()
 	bFloodProps = false;
 }
 
+void ALanEventPlayer::EnsureCrowdWalkers()
+{
+	const int32 WalkerCount = LanWorldMotion::CrowdWalkerCount(ActiveCount);
+	CrowdWalkers.SetNum(WalkerCount);
+	CrowdWalkerReady.SetNumZeroed(WalkerCount);
+	CrowdWalkerYaw.SetNumZeroed(WalkerCount);
+	for (int32 Index = 0; Index < WalkerCount; ++Index)
+	{
+		USkeletalMeshComponent* Walker = CrowdWalkers[Index].Get();
+		if (!Walker)
+		{
+			const FName ComponentName = *FString::Printf(TEXT("CrowdWalker_%d"), Index);
+			Walker = NewObject<USkeletalMeshComponent>(this, ComponentName);
+			if (!Walker)
+			{
+				continue;
+			}
+			Walker->RegisterComponent();
+			Walker->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepWorldTransform);
+			CrowdWalkers[Index] = Walker;
+		}
+
+		const bool bConfigured = ULanPedestriansComponent::ConfigureWalker(
+			Walker, LanWorldMotion::CrowdWalkerKey(Index % 6), StableUnit(Index, 0xC70Du) * 2.37f);
+		CrowdWalkerReady[Index] = bConfigured ? 1 : 0;
+		Walker->SetVisibility(bConfigured);
+		Walker->SetComponentTickEnabled(bConfigured);
+		if (!bConfigured)
+		{
+			Walker->SetPlayRate(0.0f);
+		}
+	}
+}
+
+void ALanEventPlayer::HideCrowdWalkers()
+{
+	for (USkeletalMeshComponent* Walker : CrowdWalkers)
+	{
+		if (Walker)
+		{
+			Walker->SetVisibility(false);
+			Walker->SetComponentTickEnabled(false);
+			Walker->SetPlayRate(0.0f);
+		}
+	}
+}
+
 void ALanEventPlayer::StopAll()
 {
 	HideExtraPools();
+	HideCrowdWalkers();
 	SetPedestrianFocus(false);
 	RestoreLift();
 	bBeatActive = false;
@@ -786,6 +845,7 @@ void ALanEventPlayer::Tick(const float DeltaSeconds)
 	{
 		const int32 FinishedBeat = ActiveBeatIndex;
 		HideExtraPools();
+		HideCrowdWalkers();
 		SetPedestrianFocus(false);
 		RestoreLift();
 		ActivePool->SetVisibility(false);
@@ -1131,9 +1191,9 @@ void ALanEventPlayer::UpdatePattern()
 		}
 	}
 
-	if (ActiveRow.Id == CrowdId && ActiveCount > 0 && bCrowdProps)
+	if (ActiveRow.Id == CrowdId && ActiveCount > 0)
 	{
-		// Six different people walk together: kind = piece index % 6 (suit, dress, kid, elder, teen, shopper). Mesh is 100 uu tall.
+		// Rigged walkers use the original piece transform; failed loads stay in the old ISM path.
 		static const float KindScale[6] = { 1.0f, 0.97f, 0.72f, 0.9f, 0.95f, 0.97f };
 		const float PersonScale = 190.0f / (100.0f * PropScale);
 		AuxTransforms.Reset();
@@ -1145,19 +1205,48 @@ void ALanEventPlayer::UpdatePattern()
 		for (int32 Index = 0; Index < ActiveCount; ++Index)
 		{
 			const int32 Kind = Index % 6;
-			FTransform Walker = FrameTransforms[Index];
-			Walker.SetScale3D(FVector(PersonScale * KindScale[Kind]));
-			if (Kind == 0)
+			const bool bRigged = CrowdWalkerReady.IsValidIndex(Index) && CrowdWalkerReady[Index] != 0
+				&& CrowdWalkers.IsValidIndex(Index) && CrowdWalkers[Index];
+			if (bRigged)
 			{
-				FrameTransforms[Out++] = Walker;
+				USkeletalMeshComponent* Walker = CrowdWalkers[Index].Get();
+				const FVector WorldLocation = ActiveCenter + FrameTransforms[Index].GetTranslation() + FVector(0.0f, 0.0f, ActiveGroundZ);
+				if (!FMath::IsNearlyZero(Speed))
+				{
+					CrowdWalkerYaw[Index] = Speed > 0.0f ? 0.0f : 180.0f;
+				}
+				Walker->SetWorldLocation(WorldLocation);
+				Walker->SetWorldRotation(FRotator(0.0f, CrowdWalkerYaw[Index] + 90.0f, 0.0f));
+				Walker->SetWorldScale3D(FVector(PersonScale * PropScale * KindScale[Kind] * EventScale));
+				if (bReduceMotion || FMath::IsNearlyZero(Speed))
+				{
+					Walker->SetPlayRate(0.0f);
+					Walker->SetPosition(0.0f, false);
+				}
+				else
+				{
+					Walker->SetPlayRate(LanWorldMotion::WalkerPlayRate(FMath::Abs(Speed) * 110.0f));
+				}
 			}
-			else if (Kind == 1)
+			else
 			{
-				AuxTransforms.Add(Walker);
-			}
-			else if (ExtraTransforms.IsValidIndex(Kind - 2))
-			{
-				ExtraTransforms[Kind - 2].Add(Walker);
+				FTransform Walker = FrameTransforms[Index];
+				if (bCrowdProps)
+				{
+					Walker.SetScale3D(FVector(PersonScale * KindScale[Kind]));
+				}
+				if (!bCrowdProps || Kind == 0)
+				{
+					FrameTransforms[Out++] = Walker;
+				}
+				else if (Kind == 1)
+				{
+					AuxTransforms.Add(Walker);
+				}
+				else if (ExtraTransforms.IsValidIndex(Kind - 2))
+				{
+					ExtraTransforms[Kind - 2].Add(Walker);
+				}
 			}
 		}
 		FrameTransforms.SetNum(Out, EAllowShrinking::No);

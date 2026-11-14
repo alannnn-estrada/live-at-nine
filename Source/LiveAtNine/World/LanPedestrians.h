@@ -39,6 +39,8 @@ public:
 	void ClearBlockers();
 	/** Finds the world-owned pedestrian component without coupling callers to its owner actor. */
 	static ULanPedestriansComponent* Find(const UWorld* World);
+	/** Applies the shared rigged-walker setup used by street pedestrians and event crowds. */
+	static bool ConfigureWalker(USkeletalMeshComponent* Walker, FName MeshKey, float StartOffset);
 
 protected:
 	virtual void BeginPlay() override;
@@ -91,10 +93,7 @@ private:
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
-	USkeletalMesh* ResolveSkeletalMesh(FName MeshKey) const;
-	UAnimSequence* ResolveWalkAnimation(FName MeshKey) const;
 	void ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, FName PoolKey) const;
-	void ApplyMeshyMaterial(USkeletalMeshComponent* Walker, FName MeshKey) const;
 	void BuildObstacles();
 	void BuildPeople();
 	void AddWalker(FName PoolKey, const TArray<FVector>& Route, float Speed, float Phase, bool bReverse, float LaneOffset);
