@@ -119,6 +119,8 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	VignetteEdge(48.f, 0.f, HAlign_Left, VAlign_Fill, 0.035f);
 	VignetteEdge(48.f, 0.f, HAlign_Right, VAlign_Fill, 0.035f);
 	AddO(O, CRT, HAlign_Fill, VAlign_Fill);
+	LowerThird->SetVisibility(Data.Headline.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	TickerClip->SetVisibility(Data.Ticker.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	ApplyIntroLook();
 	return O;
 }
@@ -256,7 +258,17 @@ void ULanBroadcastOverlay::NativeTick(const FGeometry& MyGeometry, float InDelta
 	{
 		const float ClipW = TickerClip->GetCachedGeometry().GetLocalSize().X;
 		const float TextW = TickerText->GetDesiredSize().X;
-		if (ClipW > 0.f && TextW > 0.f)
+		constexpr float ClipPadding = 40.f; // border + padding around the text
+		if (ClipW > 0.f && TextW > 0.f && TextW + ClipPadding <= ClipW)
+		{
+			// Short ticker (a speaker label): stays put, no scroll.
+			if (TickerOffset != 0.f)
+			{
+				TickerOffset = 0.f;
+				TickerText->SetRenderTranslation(FVector2D::ZeroVector);
+			}
+		}
+		else if (ClipW > 0.f && TextW > 0.f)
 		{
 			TickerOffset -= 110.f * InDeltaTime;
 			if (TickerOffset < -TextW)
@@ -289,6 +301,11 @@ void ULanBroadcastOverlay::SetHeadline(const FText& Text)
 {
 	FinishTyping(); // a new headline overrides a running typewriter
 	Data.Headline = Text;
+	if (LowerThird)
+	{
+		// No headline (cleared SpeakLine / feed reset): the whole lower-third hides instead of showing an empty bar.
+		LowerThird->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	}
 	if (HeadlineText)
 	{
 		const bool bChanged = !HeadlineText->GetText().EqualTo(Text);
@@ -318,6 +335,11 @@ void ULanBroadcastOverlay::SetTicker(const FText& Text)
 	if (TickerText)
 	{
 		TickerText->SetText(Text);
+		TickerText->SetRenderTranslation(FVector2D::ZeroVector);
+	}
+	if (TickerClip)
+	{
+		TickerClip->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	}
 }
 

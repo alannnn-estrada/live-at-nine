@@ -68,6 +68,10 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.broadcast.live_report | LIVE REPORT (reporter badge + intro ticker) |
 | ui.broadcast.ticker_fmt | intro ticker format, {0} = live report label, {1} = reporter name |
 | reporter.<1-7>.name / .intro | Reporter name / intro line (Reporter.csv) |
+| studio.label.anchor | ANCHOR / es: PRESENTADOR (SpeakLine speaker label; **main: add to Ui.csv**, outside ui's owned paths) |
+| studio.label.expert | EXPERT / es: EXPERTO (same) |
+| studio.label.reporter | REPORTER / es: REPORTERO (same) |
+| studio.label.passerby | PASSERBY / es: TRANSEÚNTE (same) |
 | ui.debrief.title | Day {0} report |
 | ui.debrief.rating | Rating |
 | ui.debrief.passed | Quota {0}: passed |

@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "TimerManager.h"
 #include "Framework/Application/SlateApplication.h"
 #include "UI/LanFpsOverlay.h"
 #include "GameFramework/PlayerController.h"
@@ -81,6 +82,7 @@ void ULanUiManager::Deinitialize()
 	{
 		ToggleFpsOverlay(); // removes it
 	}
+	CancelLineTimer();
 	SetView(nullptr);
 	HideAll();
 	Super::Deinitialize();
@@ -385,6 +387,7 @@ void ULanUiManager::EndIntro()
 
 void ULanUiManager::PresentIntro(int32 DayIndex)
 {
+	CancelLineTimer();
 	const int32 Day = FMath::Clamp(DayIndex, 1, 7);
 	const FName IntroKey(*FString::Printf(TEXT("reporter.%d.intro"), Day));
 	const FText Name = LanText::T(FName(*FString::Printf(TEXT("reporter.%d.name"), Day)));
@@ -405,8 +408,50 @@ void ULanUiManager::PresentIntro(int32 DayIndex)
 	OnVoiceLine.Broadcast(IntroKey);
 }
 
+void ULanUiManager::CancelLineTimer()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		GI->GetTimerManager().ClearTimer(LineTimer);
+	}
+}
+
+void ULanUiManager::SpeakLine(FName TextKey, ELanStageSpeaker Speaker, float Seconds)
+{
+	EndIntro();
+	CancelLineTimer();
+
+	const TCHAR* LabelId = nullptr;
+	switch (Speaker)
+	{
+	case ELanStageSpeaker::Anchor: LabelId = TEXT("studio.label.anchor"); break;
+	case ELanStageSpeaker::Expert: LabelId = TEXT("studio.label.expert"); break;
+	case ELanStageSpeaker::Reporter: LabelId = TEXT("studio.label.reporter"); break;
+	case ELanStageSpeaker::Passerby: LabelId = TEXT("studio.label.passerby"); break;
+	default: break;
+	}
+	const FText Text = LanText::T(TextKey);
+	SetHeadline(Text);
+	SetTicker(LabelId ? LanText::T(FName(LabelId)) : FText::GetEmpty());
+	OnVoiceLine.Broadcast(TextKey);
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		GI->GetTimerManager().SetTimer(LineTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { ClearLine(); }),
+			SpeakLineSeconds(Text.ToString().Len(), Seconds), false);
+	}
+}
+
+void ULanUiManager::ClearLine()
+{
+	CancelLineTimer();
+	SetHeadline(FText::GetEmpty());
+	SetTicker(FText::GetEmpty());
+}
+
 void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone)
 {
+	CancelLineTimer(); // a beat takes over the lower-third from any SpeakLine caption
 	EndIntro(); // the reporter intro (if any) gives way to the beat feed
 	if (BeatIndex == 0)
 	{

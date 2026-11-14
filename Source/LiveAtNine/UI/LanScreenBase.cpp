@@ -506,7 +506,7 @@ void ULanScreenBase::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 UWidget* ULanScreenBase::ScreenFrame(UWidget* Inner, float BackdropAlpha, bool bMenuButton)
 {
 	UOverlay* O = W<UOverlay>();
-	AddO(O, Backdrop(nullptr, LanUi::WithAlpha(LanUi::Ink(), BackdropAlpha))); // sibling, so the intro can move the content only
+	AddO(O, Backdrop(nullptr, LanUi::WithAlpha(LanUi::Ink(), BackdropAlpha)), HAlign_Fill, VAlign_Fill, Bleed()); // sibling, so the intro can move the content only; full-bleed
 	AddO(O, Inner, HAlign_Center, VAlign_Center);
 	IntroBody = Inner;
 	if (bMenuButton)
