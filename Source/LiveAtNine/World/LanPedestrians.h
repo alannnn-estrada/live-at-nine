@@ -6,9 +6,12 @@
 #include "LanPedestrians.generated.h"
 
 class UInstancedStaticMeshComponent;
+class USkeletalMeshComponent;
+class USkeletalMesh;
+class UAnimSequence;
 class UStaticMesh;
 
-/** Pooled, transform-only diorama pedestrians. */
+/** Pooled diorama pedestrians with skeletal walkers and static idle/fallback meshes. */
 UCLASS(ClassGroup = (World), meta = (BlueprintSpawnableComponent))
 class LIVEATNINE_API ULanPedestriansComponent : public UActorComponent
 {
@@ -31,6 +34,11 @@ public:
 	void SetEventFocus(const FVector& Focus, FName EventId, bool bActive);
 	/** Used by event props to avoid static street furniture and parked vehicles. */
 	bool IsPropLocationClear(const FVector& Location, float Radius) const;
+	/** Replaces the transient interview/camera blockers used by the street routes. */
+	void SetBlockers(const TArray<FVector2D>& Centers, float Radius);
+	void ClearBlockers();
+	/** Finds the world-owned pedestrian component without coupling callers to its owner actor. */
+	static ULanPedestriansComponent* Find(const UWorld* World);
 
 protected:
 	virtual void BeginPlay() override;
@@ -41,6 +49,7 @@ private:
 	{
 		FName PoolKey = NAME_None;
 		int32 PoolIndex = INDEX_NONE;
+		int32 SkeletalComponentIndex = INDEX_NONE;
 		TArray<FVector> Route;
 		int32 Segment = 0;
 		int32 Direction = 1;
@@ -57,6 +66,7 @@ private:
 		FVector IdleLocation = FVector::ZeroVector;
 		LanWorldMotion::ELanPedestrianReaction Reaction = LanWorldMotion::ELanPedestrianReaction::None;
 		bool bWalking = false;
+		bool bSkeletal = false;
 		bool bPhone = false;
 		bool bObserving = false;
 		bool bGathering = false;
@@ -66,16 +76,25 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UInstancedStaticMeshComponent>> Pools;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> WalkerComponents;
+
 	TArray<FPedestrian> People;
 	TArray<LanWorldMotion::FLanObstacleCircle> Obstacles;
+	int32 StaticObstacleCount = 0;
 	FVector EventFocus = FVector::ZeroVector;
+	FVector ActiveCameraLocation = FVector::ZeroVector;
 	float Elapsed = 0.0f;
 	bool bEventActive = false;
+	bool bHasActiveCamera = false;
 	bool bBuilt = false;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
+	USkeletalMesh* ResolveSkeletalMesh(FName MeshKey) const;
+	UAnimSequence* ResolveWalkAnimation(FName MeshKey) const;
 	void ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, FName PoolKey) const;
+	void ApplyMeshyMaterial(USkeletalMeshComponent* Walker, FName MeshKey) const;
 	void BuildObstacles();
 	void BuildPeople();
 	void AddWalker(FName PoolKey, const TArray<FVector>& Route, float Speed, float Phase, bool bReverse, float LaneOffset);
@@ -83,4 +102,5 @@ private:
 	void UpdateWalker(FPedestrian& Person, float DeltaTime);
 	void UpdateIdle(FPedestrian& Person);
 	void ReanchorToRoute(FPedestrian& Person);
+	USkeletalMeshComponent* CreateSkeletalWalker(FName MeshKey, FPedestrian& Person);
 };
