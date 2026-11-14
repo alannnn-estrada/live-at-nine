@@ -1,6 +1,8 @@
 #include "Core/LanGameMode.h"
 
 #include "Audio/LanAudioSubsystem.h"
+#include "Algo/Count.h"
+#include "Core/LanBroadcastStage.h"
 #include "Core/LanRunSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -133,7 +135,7 @@ void ALanGameMode::WireWorld(ULanRunSubsystem* Run)
 
 void ALanGameMode::Unwire()
 {
-	if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(IntroTimer); }
+	ClearCues();
 	if (IsValid(RunSubsystem))
 	{
 		if (ClipFilmedHandle.IsValid())
@@ -207,7 +209,8 @@ void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 {
 	if (NewPhase != EDayPhase::Broadcast)
 	{
-		if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(IntroTimer); } // also covers SkipBroadcast -> Debrief
+		ClearCues(); // also covers SkipBroadcast -> Debrief
+		ResetStage();
 		if (ALanReconPawn* Pawn = GetReconPawn())
 		{
 			Pawn->EndBroadcastFocus(true); // T30: back to the wide home view
@@ -246,30 +249,153 @@ void ALanGameMode::HandleStatsChanged(const FLanStats& Stats)
 	}
 }
 
+ILanBroadcastStage* ALanGameMode::GetStage() const
+{
+	return Cast<ILanBroadcastStage>(StageActor.Get());
+}
+
+FVector ALanGameMode::DistrictFocus(const FName District) const
+{
+	FVector Center = FVector::ZeroVector;
+	if (IsValid(EventPlayer) && !EventPlayer->GetDistrictCenter(District, Center))
+	{
+		Center = EventPlayer->GetActorLocation();
+	}
+	return Center;
+}
+
+void ALanGameMode::ClearCues()
+{
+	if (UWorld* World = GetWorld())
+	{
+		FTimerManager& TM = World->GetTimerManager();
+		TM.ClearTimer(IntroTimer);
+		TM.ClearTimer(OutroTimer);
+		TM.ClearTimer(CueEndTimer);
+		for (FTimerHandle& H : CueTimers) { TM.ClearTimer(H); }
+	}
+	CueTimers.Reset();
+	bCueRunning = false;
+	bOutroRunning = false;
+	PendingFinish = INDEX_NONE;
+}
+
+void ALanGameMode::ResetStage()
+{
+	if (ILanBroadcastStage* Stage = GetStage())
+	{
+		Stage->SetSpeaker(ELanStageSpeaker::None, false);
+		Stage->CutToCity();
+	}
+}
+
+void ALanGameMode::ExecuteCue(const FLanCue& Cue)
+{
+	ILanBroadcastStage* Stage = GetStage();
+	if (!Stage)
+	{
+		return;
+	}
+	switch (Cue.Kind)
+	{
+	case ELanCueKind::CutStudio: Stage->CutToStudio(Cue.bFlag); break;
+	case ELanCueKind::CutStreet: Stage->CutToStreet(StreetFocus, Cue.Index); break;
+	case ELanCueKind::CutCity: Stage->CutToCity(); break;
+	case ELanCueKind::SetSpeaker: Stage->SetSpeaker(Cue.Speaker, Cue.bFlag); break;
+	case ELanCueKind::Speak:
+		if (IsValid(UiManager)) { UiManager->SpeakLine(Cue.Key, Cue.Speaker, Cue.Seconds); }
+		break;
+	}
+}
+
+void ALanGameMode::RunScript(const FLanCueScript& Script)
+{
+	UWorld* World = GetWorld();
+	for (const FLanCue& Cue : Script.Cues)
+	{
+		if (Cue.At <= 0.f || !World)
+		{
+			ExecuteCue(Cue);
+			continue;
+		}
+		FTimerHandle& Handle = CueTimers.AddDefaulted_GetRef();
+		World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Cue]()
+		{
+			if (IsValid(RunSubsystem) && RunSubsystem->GetPhase() == EDayPhase::Broadcast) { ExecuteCue(Cue); }
+		}), Cue.At, false);
+	}
+}
+
 void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow& Row, const ETone Tone)
 {
 	UWorld* World = GetWorld();
-	if (World)
+	if (BeatIndex == 0)
+	{
+		ClearCues();
+		PlayedIds.Reset();
+		PlayedIntensity.Reset();
+		StageActor = nullptr;
+		if (World)
+		{
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				if (It->Implements<ULanBroadcastStage>()) { StageActor = *It; break; }
+			}
+		}
+	}
+	else if (World)
 	{
 		World->GetTimerManager().ClearTimer(IntroTimer);
 	}
-	// T40: beat 0 waits for the reporter intro (IntroSeconds, Tuning). The city stays in the wide recon view meanwhile.
-	// Only the EventPlayer reports beat 0 finished, so holding it back cannot advance the run early.
+
+	// T54: beat 0 starts with the studio open (StudioOpenSeconds), then T40's reporter intro (IntroSeconds).
+	// The city stays in the wide recon view meanwhile. Only the EventPlayer reports beat 0 finished,
+	// so holding it back cannot advance the run early. No stage in the level -> no studio open (old behaviour).
 	if (BeatIndex == 0 && World && IsValid(RunSubsystem) && IsValid(UiManager))
 	{
-		UiManager->PresentIntro(RunSubsystem->GetDayIndex());
-		const float Delay = RunSubsystem->GetTables().IntroSeconds;
-		if (Delay > 0.f)
+		const float Open = GetStage() ? RunSubsystem->GetTables().StudioOpenSeconds : 0.f;
+		if (Open > 0.f)
 		{
+			RunScript(LanBroadcastCues::Open(RunSubsystem->GetDayIndex(), Open));
 			World->GetTimerManager().SetTimer(IntroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex, Row, Tone]()
 			{
 				if (IsValid(RunSubsystem) && RunSubsystem->GetPhase() == EDayPhase::Broadcast)
 				{
-					StartBeat(BeatIndex, Row, Tone);
+					BeginIntro(BeatIndex, Row, Tone);
 				}
-			}), Delay, false);
+			}), Open, false);
 			return;
 		}
+		BeginIntro(BeatIndex, Row, Tone);
+		return;
+	}
+	StartBeat(BeatIndex, Row, Tone);
+}
+
+void ALanGameMode::BeginIntro(const int32 BeatIndex, const FLanEventRow& Row, const ETone Tone)
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsValid(RunSubsystem) || !IsValid(UiManager))
+	{
+		return;
+	}
+	UiManager->PresentIntro(RunSubsystem->GetDayIndex());
+	const float Delay = RunSubsystem->GetTables().IntroSeconds;
+	if (GetStage())
+	{
+		StreetFocus = DistrictFocus(Row.District);
+		RunScript(LanBroadcastCues::StreetIntro(FMath::Max(Delay, 0.f)));
+	}
+	if (Delay > 0.f)
+	{
+		World->GetTimerManager().SetTimer(IntroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex, Row, Tone]()
+		{
+			if (IsValid(RunSubsystem) && RunSubsystem->GetPhase() == EDayPhase::Broadcast)
+			{
+				StartBeat(BeatIndex, Row, Tone);
+			}
+		}), Delay, false);
+		return;
 	}
 	StartBeat(BeatIndex, Row, Tone);
 }
@@ -290,12 +416,81 @@ void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, con
 	{
 		UiManager->PresentBeat(BeatIndex, Row, Tone); // headline / ticker / meter / chat (T15)
 	}
+
+	// T54: expert = studio close-up, crowd = three street interviews. The event's own beat keeps running underneath.
+	if (GetStage() && IsValid(RunSubsystem))
+	{
+		const FLanTables& Tables = RunSubsystem->GetTables();
+		const int32 Ordinal = PlayedIds.Num() > 0 ? Algo::Count(PlayedIds, Row.Id) : 0;
+		PlayedIds.Add(Row.Id);
+		PlayedIntensity.Add(Row.Intensity);
+		const int32 Seed = RunSubsystem->GetDaySeed();
+		const FLanCueScript Script = LanBroadcastCues::Beat(Row.Id, Seed, RunSubsystem->GetDayIndex(), Ordinal,
+			Tables.ExpertHoldSeconds, Tables.StreetInterviewSeconds);
+		if (Script.Duration > 0.f)
+		{
+			StreetFocus = DistrictFocus(Row.District);
+			bCueRunning = true;
+			RunScript(Script); // before the end timer: same-time cues (final CutToCity) fire first
+			if (UWorld* World = GetWorld())
+			{
+				World->GetTimerManager().SetTimer(CueEndTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+				{
+					bCueRunning = false;
+					if (PendingFinish != INDEX_NONE)
+					{
+						const int32 Pending = PendingFinish;
+						PendingFinish = INDEX_NONE;
+						FinishBeat(Pending);
+					}
+				}), Script.Duration, false);
+			}
+		}
+		else
+		{
+			GetStage()->CutToCity();
+		}
+	}
 }
 
 void ALanGameMode::HandleBeatFinished(const int32 BeatIndex)
 {
-	if (IsValid(RunSubsystem))
+	if (bOutroRunning)
 	{
-		RunSubsystem->NotifyBeatFinished(BeatIndex);
+		return;
 	}
+	if (bCueRunning) // hold the run until the interview / expert cuts are done
+	{
+		PendingFinish = BeatIndex;
+		return;
+	}
+	FinishBeat(BeatIndex);
+}
+
+void ALanGameMode::FinishBeat(const int32 BeatIndex)
+{
+	if (!IsValid(RunSubsystem))
+	{
+		return;
+	}
+	const FLanTables& Tables = RunSubsystem->GetTables();
+	UWorld* World = GetWorld();
+	if (World && BeatIndex == LanConst::NumBeats - 1 && GetStage() && Tables.StudioOutroSeconds > 0.f)
+	{
+		// T54: anchor sign-off + a joke about the most intense event that aired (tie: the last one), then Debrief.
+		const int32 Best = LanBroadcastCues::HighestIntensityIndex(PlayedIntensity);
+		const FName BestId = PlayedIds.IsValidIndex(Best) ? PlayedIds[Best] : NAME_None;
+		bOutroRunning = true;
+		RunScript(LanBroadcastCues::Outro(RunSubsystem->GetDaySeed(), RunSubsystem->GetDayIndex(), BestId, Tables.StudioOutroSeconds));
+		World->GetTimerManager().SetTimer(OutroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex]()
+		{
+			bOutroRunning = false;
+			if (IsValid(RunSubsystem))
+			{
+				RunSubsystem->NotifyBeatFinished(BeatIndex);
+			}
+		}), Tables.StudioOutroSeconds, false);
+		return;
+	}
+	RunSubsystem->NotifyBeatFinished(BeatIndex);
 }
