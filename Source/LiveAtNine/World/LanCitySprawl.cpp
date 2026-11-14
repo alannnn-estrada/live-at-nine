@@ -76,6 +76,44 @@ namespace LanCitySprawl
 		return BlockCenter(Grid) + FVector2D((static_cast<float>(Lot) - (LotsPerBlock - 1) * 0.5f) * LotWidth, 0.0f);
 	}
 
+	TArray<FVector2D> BuildSidewalkCandidates(const FVector2D& Focus, const int32 MaxRings)
+	{
+		TArray<FVector2D> Candidates;
+		const int32 BaseStreetX = FMath::RoundToInt((Focus.X - 1500.0f) / CellX);
+		const int32 BaseStreetY = FMath::RoundToInt(Focus.Y / CellY);
+		const float SidewalkOffsetNS = StreetWidthNS * 0.5f + 90.0f;
+		const float SidewalkOffsetEW = StreetWidthEW * 0.5f + 90.0f;
+
+		for (int32 Ring = 0; Ring <= FMath::Max(MaxRings, 0); ++Ring)
+		{
+			for (int32 OffsetY = -Ring; OffsetY <= Ring; ++OffsetY)
+			{
+				for (int32 OffsetX = -Ring; OffsetX <= Ring; ++OffsetX)
+				{
+					if (FMath::Max(FMath::Abs(OffsetX), FMath::Abs(OffsetY)) != Ring)
+					{
+						continue;
+					}
+
+					const float StreetX = 1500.0f + static_cast<float>(BaseStreetX + OffsetX) * CellX;
+					const float StreetY = static_cast<float>(BaseStreetY + OffsetY) * CellY;
+					const float AlongY = FMath::Clamp(Focus.Y, StreetY - CellY * 0.5f, StreetY + CellY * 0.5f);
+					const float AlongX = FMath::Clamp(Focus.X, StreetX - CellX * 0.5f, StreetX + CellX * 0.5f);
+					Candidates.Add(FVector2D(StreetX - SidewalkOffsetNS, AlongY));
+					Candidates.Add(FVector2D(StreetX + SidewalkOffsetNS, AlongY));
+					Candidates.Add(FVector2D(AlongX, StreetY - SidewalkOffsetEW));
+					Candidates.Add(FVector2D(AlongX, StreetY + SidewalkOffsetEW));
+				}
+			}
+		}
+
+		Candidates.Sort([Focus](const FVector2D& A, const FVector2D& B)
+		{
+			return FVector2D::DistSquared(A, Focus) < FVector2D::DistSquared(B, Focus);
+		});
+		return Candidates;
+	}
+
 	int32 RingIndex(const FIntPoint& Grid)
 	{
 		const FVector2D Center = BlockCenter(Grid);
