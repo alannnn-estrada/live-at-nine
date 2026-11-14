@@ -380,6 +380,16 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		ActivePrimaryCount = ActiveCount; // one Meshy fish each
 		ActiveAuxCount = 0;
 	}
+	else if (Row.Id == CrowdId)
+	{
+		// The crowd is six different Tripo people in rotation (piece i is kind i % 6), not one painted peg figurine.
+		bCrowdProps = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/pw_man_suit/StaticMeshes/pw_man_suit.pw_man_suit")) != nullptr;
+		if (bCrowdProps)
+		{
+			ActivePrimaryCount = (ActiveCount + 5) / 6;
+			ActiveAuxCount = (ActiveCount + 4) / 6;
+		}
+	}
 	else if (Row.Id == FlyingId)
 	{
 		bFlyingProps = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/fl_crate/StaticMeshes/fl_crate.fl_crate")) != nullptr;
@@ -398,6 +408,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActiveAuxPool = nullptr;
 	HideExtraPools();
 	bFlyingProps = bFlyingProps && Row.Id == FlyingId;
+	bCrowdProps = bCrowdProps && Row.Id == CrowdId;
 	bFloodProps = false;
 	ActiveCenter = FVector::ZeroVector;
 	if (const FVector* DistrictCenter = DistrictCenters.Find(Row.District))
@@ -424,6 +435,17 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		UStaticMesh* Meshy = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Meshy/city_%s/StaticMeshes/city_%s.city_%s"), Kind, Kind, Kind));
 		PoolKey = Meshy ? FName(Row.Id == PigeonsId ? TEXT("__pigeon_mesh") : TEXT("__fish_mesh")) : FName(TEXT("__body_sphere"));
 		Mesh = Meshy ? Meshy : Sphere;
+	}
+	else if (Row.Id == CrowdId && bCrowdProps)
+	{
+		Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/pw_man_suit/StaticMeshes/pw_man_suit.pw_man_suit"));
+		PoolKey = FName(TEXT("__crowd_pw_man_suit"));
+		bImportedEventMesh = Mesh != nullptr;
+		if (!Mesh)
+		{
+			bCrowdProps = false;
+			Mesh = ResolveMesh(RequestedKey);
+		}
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -535,6 +557,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	{
 		ApplyTripoMaterial(ActivePool, TEXT("soda_can"));
 	}
+	else if (Row.Id == CrowdId && bCrowdProps)
+	{
+		ApplyTripoMaterial(ActivePool, TEXT("pw_man_suit"));
+	}
 	for (int32 Index = 0; Index < ActivePrimaryCount; ++Index)
 	{
 		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, LanMotion::ReduceMotion() ? FVector(PropScale) : FVector::ZeroVector));
@@ -562,6 +588,15 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		AuxKey = FName(TEXT("__hurricane_base"));
 		AuxMesh = Mesh;
 		AuxTint = FLinearColor(0.40f, 0.29f, 0.19f, 1.0f); // dust ring at the foot of the funnel
+	}
+	else if (Row.Id == CrowdId && bCrowdProps)
+	{
+		AuxMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/pw_woman_dress/StaticMeshes/pw_woman_dress.pw_woman_dress"));
+		AuxKey = FName(TEXT("__crowd_pw_woman_dress"));
+		if (!AuxMesh)
+		{
+			bCrowdProps = false;
+		}
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -592,6 +627,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			{
 				ApplyTripoMaterial(ActiveAuxPool, TEXT("fl_armchair"));
 			}
+			if (Row.Id == CrowdId && bCrowdProps)
+			{
+				ApplyTripoMaterial(ActiveAuxPool, TEXT("pw_woman_dress"));
+			}
 			if (Row.Id == UfoId)
 			{
 				if (UMaterialInterface* Beam = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_Beam.M_Beam")))
@@ -621,16 +660,17 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			ActiveFizzAltPool->SetVisibility(true);
 		}
 	}
-	if (bFlyingProps || Row.Id == FloodId)
+	if (bFlyingProps || bCrowdProps || Row.Id == FloodId)
 	{
 		static const TCHAR* FlyKinds[] = { TEXT("fl_bicycle"), TEXT("fl_umbrella"), TEXT("fl_cone"), TEXT("fl_bin") };
+		static const TCHAR* CrowdKinds[] = { TEXT("pw_kid"), TEXT("pw_elder"), TEXT("pw_teen"), TEXT("pw_woman_bags") };
 		static const TCHAR* FloodKinds[] = { TEXT("fl_duck"), TEXT("fl_boat") };
 		const bool bFlood = Row.Id == FloodId;
 		const int32 KindCount = bFlood ? 2 : 4;
 		ExtraTransforms.SetNum(KindCount);
 		for (int32 Kind = 0; Kind < KindCount; ++Kind)
 		{
-			const TCHAR* Name = bFlood ? FloodKinds[Kind] : FlyKinds[Kind];
+			const TCHAR* Name = bFlood ? FloodKinds[Kind] : (bCrowdProps ? CrowdKinds[Kind] : FlyKinds[Kind]);
 			UStaticMesh* ExtraMesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/StaticMeshes/%s.%s"), Name, Name, Name));
 			UInstancedStaticMeshComponent* ExtraPool = ExtraMesh ? EnsurePool(FName(*FString::Printf(TEXT("__fly_%s"), Name)), ExtraMesh) : nullptr;
 			ExtraPools.Add(ExtraPool);
@@ -1091,7 +1131,38 @@ void ALanEventPlayer::UpdatePattern()
 		}
 	}
 
-	if (ActiveRow.Id == FlyingId && ActiveCount > 0 && bFlyingProps)
+	if (ActiveRow.Id == CrowdId && ActiveCount > 0 && bCrowdProps)
+	{
+		// Six different people walk together: kind = piece index % 6 (suit, dress, kid, elder, teen, shopper). Mesh is 100 uu tall.
+		static const float KindScale[6] = { 1.0f, 0.97f, 0.72f, 0.9f, 0.95f, 0.97f };
+		const float PersonScale = 190.0f / (100.0f * PropScale);
+		AuxTransforms.Reset();
+		for (TArray<FTransform>& Extra : ExtraTransforms)
+		{
+			Extra.Reset();
+		}
+		int32 Out = 0;
+		for (int32 Index = 0; Index < ActiveCount; ++Index)
+		{
+			const int32 Kind = Index % 6;
+			FTransform Walker = FrameTransforms[Index];
+			Walker.SetScale3D(FVector(PersonScale * KindScale[Kind]));
+			if (Kind == 0)
+			{
+				FrameTransforms[Out++] = Walker;
+			}
+			else if (Kind == 1)
+			{
+				AuxTransforms.Add(Walker);
+			}
+			else if (ExtraTransforms.IsValidIndex(Kind - 2))
+			{
+				ExtraTransforms[Kind - 2].Add(Walker);
+			}
+		}
+		FrameTransforms.SetNum(Out, EAllowShrinking::No);
+	}
+	else if (ActiveRow.Id == FlyingId && ActiveCount > 0 && bFlyingProps)
 	{
 		// Six Tripo props tumbling in the funnel: kind = piece index % 6 (crate, armchair, bicycle, umbrella, cone, bin).
 		static const float KindScale[6] = { 1.5f, 1.5f, 1.7f, 1.4f, 1.3f, 1.3f };
@@ -1187,10 +1258,10 @@ void ALanEventPlayer::UpdatePattern()
 	{
 		if (ExtraPools[Kind])
 		{
-			ApplyTransforms(ExtraPools[Kind], ExtraTransforms[Kind], EventScale, true, false);
+			ApplyTransforms(ExtraPools[Kind], ExtraTransforms[Kind], EventScale, true, bCrowdProps);
 		}
 	}
-	if (ActiveAuxPool && (ActiveRow.Id == UfoId || ActiveRow.Id == HurricaneId || ActiveRow.Id == PigeonsId || ActiveRow.Id == FishRainId || ActiveRow.Id == FlyingId || ActiveRow.Id == SinkholeId || ActiveRow.Id == ZoomPopBeatId))
+	if (ActiveAuxPool && (ActiveRow.Id == UfoId || ActiveRow.Id == HurricaneId || ActiveRow.Id == PigeonsId || ActiveRow.Id == FishRainId || ActiveRow.Id == FlyingId || ActiveRow.Id == SinkholeId || ActiveRow.Id == ZoomPopBeatId || (ActiveRow.Id == CrowdId && bCrowdProps)))
 	{
 		const TArray<FTransform>& Aux = ActiveRow.Id == ZoomPopBeatId ? FizzTransforms : AuxTransforms;
 		ApplyTransforms(ActiveAuxPool, Aux, EventScale, true, ActiveRow.Id != ZoomPopBeatId);

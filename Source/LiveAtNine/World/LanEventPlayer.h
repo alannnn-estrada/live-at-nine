@@ -111,6 +111,7 @@ private:
 	TArray<TArray<FTransform>> ExtraTransforms;
 	bool bFlyingProps = false;
 	bool bFloodProps = false;
+	bool bCrowdProps = false;
 	void HideExtraPools();
 	TArray<float> TrafficOccupiedX;
 

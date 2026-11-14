@@ -208,6 +208,14 @@ void ALanGameMode::HandleClipFilmed(const FName EventId)
 // Clips are per day: re-arm every hotspot when a new day's Recon starts (Day 2+ was unplayable otherwise).
 void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 {
+	// The glowing clip markers only belong to Recon; left on screen they read as stray white balls in the newscast.
+	for (ALanHotspot* Hotspot : Hotspots)
+	{
+		if (IsValid(Hotspot))
+		{
+			Hotspot->SetActorHiddenInGame(NewPhase != EDayPhase::Recon);
+		}
+	}
 	if (NewPhase != EDayPhase::Broadcast)
 	{
 		ClearCues(); // also covers SkipBroadcast -> Debrief
