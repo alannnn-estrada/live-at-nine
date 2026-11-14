@@ -533,7 +533,8 @@ FVector ALanStudio::ResolveCameraLocation(const FVector& Target, const FVector& 
 		const FVector Direction = (Candidate - Target).GetSafeNormal();
 		Candidate = Hit.Location - Direction * 28.0f;
 	}
-	return Candidate;
+	// A pull-in that collapses next to the subject frames a jacket, not a scene: keep the desired view instead.
+	return FVector::Dist(Candidate, Target) < 450.0f ? DesiredLocation : Candidate;
 }
 
 ALanReconPawn* ALanStudio::FindReconPawn() const
@@ -582,9 +583,8 @@ void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 			*CharacterBaseLocations[SubjectIndex].ToString(), *Bounds.Origin.ToString(), *Bounds.BoxExtent.ToString());
 	}
 	const FVector Target(CharacterBaseLocations[SubjectIndex].X, CharacterBaseLocations[SubjectIndex].Y, HeadTopZ - 45.0f);
-	FVector DesiredCameraLocation = Target + (bExpertOnCamera ? FVector(90.0f, -680.0f, 10.0f) : FVector(120.0f, -560.0f, 10.0f));
-	DesiredCameraLocation.Z = FMath::Max(DesiredCameraLocation.Z, HighestNearbyRoofZ(Target) + 150.0f);
-	const FVector CameraLocation = ResolveCameraLocation(Target, DesiredCameraLocation);
+	// The set is closed and far from the city: no roof or wall can be in the way, so the camera is placed directly.
+	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(90.0f, -680.0f, 10.0f) : FVector(120.0f, -560.0f, 10.0f));
 	const FRotator CameraRotation = (Target - CameraLocation).Rotation();
 	const float StartFov = bExpertOnCamera ? 48.0f : 55.0f;
 	const float EndFov = bExpertOnCamera ? 44.0f : 48.0f;
