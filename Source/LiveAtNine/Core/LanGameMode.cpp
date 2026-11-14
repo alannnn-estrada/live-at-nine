@@ -3,6 +3,7 @@
 #include "Audio/LanAudioSubsystem.h"
 #include "Algo/Count.h"
 #include "Core/LanBroadcastStage.h"
+#include "World/LanStudio.h"
 #include "Core/LanRunSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -341,6 +342,13 @@ void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow
 			{
 				if (It->Implements<ULanBroadcastStage>()) { StageActor = *It; break; }
 			}
+				if (!StageActor.IsValid())
+				{
+					// No studio placed in the level: spawn the default one (built from code, far from the city).
+					FActorSpawnParameters Params;
+					Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+					StageActor = World->SpawnActor<ALanStudio>(ALanStudio::StaticClass(), FTransform::Identity, Params);
+				}
 		}
 	}
 	else if (World)

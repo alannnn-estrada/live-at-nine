@@ -205,9 +205,111 @@ bool ALanReconPawn::IsBroadcastFocused() const
 	return bBroadcastFocused;
 }
 
+void ALanReconPawn::BeginFreeShot(const FVector& Location, const FRotator& Rotation, const float FovDegrees, const float BlendSeconds)
+{
+	if (!Camera)
+	{
+		return;
+	}
+
+	if (!bFreeShot)
+	{
+		FreeShotHomeFocusPoint = CurrentFocusPoint;
+		FreeShotHomeDistance = CurrentDistance;
+		FreeShotHomeYaw = CurrentYaw;
+		FreeShotHomePitch = CurrentPitch;
+		FreeShotHomeFov = Camera->FieldOfView;
+	}
+
+	bFreeShot = true;
+	bBroadcastFocused = false;
+	bBroadcastReturning = false;
+	bBroadcastTransition = false;
+	FreeShotStartLocation = Camera->GetComponentLocation();
+	FreeShotStartRotation = Camera->GetComponentRotation();
+	FreeShotStartFov = Camera->FieldOfView;
+	FreeShotTargetLocation = Location;
+	FreeShotTargetRotation = Rotation;
+	FreeShotTargetFov = FMath::Clamp(FovDegrees, 20.0f, 120.0f);
+	FreeShotBlendSeconds = FMath::Max(BlendSeconds, 0.0f);
+	FreeShotBlendElapsed = 0.0f;
+	bFreeShotTransition = FreeShotBlendSeconds > 0.0f && !LanMotion::ReduceMotion();
+	if (!bFreeShotTransition)
+	{
+		FreeShotStartLocation = FreeShotTargetLocation;
+		FreeShotStartRotation = FreeShotTargetRotation;
+		FreeShotStartFov = FreeShotTargetFov;
+	}
+	SetActorTickEnabled(true);
+}
+
+void ALanReconPawn::EndFreeShot()
+{
+	if (!bFreeShot)
+	{
+		return;
+	}
+
+	bFreeShot = false;
+	bFreeShotTransition = false;
+	bBroadcastFocused = false;
+	bBroadcastReturning = false;
+	CurrentFocusPoint = FreeShotHomeFocusPoint;
+	TargetFocusPoint = FreeShotHomeFocusPoint;
+	CurrentDistance = FreeShotHomeDistance;
+	TargetDistance = FreeShotHomeDistance;
+	CurrentYaw = FreeShotHomeYaw;
+	TargetYaw = FreeShotHomeYaw;
+	CurrentPitch = FreeShotHomePitch;
+	TargetPitch = FreeShotHomePitch;
+	FocusVelocity = FVector::ZeroVector;
+	DistanceVelocity = 0.0f;
+	YawVelocity = 0.0f;
+	PitchVelocity = 0.0f;
+	SetActorLocation(CurrentFocusPoint);
+	SetActorRotation(FRotator::ZeroRotator);
+	const FRotator CameraRotation(-CurrentPitch, CurrentYaw, 0.0f);
+	Camera->SetRelativeLocation(CameraRotation.Vector() * -CurrentDistance);
+	Camera->SetRelativeRotation(CameraRotation);
+	Camera->SetFieldOfView(FreeShotHomeFov);
+	UpdateTickEnabled();
+}
+
+void ALanReconPawn::SetFreeShotFov(const float FovDegrees)
+{
+	if (bFreeShot)
+	{
+		FreeShotTargetFov = FMath::Clamp(FovDegrees, 20.0f, 120.0f);
+	}
+}
+
 void ALanReconPawn::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bFreeShot)
+	{
+		FVector ShotLocation = FreeShotTargetLocation;
+		FRotator ShotRotation = FreeShotTargetRotation;
+		float ShotFov = FreeShotTargetFov;
+		if (bFreeShotTransition)
+		{
+			FreeShotBlendElapsed += DeltaSeconds;
+			const float Alpha = LanWorldMotion::EaseInOutCubic(FreeShotBlendElapsed / FMath::Max(FreeShotBlendSeconds, KINDA_SMALL_NUMBER));
+			ShotLocation = FMath::Lerp(FreeShotStartLocation, FreeShotTargetLocation, Alpha);
+			ShotRotation = FMath::Lerp(FreeShotStartRotation, FreeShotTargetRotation, Alpha);
+			ShotFov = FMath::Lerp(FreeShotStartFov, FreeShotTargetFov, Alpha);
+			if (Alpha >= 1.0f)
+			{
+				bFreeShotTransition = false;
+			}
+		}
+		SetActorLocation(ShotLocation);
+		SetActorRotation(FRotator::ZeroRotator);
+		Camera->SetRelativeLocation(FVector::ZeroVector);
+		Camera->SetRelativeRotation(ShotRotation);
+		Camera->SetFieldOfView(ShotFov);
+		return;
+	}
 	if (!bActive && !bBroadcastFocused && !bBroadcastReturning)
 	{
 		return;
@@ -496,7 +598,7 @@ bool ALanReconPawn::IsSmoothingActive() const
 
 void ALanReconPawn::UpdateTickEnabled()
 {
-	SetActorTickEnabled(bBroadcastFocused || bBroadcastReturning || (bActive && (bRmbDown || bMmbDown || bShiftDown || !LeftStickInput.IsNearlyZero() || !RightStickInput.IsNearlyZero() || IsSmoothingActive())));
+	SetActorTickEnabled(bFreeShot || bBroadcastFocused || bBroadcastReturning || (bActive && (bRmbDown || bMmbDown || bShiftDown || !LeftStickInput.IsNearlyZero() || !RightStickInput.IsNearlyZero() || IsSmoothingActive())));
 }
 
 void ALanReconPlayerController::BeginPlay()

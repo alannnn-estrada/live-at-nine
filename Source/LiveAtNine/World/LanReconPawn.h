@@ -82,6 +82,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Broadcast Camera")
 	bool IsBroadcastFocused() const;
 
+	/** Temporarily drives the recon camera to an exact world-space shot. */
+	UFUNCTION(BlueprintCallable, Category = "Broadcast Camera")
+	void BeginFreeShot(const FVector& Location, const FRotator& Rotation, float FovDegrees, float BlendSeconds);
+
+	/** Restores the recon camera state that was active before BeginFreeShot. */
+	UFUNCTION(BlueprintCallable, Category = "Broadcast Camera")
+	void EndFreeShot();
+
+	/** Updates the field of view of an active free shot without restarting its blend. */
+	UFUNCTION(BlueprintCallable, Category = "Broadcast Camera")
+	void SetFreeShotFov(float FovDegrees);
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -115,6 +127,8 @@ private:
 	bool bActive = true;
 	bool bBroadcastFocused = false;
 	bool bBroadcastReturning = false;
+	bool bFreeShot = false;
+	bool bFreeShotTransition = false;
 	FVector BroadcastHomeFocusPoint = FVector::ZeroVector;
 	float BroadcastHomeDistance = 3600.0f;
 	float BroadcastHomeYaw = 0.0f;
@@ -128,6 +142,19 @@ private:
 	float BroadcastTransitionStartYaw = 0.0f;
 	float BroadcastTransitionStartPitch = LanReconCameraTuning::DefaultPitchDegrees;
 	bool bBroadcastTransition = false;
+	FVector FreeShotHomeFocusPoint = FVector::ZeroVector;
+	float FreeShotHomeDistance = 3600.0f;
+	float FreeShotHomeYaw = 0.0f;
+	float FreeShotHomePitch = LanReconCameraTuning::DefaultPitchDegrees;
+	float FreeShotHomeFov = 90.0f;
+	FVector FreeShotStartLocation = FVector::ZeroVector;
+	FRotator FreeShotStartRotation = FRotator::ZeroRotator;
+	float FreeShotStartFov = 90.0f;
+	FVector FreeShotTargetLocation = FVector::ZeroVector;
+	FRotator FreeShotTargetRotation = FRotator::ZeroRotator;
+	float FreeShotTargetFov = 90.0f;
+	float FreeShotBlendSeconds = 0.0f;
+	float FreeShotBlendElapsed = 0.0f;
 
 	static void RegisterInputMappings();
 	void BeginOrbit();
