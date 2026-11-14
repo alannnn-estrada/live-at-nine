@@ -131,7 +131,7 @@ namespace
 		}
 	}
 
-	constexpr int32 UfoBeamParts = 9; // 8 rings + the glow disc
+	constexpr int32 UfoBeamParts = 25; // 24 additive rings (overlap = a brighter, near-solid column) + the glow disc
 	constexpr float PigeonSize = 0.6f; // uniform scale of the Meshy pigeon (190 uu wide at 1.0)
 
 	/** Flock centre: back and forth along the avenue canyon (no building edge is closer than 350 uu to its axis), above the lamp tops. */
@@ -246,7 +246,7 @@ namespace
 			const float Alpha = (Index + 0.5f) / Rings; // 0 at the saucer, 1 at the street
 			const float Wide = FMath::Lerp(120.0f, 340.0f, Alpha) + (bReduceMotion ? 0.0f : 14.0f * FMath::Sin(MotionTime * 4.0f + Index));
 			const float Z = FMath::Lerp(SaucerLocation.Z - 125.0f, 30.0f, Alpha);
-			Beam[Index] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, Z), FVector(Wide * 0.01f, Wide * 0.01f, 0.1f));
+			Beam[Index] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, Z), FVector(Wide * 0.01f, Wide * 0.01f, 0.16f));
 		}
 		Beam[Rings] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, 26.0f), FVector(4.2f, 4.2f, 0.06f));
 	}
