@@ -94,16 +94,34 @@ private:
 	float ShotStartFov = 55.0f;
 	float ShotEndFov = 48.0f;
 	bool bShotReduceMotion = false;
+	int32 StreetInterviewNumber = -1;
+	bool bPasserbyWalking = false;
+	bool bPasserbyWalkingOut = false;
+	FVector PasserbyWalkStart = FVector::ZeroVector;
+	FVector PasserbyWalkTarget = FVector::ZeroVector;
+	FVector StreetInterviewDirection = FVector::ForwardVector;
+	bool bStreetInterview = false;
+	float PasserbyWalkElapsed = 0.0f;
+	float PasserbyWalkDuration = 1.15f;
+	bool bReporterNodding = false;
+	float ReporterNodElapsed = 0.0f;
 
 	void BuildSet();
 	UStaticMeshComponent* AddBox(const FName& Name, const FVector& Location, const FVector& Size, const FLinearColor& Color,
 		const FRotator& Rotation = FRotator::ZeroRotator, bool bEmissive = false);
 	void AddLight(const FName& Name, const FVector& Location, const FLinearColor& Color, float Intensity);
 	void AddCharacter(int32 Index, const FName& MeshKey, const FVector& Location, const FRotator& Rotation, const FLinearColor& Tint);
+	void ApplyCharacterModel(int32 Index, const FName& MeshKey, const FLinearColor& Tint);
 	UMaterialInterface* MakeMaterial(const FLinearColor& Color, bool bEmissive);
+	UMaterialInterface* MakeCharacterMaterial(const FName& MeshKey, const FLinearColor& Tint);
 	void SetSetVisible(bool bVisible);
 	void SetCharacterVisible(int32 Index, bool bVisible);
 	void SetCharacterWorldPose(int32 Index, const FVector& Location, const FRotator& Rotation);
 	void StartShot(float StartFov, float EndFov, float PushSeconds);
+	FVector FindFreeReporterLocation(const FVector& EventFocus, FVector& OutInterviewDirection) const;
+	bool IsStreetSpotFree(const FVector& Location, float ClearanceUU = 120.0f) const;
+	FVector ResolveCameraLocation(const FVector& Target, const FVector& DesiredLocation) const;
+	float HighestNearbyRoofZ(const FVector& Focus) const;
+	FName PasserbyMeshFor(int32 PasserbyIndex) const;
 	class ALanReconPawn* FindReconPawn() const;
 };

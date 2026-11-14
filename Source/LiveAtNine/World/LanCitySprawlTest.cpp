@@ -34,6 +34,21 @@ bool FLanCitySprawlStreetGridTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlSidewalkSearchTest, "LiveAtNine.World.CitySprawl.SidewalkSearch",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanCitySprawlSidewalkSearchTest::RunTest(const FString& Parameters)
+{
+	const TArray<FVector2D> Candidates = LanCitySprawl::BuildSidewalkCandidates(FVector2D::ZeroVector, 2);
+	TestTrue("sidewalk search returns candidates", Candidates.Num() >= 4);
+	for (int32 Index = 1; Index < Candidates.Num(); ++Index)
+	{
+		TestTrue("sidewalk candidates are nearest first",
+			FVector2D::DistSquared(Candidates[Index - 1], FVector2D::ZeroVector)
+			<= FVector2D::DistSquared(Candidates[Index], FVector2D::ZeroVector));
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlDeterminismTest, "LiveAtNine.World.CitySprawl.Determinism",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FLanCitySprawlDeterminismTest::RunTest(const FString& Parameters)

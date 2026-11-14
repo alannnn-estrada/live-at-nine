@@ -32,6 +32,8 @@ namespace LanCitySprawl
 	LIVEATNINE_API FVector2D BlockCenter(const FIntPoint& Grid);
 	/** Centre of lot 0..LotsPerBlock-1 of a block (lots are laid out along X). */
 	LIVEATNINE_API FVector2D LotCenter(const FIntPoint& Grid, int32 Lot);
+	/** Candidate sidewalk points, nearest first, using the shared city street grid. */
+	LIVEATNINE_API TArray<FVector2D> BuildSidewalkCandidates(const FVector2D& Focus, int32 MaxRings = 4);
 	LIVEATNINE_API int32 RingIndex(const FIntPoint& Grid);
 	LIVEATNINE_API bool IsBoardOverlap(const FVector2D& Center, const FVector2D& HalfExtent,
 		const FVector2D& BoardHalfExtent = FVector2D(BoardHalfExtentX, BoardHalfExtentY));
