@@ -458,8 +458,16 @@ FVector ALanStudio::FindFreeReporterLocation(const FVector& EventFocus, FVector&
 {
 	const TArray<FVector2D> Candidates = LanCitySprawl::BuildSidewalkCandidates(FVector2D(EventFocus.X, EventFocus.Y), 6);
 	const float GroundZ = FMath::Max(EventFocus.Z, LanStudioTuning::GroundZ);
+	// Pass 0 keeps the crew at least MinFocusDistance from the event focus so a crowd or other event props stay behind the interviewee
+	// instead of on top of the crew; pass 1 accepts any free spot.
+	constexpr float MinFocusDistance = 700.0f;
+	for (int32 Pass = 0; Pass < 2; ++Pass)
 	for (const FVector2D& Candidate : Candidates)
 	{
+		if (Pass == 0 && FVector2D::Distance(Candidate, FVector2D(EventFocus.X, EventFocus.Y)) < MinFocusDistance)
+		{
+			continue;
+		}
 		const FVector Reporter(Candidate.X, Candidate.Y, GroundZ);
 		const float NearestNS = 1500.0f + static_cast<float>(FMath::RoundToInt((Candidate.X - 1500.0f) / LanCitySprawl::CellX)) * LanCitySprawl::CellX;
 		const float NearestEW = static_cast<float>(FMath::RoundToInt(Candidate.Y / LanCitySprawl::CellY)) * LanCitySprawl::CellY;
@@ -683,11 +691,7 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 		bPasserbyWalking = true;
 		SetCharacterWorldPose(Index, PasserbyWalkStart, ReporterDirection.Rotation());
 		SetCharacterVisible(Index, true);
-		if (StreetMic)
-		{
-			StreetMic->SetWorldLocationAndRotation(ReporterLocation + ReporterDirection * 120.0f + FVector(0.0f, 0.0f, 170.0f), ReporterDirection.Rotation());
-			StreetMic->SetVisibility(true);
-		}
+		// The reporter model already holds a microphone: the old coral box stand-in stays hidden.
 	}
 	bStageVisible = true;
 	const FRotator CameraRotation = (Target - CameraLocation).Rotation();
