@@ -284,7 +284,8 @@ void ALanGameMode::ClearCues()
 		TM.ClearTimer(CueStartTimer);
 		for (FTimerHandle& H : CueTimers) { TM.ClearTimer(H); }
 	}
-	if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(false); } // never leave the event props hidden after an aborted cue script
+	CueTimers.Reset();
+	if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(false); } // never leave the event props hidden after an aborted cue script
 	bCueRunning = false;
 	bOutroRunning = false;
 	PendingFinish = INDEX_NONE;
