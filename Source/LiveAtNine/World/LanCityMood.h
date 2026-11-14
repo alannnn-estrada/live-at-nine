@@ -9,6 +9,7 @@ class UInstancedStaticMeshComponent;
 class ULanAmbientMotion;
 class UStaticMesh;
 class USceneComponent;
+class ULanPedestriansComponent;
 class AExponentialHeightFog;
 class APostProcessVolume;
 
@@ -94,6 +95,9 @@ public:
 private:
 	UPROPERTY(VisibleAnywhere, Category = "City Mood")
 	TObjectPtr<USceneComponent> SceneRoot;
+
+	UPROPERTY(VisibleAnywhere, Category = "City Mood")
+	TObjectPtr<ULanPedestriansComponent> Pedestrians;
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UInstancedStaticMeshComponent>> Pools;

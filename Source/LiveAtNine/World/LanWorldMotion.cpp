@@ -56,6 +56,26 @@ namespace LanWorldMotion
 		return 1.4f * (1.0f - Alpha);
 	}
 
+	bool IsTrafficPositionClear(const float CandidateX, const float MinSpacing, const TArray<float>& OccupiedX,
+		const float VehicleHalfLength, const float VanCenterX, const float VanHalfLength)
+	{
+		if (!FMath::IsFinite(CandidateX))
+		{
+			return false;
+		}
+
+		const float RequiredSpacing = FMath::Max(FMath::Max(MinSpacing, 0.0f), VehicleHalfLength * 2.0f);
+		for (const float ExistingX : OccupiedX)
+		{
+			if (FMath::Abs(CandidateX - ExistingX) < RequiredSpacing)
+			{
+				return false;
+			}
+		}
+
+		return FMath::Abs(CandidateX - VanCenterX) >= VehicleHalfLength + FMath::Max(VanHalfLength, 0.0f);
+	}
+
 	void BuildFunnelTransforms(const int32 Count, const float Radius, const float Height, const float Elapsed, const float AngularSpeed, const bool bFlying, const bool bReduceMotion, TArray<FTransform>& OutTransforms)
 	{
 		const int32 SafeCount = FMath::Max(Count, 0);
