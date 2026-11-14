@@ -95,12 +95,12 @@ namespace LanCitySprawl
 
 	bool ShouldPopulateBlock(const int32 Seed, const FIntPoint& Grid)
 	{
-		return DeterministicPick(Seed, Grid, 3) == 0;
+		return DeterministicPick(Seed + 7, Grid, 8) != 0; // ~7 of 8 blocks are built: it is a dense city
 	}
 
 	bool IsParkBlock(const int32 Seed, const FIntPoint& Grid)
 	{
-		return DeterministicPick(Seed + 31, Grid, 7) == 0;
+		return DeterministicPick(Seed + 31, Grid, 9) == 0;
 	}
 
 	float TowerHeightScale(const int32 Ring)
@@ -300,8 +300,13 @@ void ALanCitySprawl::AddMesh(const FName& Kind, const FVector2D& Center, const f
 	{
 		return;
 	}
-	if (Ring >= 4)
+	if (Ring >= 2)
 	{
+		// Past the nearest ring only flat-coloured boxes: detailed meshes turn into black blobs under the outline post-process.
+		if (Kind == FName(TEXT("tree_big")) || Kind == FName(TEXT("tree_small")) || Kind == FName(TEXT("bench")) || Kind == FName(TEXT("fountain")))
+		{
+			return;
+		}
 		AddSkylineBox(Center, Scale);
 		return;
 	}
@@ -337,7 +342,8 @@ void ALanCitySprawl::AddSkylineBox(const FVector2D& Center, const FVector& Scale
 	{
 		return;
 	}
-	const float Height = MeshHalfHeight * 2.0f * Scale.Z;
+	const float HeightVariety = FMath::Lerp(0.6f, 1.5f, FMath::Frac(FMath::Sin(Center.X * 0.013f + Center.Y * 0.007f) * 43758.5f));
+	const float Height = MeshHalfHeight * 2.0f * Scale.Z * HeightVariety;
 	const float Footprint = FMath::Min(BlockSize * 0.9f, MeshHalfHeight * 2.0f * Scale.X * 0.6f);
 	const FTransform Transform(FRotator::ZeroRotator, FVector(Center.X, Center.Y, GroundTopZ + Height * 0.5f),
 		FVector(Footprint * 0.01f, Footprint * 0.01f, Height * 0.01f));

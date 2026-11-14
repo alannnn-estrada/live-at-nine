@@ -216,7 +216,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		// Storm clouds read grey whatever the tone: keep only a hint of the tone colour.
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(ActivePool->GetMaterial(0)))
 		{
-			Material->SetVectorParameterValue(TEXT("Tint"), FLinearColor::LerpUsingHSV(ToneColor(Tone), FLinearColor(0.62f, 0.64f, 0.72f, 1.0f), 0.8f));
+			Material->SetVectorParameterValue(TEXT("Tint"), FLinearColor::LerpUsingHSV(ToneColor(Tone), FLinearColor(0.30f, 0.32f, 0.40f, 1.0f), 0.85f));
 		}
 	}
 	for (int32 Index = 0; Index < ActivePrimaryCount; ++Index)

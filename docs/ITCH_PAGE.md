@@ -21,7 +21,7 @@ Controls: mouse only (touch works on the Android build). Windows 64-bit; an expe
 - Code and docs: written with Claude Code and Codex agents under human direction; every agent run is logged in the dev log.
 - 3D toy models: generated with Meshy.
 - Marketing and icon art: generated with fal image models.
-- Sound effects: generated with fal (ElevenLabs sound-effects v2). Two music beds: generated with fal (Stable Audio 2.5). A small C++ synthesiser remains as a fallback for any missing sound.
+- Sound effects: generated with fal (ElevenLabs sound-effects v2). Five music beds: generated with fal (Stable Audio 2.5). Reporter and anchor voices (English and Spanish, 58 short lines): generated with fal (ElevenLabs text-to-speech, premade voices); the spoken lines are our own text. A small C++ synthesiser remains as a fallback for any missing sound.
 - Fonts: Bungee and Nunito (OFL).
 - Engine: Unreal Engine 5.8.
 

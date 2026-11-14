@@ -10,7 +10,7 @@ class UStaticMesh;
 
 namespace LanCitySprawl
 {
-	constexpr int32 MaxInstanceBudget = 1500;
+	constexpr int32 MaxInstanceBudget = 4000;
 	constexpr float BoardHalfExtentX = 3950.0f; // 3800 uu board half-width plus the 400 uu clear margin.
 	constexpr float BoardHalfExtentY = 2200.0f; // 2000 uu board half-depth plus the 400 uu clear margin.
 
@@ -38,7 +38,7 @@ public:
 	int32 Seed = 1947;
 
 	UPROPERTY(EditAnywhere, Category = "City Sprawl", meta = (ClampMin = "1000.0"))
-	float ExtentUU = 30000.0f;
+	float ExtentUU = 22000.0f;
 
 	UPROPERTY(EditAnywhere, Category = "City Sprawl", meta = (ClampMin = "400.0"))
 	float BlockSize = 800.0f;

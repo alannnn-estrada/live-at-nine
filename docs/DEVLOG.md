@@ -87,3 +87,11 @@
 - Audio levelling: analysing the fal audio showed a 30 dB spread between sounds and some hard clipping, so a small script normalises everything to a common loudness with a peak cap before import. Done by measurement; a human listen is still pending.
 
 - Added idempotent fal generation helpers for bilingual reporter/anchor voices and three music beds. Dry-run safety reports filenames, character count, and estimated cost before any API call; the voice manifest checks missing clips and the eight-second reporter intro window. The fal TTS endpoint currently returns MP3, so the script preserves MP3 output and reports the required external conversion when a WAV response is unavailable.
+
+## Extra: reporters, music and a bigger city (Nov 13)
+Feedback after a playtest: the music vanished during Recon, the tornado did not read as a tornado, the city looked like a tabletop model, and the news broadcast felt silent.
+- **Music everywhere.** A small music director now crossfades one bed per situation (menu, recon, edit, news, debrief) and keeps the crowd and rain ambience on top. Three new Stable Audio beds: bed_menu, bed_recon, bed_news.
+- **A reporter every day.** Each broadcast opens with a different reporter (seven fictional names, English and Spanish) who presents the day's story for eight seconds, then the studio anchor reads the line of every event. Voices are ElevenLabs text-to-speech through fal; the text is ours. 58 short clips, about 4,000 characters in total.
+- **A real tornado.** The hurricane is now a tapered funnel of stacked rotating wisps with debris and a dust ring, grey whatever the tone. Rain, flood, pigeons, marches, sinkhole, UFO and the giant cat got their own layouts as well.
+- **Not a maquette.** The plinth wall is gone. A runtime city sprawl (instanced streets, detailed buildings next to the board, flat-coloured skyline towers further out) continues to the horizon and the recon camera tilts lower to show it.
+- UI: the debrief stamp only appears once the numbers finished counting, the contract cards enter staggered with more air, and the title screen lost its small footer.
