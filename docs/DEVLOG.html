@@ -7,6 +7,10 @@ ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
 code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
 pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
 a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h1>Dev log: Live at Nine (working title)</h1>
+<h2>Extra: Studio broadcast voices (2026-11-14)</h2>
+<ul><li>
+Extended the idempotent voice generator and manifest to include every bilingual line in <code>Studio.csv</code>: anchor opens/outros, expert answers, reporter questions, and street interviews. Existing reporter/anchor voice selection, dry-run cost guard, and MP3 fallback remain unchanged.
+</li></ul>
 <h2>Day 0 (pre-jam, Nov 11)</h2>
 <p><strong>Declared before the jam (Epic MegaJam rule: declare earlier prompts, scripts, assets). No game code and no game assets existed before jam start (Nov 11, 23:00 Mexico City = Nov 12, 00:00 ET).</strong></p>
 <ul><li>
@@ -188,4 +192,18 @@ UI: the debrief stamp only appears once the numbers finished counting, the contr
 <strong>What is still human-only.</strong> Nobody has listened to the audio on speakers yet (levels were checked by measurement only), the APK has not run on a real phone, and the contract-won ending was verified earlier in PIE but not replayed in the package.
 </li><li>
 <strong>Credits.</strong> Voices and music are AI-generated with fal (ElevenLabs TTS, Stable Audio) and disclosed on the itch page, in <code>docs/THIRD_PARTY.md</code> and in the in-game credits.
+</li></ul>
+<h2>Extra: a real newscast (Nov 14)</h2>
+<ul><li>
+<strong>Phone playtest feedback.</strong> The first Android build with game data showed what the desktop runs hid: a title that did not cover a 20:9 screen, a red sky warning, no way to move the camera by touch, placeholder-looking cats and an empty street.
+</li><li>
+<strong>Studio.</strong> The broadcast now opens in a TV studio built from code (navy backdrop, glowing LIVE panel, cream anchor desk with a coral stripe, an expert desk). An anchor model nods and leans while a voiced line plays, the lower third names the speaker, then the show cuts to the street reporter, then to the beats.
+</li><li>
+<strong>Expert and street.</strong> The expert beat cuts back to a studio close-up with the expert's own voice (six experts, six voices). The crowd beat sends a reporter and a cameraman to the street and interviews three passers-by, each with a different voice.
+</li><li>
+<strong>Sign-off.</strong> After the last beat the show returns to the studio for an outro: a closing line plus a joke tied to the event that was just covered (16 event-specific lines). The studio sits at x=70000, beyond the city's far-cull distance, so it costs nothing while off camera.
+</li><li>
+<strong>Generated assets.</strong> Nine static models (cat, three kinds of pedestrian, anchor, expert, reporter, cameraman, soda can) came from Tripo; 106 new voice clips came from fal. Both are AI-generated and disclosed on the itch page and in <code>docs/THIRD_PARTY.md</code>.
+</li><li>
+<strong>Touch and people.</strong> The recon camera has virtual sticks and pinch zoom on mobile, the SkyAtmosphere actor is removed there, and the street has pedestrians that walk the sidewalks, sit on benches and chat on phones.
 </li></ul></main></body></html>

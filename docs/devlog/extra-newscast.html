@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - A real newscast</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: a real newscast (Nov 14)</h2>
+<ul><li>
+<strong>Phone playtest feedback.</strong> The first Android build with game data showed what the desktop runs hid: a title that did not cover a 20:9 screen, a red sky warning, no way to move the camera by touch, placeholder-looking cats and an empty street.
+</li><li>
+<strong>Studio.</strong> The broadcast now opens in a TV studio built from code (navy backdrop, glowing LIVE panel, cream anchor desk with a coral stripe, an expert desk). An anchor model nods and leans while a voiced line plays, the lower third names the speaker, then the show cuts to the street reporter, then to the beats.
+</li><li>
+<strong>Expert and street.</strong> The expert beat cuts back to a studio close-up with the expert's own voice (six experts, six voices). The crowd beat sends a reporter and a cameraman to the street and interviews three passers-by, each with a different voice.
+</li><li>
+<strong>Sign-off.</strong> After the last beat the show returns to the studio for an outro: a closing line plus a joke tied to the event that was just covered (16 event-specific lines). The studio sits at x=70000, beyond the city's far-cull distance, so it costs nothing while off camera.
+</li><li>
+<strong>Generated assets.</strong> Nine static models (cat, three kinds of pedestrian, anchor, expert, reporter, cameraman, soda can) came from Tripo; 106 new voice clips came from fal. Both are AI-generated and disclosed on the itch page and in <code>docs/THIRD_PARTY.md</code>.
+</li><li>
+<strong>Touch and people.</strong> The recon camera has virtual sticks and pinch zoom on mobile, the SkyAtmosphere actor is removed there, and the street has pedestrians that walk the sidewalks, sit on benches and chat on phones.
+</li></ul></main></body></html>
