@@ -680,7 +680,7 @@ void ALanEventPlayer::UpdatePattern()
 				// Three times the lumps at 50% size: a granular, turbulent funnel instead of a few big bubbles.
 				for (FTransform& Lump : FrameTransforms)
 				{
-					Lump.SetScale3D(Lump.GetScale3D() * 0.5f);
+					Lump.SetScale3D(Lump.GetScale3D() * FVector(0.9f, 0.9f, 0.28f)); // flat discs stacked along the cone read as cloud layers, not a caterpillar of balls
 				}
 			}
 		if (ActiveRow.Id == HurricaneId && ActiveCount > 0)
