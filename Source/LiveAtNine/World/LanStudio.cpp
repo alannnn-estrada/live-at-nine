@@ -621,9 +621,24 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 	const FVector CameramanLocation = ReporterLocation - ReporterDirection * 160.0f + Left * 90.0f;
 	const FVector Target = PasserbyIndex >= 0 ? (ReporterLocation + PasserbyLocation) * 0.5f + FVector(0.0f, 0.0f, 140.0f)
 		: ReporterLocation + FVector(0.0f, 0.0f, 150.0f);
-	FVector DesiredCameraLocation = Target - ReporterDirection * 700.0f + Left * 520.0f;
-	DesiredCameraLocation.Z = FMath::Max(DesiredCameraLocation.Z, HighestNearbyRoofZ(Target) + 150.0f);
-	const FVector CameraLocation = ResolveCameraLocation(Target, DesiredCameraLocation);
+	// Lowest of a few camera heights whose line of sight to the group is clear (the sprawl bounds are city-wide, so a roof-height rule would fly the camera over the whole city).
+	FVector CameraLocation = Target - ReporterDirection * 700.0f + Left * 520.0f + FVector(0.0f, 0.0f, 380.0f);
+	{
+		UWorld* TraceWorld = GetWorld();
+		FCollisionQueryParams ViewParams(SCENE_QUERY_STAT(LanBroadcastCamera), true);
+		ViewParams.AddIgnoredActor(this);
+		static const float Heights[] = { 380.0f, 650.0f, 950.0f, 1400.0f, 2000.0f };
+		for (const float Height : Heights)
+		{
+			const FVector Candidate = Target - ReporterDirection * 700.0f + Left * 520.0f + FVector(0.0f, 0.0f, Height);
+			CameraLocation = Candidate;
+			FHitResult Hit;
+			if (!TraceWorld || !TraceWorld->LineTraceSingleByChannel(Hit, Target, Candidate, ECC_Visibility, ViewParams))
+			{
+				break;
+			}
+		}
+	}
 	SetCharacterWorldPose(ReporterIndex, ReporterLocation,
 		PasserbyIndex >= 0 ? ReporterDirection.Rotation() : (CameraLocation - ReporterLocation).Rotation());
 	const FVector CameramanTarget = PasserbyIndex >= 0 ? PasserbyLocation : ReporterLocation;
