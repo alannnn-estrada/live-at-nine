@@ -14,7 +14,7 @@ namespace
 	const FName PhoneKey(TEXT("person_phone"));
 	const FName SitKey(TEXT("person_sit"));
 	constexpr int32 MaxPeople = 60;
-	constexpr float RoadDeckZ = 16.0f;
+	constexpr float PedestrianDeckZ = 16.0f;
 
 	TArray<FVector> MakeRoute(const TArray<FVector>& Points)
 	{
@@ -157,14 +157,14 @@ void ULanPedestriansComponent::BuildPeople()
 	bBuilt = true;
 
 	const TArray<FVector> AvenueRoute = MakeRoute({
-		FVector(-4200.0f, -190.0f, RoadDeckZ), FVector(4200.0f, -190.0f, RoadDeckZ),
-		FVector(4200.0f, 190.0f, RoadDeckZ), FVector(-4200.0f, 190.0f, RoadDeckZ) });
+		FVector(-4200.0f, -190.0f, PedestrianDeckZ), FVector(4200.0f, -190.0f, PedestrianDeckZ),
+		FVector(4200.0f, 190.0f, PedestrianDeckZ), FVector(-4200.0f, 190.0f, PedestrianDeckZ) });
 	const TArray<FVector> WestCrossRoute = MakeRoute({
-		FVector(-1690.0f, -1450.0f, RoadDeckZ), FVector(-1690.0f, 1450.0f, RoadDeckZ),
-		FVector(-1310.0f, 1450.0f, RoadDeckZ), FVector(-1310.0f, -1450.0f, RoadDeckZ) });
+		FVector(-1690.0f, -1450.0f, PedestrianDeckZ), FVector(-1690.0f, 1450.0f, PedestrianDeckZ),
+		FVector(-1310.0f, 1450.0f, PedestrianDeckZ), FVector(-1310.0f, -1450.0f, PedestrianDeckZ) });
 	const TArray<FVector> EastCrossRoute = MakeRoute({
-		FVector(1310.0f, -1450.0f, RoadDeckZ), FVector(1310.0f, 1450.0f, RoadDeckZ),
-		FVector(1690.0f, 1450.0f, RoadDeckZ), FVector(1690.0f, -1450.0f, RoadDeckZ) });
+		FVector(1310.0f, -1450.0f, PedestrianDeckZ), FVector(1310.0f, 1450.0f, PedestrianDeckZ),
+		FVector(1690.0f, 1450.0f, PedestrianDeckZ), FVector(1690.0f, -1450.0f, PedestrianDeckZ) });
 
 	const int32 SafeWalkerCount = FMath::Clamp(WalkerCount, 0, 56);
 	for (int32 Index = 0; Index < SafeWalkerCount; ++Index)
@@ -197,7 +197,7 @@ void ULanPedestriansComponent::BuildPeople()
 		for (int32 Index = 0; Index < FMath::Clamp(PlazaCount, 0, 8) && People.Num() < MaxPeople; ++Index)
 		{
 			const float Angle = static_cast<float>(Index) / FMath::Max(PlazaCount, 1) * UE_TWO_PI;
-			AddIdlePerson(WalkKey, Centre + FVector(FMath::Cos(Angle) * 150.0f, FMath::Sin(Angle) * 150.0f, RoadDeckZ),
+			AddIdlePerson(WalkKey, Centre + FVector(FMath::Cos(Angle) * 150.0f, FMath::Sin(Angle) * 150.0f, PedestrianDeckZ),
 				FMath::RadiansToDegrees(Angle) + 180.0f, People.Num() * 0.61f);
 		}
 	}

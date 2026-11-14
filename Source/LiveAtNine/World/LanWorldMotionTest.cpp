@@ -1,3 +1,4 @@
+#include <limits>
 #include "Misc/AutomationTest.h"
 #include "World/LanCityMood.h"
 #include "World/LanWorldMotion.h"
@@ -83,7 +84,7 @@ bool FLanWorldMotionTrafficSpacingTest::RunTest(const FString& Parameters)
 	TestFalse("van footprint is blocked", LanWorldMotion::IsTrafficPositionClear(-650.0f, 380.0f, Occupied));
 	TestFalse("car spacing is blocked", LanWorldMotion::IsTrafficPositionClear(40.0f, 380.0f, Occupied));
 	TestTrue("exact spacing is allowed", LanWorldMotion::IsTrafficPositionClear(80.0f, 380.0f, Occupied));
-	TestFalse("non-finite position is blocked", LanWorldMotion::IsTrafficPositionClear(TNumericLimits<float>::Infinity(), 380.0f, Occupied));
+	TestFalse("non-finite position is blocked", LanWorldMotion::IsTrafficPositionClear(std::numeric_limits<float>::infinity(), 380.0f, Occupied));
 	return true;
 }
 
