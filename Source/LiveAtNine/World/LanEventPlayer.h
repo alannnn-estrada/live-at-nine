@@ -66,7 +66,33 @@ private:
 	int32 ActiveDarkCount = 0;
 	int32 ActiveAuxCount = 0;
 	float ActiveElapsed = 0.0f;
+	/** Distance from a centred (Meshy) mesh pivot down to its lowest point, in mesh units; > 0 only for events that stand on the ground. */
+	float ActiveMeshLift = 0.0f;
+	float ActiveGroundZ = 16.0f; // top of the road deck, or the roof top for the cat
 	bool bBeatActive = false;
+
+	/** A real city actor the tornado picks up (tag "Liftable"); it spirals around the funnel and is put back at the end of the beat. */
+	struct FLiftItem
+	{
+		TWeakObjectPtr<AActor> Actor;
+		TWeakObjectPtr<class ULanAmbientMotion> Ambient;
+		FTransform Home;
+		FVector AirLocation = FVector::ZeroVector;
+		FQuat AirRotation = FQuat::Identity;
+		float GrabTime = -1.0f;
+		float ReleaseTime = 0.0f;
+		float StartRadius = 0.0f;
+		float StartAngle = 0.0f;
+		float OrbitRadius = 150.0f;
+		float MaxLift = 500.0f;
+		float Omega = 2.0f;
+		float Phase = 0.0f;
+	};
+	TArray<FLiftItem> LiftItems;
+	void GatherLiftables();
+	void UpdateLift(const FVector& FunnelWorld, float EventScale);
+	void RestoreLift();
+	void ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const;
 	TArray<FTransform> FrameTransforms;
 	TArray<FTransform> AuxTransforms;
 

@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - one street grid</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: one street grid, a tornado that picks things up (Nov 14)</h2>
+<p>More playtest notes: events still looked low quality (and some clipped into houses or sank below the map), a tree stood on the avenue, a shop sat across the street, and the generated city did not match the streets of the board.</p>
+<ul><li>
+<strong>One street grid for board and city.</strong> The avenue (y = 0), two side streets (y = +-1500) and the cross streets (x = +-1500, then every 3000) are the same lines in the hand-built board and in the generated sprawl, at the same heights, so every road runs on past the board edge. The board is now six blocks of three lots each, buildings square to the grid (no random yaw), trees and benches on the sidewalks, hotspots in front of lot centres. <code>Tools/build_diorama.py</code> rebuilds it, <code>World/LanCitySprawl.h</code> holds the numbers; a new automation test checks that the grid matches.
+</li><li>
+<strong>Tornado with consequences.</strong> The funnel is darker and finer, hangs from a storm-cloud deck and drifts down the avenue. Benches, lamps, trees, the news van and the small buildings (tagged <code>Liftable</code>) are grabbed as it passes, spiral up around it, tumble and are dropped back where they stood.
+</li><li>
+<strong>Real birds and fish.</strong> Two new Meshy models replace the primitive shapes: a pigeon (flock flies back and forth inside the avenue canyon, wings beat by scaling the span) and a fish (tumbles and wriggles while falling).
+</li><li>
+<strong>Nothing underground, nothing on a roof.</strong> Toy meshes have a centred pivot and were half sunk into the deck: marching toys (traffic, crowd, cat parade, giant cat) now stand on the road and are scaled to the width of the avenue; the cat sits on the Suburb shop roof; the UFO hovers inside the avenue canyon, above the lamps, with an additive glowing beam instead of stacked grey discs.
+</li></ul></main></body></html>

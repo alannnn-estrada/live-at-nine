@@ -7,10 +7,29 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlBoardTest, "LiveAtNine.World.City
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FLanCitySprawlBoardTest::RunTest(const FString& Parameters)
 {
-	for (const FIntPoint& Grid : LanCitySprawl::BuildBlockGrid(30000.0f, 800.0f, 360.0f))
+	for (const FIntPoint& Grid : LanCitySprawl::BuildBlockGrid(30000.0f))
 	{
-		const FVector2D Center = LanCitySprawl::BlockCenter(Grid, 800.0f, 360.0f);
-		TestFalse("block stays outside board clearance", LanCitySprawl::IsBoardOverlap(Center, FVector2D(400.0f)));
+		const FVector2D Center = LanCitySprawl::BlockCenter(Grid);
+		TestFalse("block stays outside board clearance", LanCitySprawl::IsBoardOverlap(Center, FVector2D(LanCitySprawl::BlockHalfX, LanCitySprawl::BlockHalfY)));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlStreetGridTest, "LiveAtNine.World.CitySprawl.StreetGrid",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanCitySprawlStreetGridTest::RunTest(const FString& Parameters)
+{
+	using namespace LanCitySprawl;
+	// The board's own streets (avenue y = 0, cross streets x = +-1500, side streets y = +-1500) must be lines of the generated grid.
+	TestTrue("blocks sit half a cell between E-W streets", FMath::IsNearlyEqual(BlockCenter(FIntPoint(0, 1)).Y, static_cast<double>(CellY) * 1.5, 0.01));
+	TestTrue("block rows are symmetric about the avenue", FMath::IsNearlyEqual(BlockCenter(FIntPoint(0, -2)).Y, -BlockCenter(FIntPoint(0, 1)).Y, 0.01));
+	TestTrue("block columns are centred on x = 0, so streets are at +-1500", FMath::IsNearlyEqual(BlockCenter(FIntPoint(1, 0)).X - BlockHalfX - StreetWidthNS * 0.5, static_cast<double>(CellX) * 0.5, 0.01));
+	TestTrue("board edge in X is the outer edge of the third block", FMath::IsNearlyEqual(BoardHalfExtentX, CellX + BlockHalfX, 0.01f));
+	TestTrue("board edge in Y is the outer edge of the E-W street", FMath::IsNearlyEqual(BoardHalfExtentY, CellY + StreetWidthEW * 0.5f, 0.01f));
+	for (int32 Lot = 0; Lot < LotsPerBlock; ++Lot)
+	{
+		const FVector2D Lotc = LotCenter(FIntPoint(0, 1), Lot);
+		TestTrue("lot is inside its block", FMath::Abs(Lotc.X) + LotWidth * 0.5f <= BlockHalfX + 0.01f);
 	}
 	return true;
 }
@@ -19,8 +38,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlDeterminismTest, "LiveAtNine.Worl
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FLanCitySprawlDeterminismTest::RunTest(const FString& Parameters)
 {
-	const TArray<FIntPoint> A = LanCitySprawl::BuildBlockGrid(30000.0f, 800.0f, 360.0f);
-	const TArray<FIntPoint> B = LanCitySprawl::BuildBlockGrid(30000.0f, 800.0f, 360.0f);
+	const TArray<FIntPoint> A = LanCitySprawl::BuildBlockGrid(30000.0f);
+	const TArray<FIntPoint> B = LanCitySprawl::BuildBlockGrid(30000.0f);
 	TestEqual("grid count is deterministic", A.Num(), B.Num());
 	for (int32 Index = 0; Index < A.Num(); ++Index)
 	{
@@ -36,7 +55,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanCitySprawlBudgetTest, "LiveAtNine.World.Cit
 bool FLanCitySprawlBudgetTest::RunTest(const FString& Parameters)
 {
 	TestTrue("default sprawl stays within instance budget",
-		LanCitySprawl::EstimateInstanceCount(30000.0f, 800.0f, 360.0f, 1947) <= LanCitySprawl::MaxInstanceBudget);
+		LanCitySprawl::EstimateInstanceCount(22000.0f, 1947) <= LanCitySprawl::MaxInstanceBudget);
 	TestTrue("tower scale grows into ring five", LanCitySprawl::TowerHeightScale(5) > LanCitySprawl::TowerHeightScale(4));
 	TestTrue("tower scale grows into ring six", LanCitySprawl::TowerHeightScale(6) > LanCitySprawl::TowerHeightScale(5));
 	return true;

@@ -9,14 +9,13 @@
 
 namespace
 {
-	constexpr float GroundTopZ = -4.0f;
-	constexpr float RoadTopZ = 2.0f;
+	// Same heights as the hand-built board (deck top z 12, road top z 18): the sprawl and the board join without a step.
+	constexpr float GroundTopZ = 12.0f;
+	constexpr float RoadTopZ = 18.0f;
 	constexpr float MeshHalfHeight = 95.0f;
 	constexpr float RoadHeight = 6.0f;
 	constexpr int32 FirstBoxRing = 2; // ring 1 keeps the detailed Meshy kit; from ring 2 on, facade boxes (detailed meshes turn into black blobs there)
 	constexpr float GroundHeight = 8.0f;
-	constexpr float BoardClearHalfX = LanCitySprawl::BoardHalfExtentX;
-	constexpr float BoardClearHalfY = LanCitySprawl::BoardHalfExtentY;
 
 	uint32 HashGrid(const int32 Seed, const FIntPoint& Grid)
 	{
@@ -34,32 +33,30 @@ namespace
 		return static_cast<float>(Hash % 1000u) / 999.0f;
 	}
 
-	bool IsWithinBoardClearance(const FVector2D& Center, const FVector2D& HalfExtent)
+	/** Lots are hashed individually: fold the lot index into the grid X. */
+	FIntPoint LotKey(const FIntPoint& Cell, const int32 Lot)
 	{
-		return LanCitySprawl::IsBoardOverlap(Center, HalfExtent);
+		return FIntPoint(Cell.X * LanCitySprawl::LotsPerBlock + Lot, Cell.Y);
 	}
 }
 
 namespace LanCitySprawl
 {
-	// Tall meshes scaled up can overhang their block by ~170 uu: keep that much extra clear of the board.
-	static constexpr float BuildingOverhang = 0.0f; // the grid is aligned so the first block row sits flush with the board edge
-
-	TArray<FIntPoint> BuildBlockGrid(const float ExtentUU, const float BlockSize, const float StreetWidth)
+	TArray<FIntPoint> BuildBlockGrid(const float ExtentUU)
 	{
 		TArray<FIntPoint> Grid;
-		const float CellSize = FMath::Max(BlockSize + StreetWidth, 1.0f);
-		const int32 Radius = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellSize);
-		const FVector2D BlockHalfExtent(FMath::Max(BlockSize, 0.0f) * 0.5f);
-		for (int32 Y = -Radius; Y <= Radius; ++Y)
+		const int32 RadiusX = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellX);
+		const int32 RadiusY = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellY);
+		const FVector2D BlockHalfExtent(BlockHalfX, BlockHalfY);
+		for (int32 Y = -RadiusY - 1; Y <= RadiusY; ++Y)
 		{
-			for (int32 X = -Radius; X <= Radius; ++X)
+			for (int32 X = -RadiusX; X <= RadiusX; ++X)
 			{
 				const FIntPoint Cell(X, Y);
-				const FVector2D Center = BlockCenter(Cell, BlockSize, StreetWidth);
-				if (FMath::Abs(Center.X) <= ExtentUU + BlockHalfExtent.X
-					&& FMath::Abs(Center.Y) <= ExtentUU + BlockHalfExtent.Y
-					&& !IsBoardOverlap(Center, BlockHalfExtent + FVector2D(BuildingOverhang)))
+				const FVector2D Center = BlockCenter(Cell);
+				if (FMath::Abs(Center.X) <= ExtentUU + BlockHalfX
+					&& FMath::Abs(Center.Y) <= ExtentUU + BlockHalfY
+					&& !IsBoardOverlap(Center, BlockHalfExtent))
 				{
 					Grid.Add(Cell);
 				}
@@ -68,19 +65,23 @@ namespace LanCitySprawl
 		return Grid;
 	}
 
-	FVector2D BlockCenter(const FIntPoint& Grid, const float BlockSize, const float StreetWidth)
+	FVector2D BlockCenter(const FIntPoint& Grid)
 	{
-		const float CellSize = FMath::Max(BlockSize + StreetWidth, 1.0f);
-		return FVector2D(static_cast<float>(Grid.X) * CellSize, static_cast<float>(Grid.Y) * CellSize);
+		// Block rows sit between the E-W streets at y = k * CellY: row Y spans (Y, Y + 1) * CellY.
+		return FVector2D(static_cast<float>(Grid.X) * CellX, (static_cast<float>(Grid.Y) + 0.5f) * CellY);
 	}
 
-	int32 RingIndex(const FIntPoint& Grid, const float BlockSize, const float StreetWidth)
+	FVector2D LotCenter(const FIntPoint& Grid, const int32 Lot)
 	{
-		const FVector2D Center = BlockCenter(Grid, BlockSize, StreetWidth);
-		const float CellSize = FMath::Max(BlockSize + StreetWidth, 1.0f);
+		return BlockCenter(Grid) + FVector2D((static_cast<float>(Lot) - (LotsPerBlock - 1) * 0.5f) * LotWidth, 0.0f);
+	}
+
+	int32 RingIndex(const FIntPoint& Grid)
+	{
+		const FVector2D Center = BlockCenter(Grid);
 		const float Outside = FMath::Max(
-			FMath::Max((FMath::Abs(Center.X) - BoardHalfExtentX) / CellSize,
-				(FMath::Abs(Center.Y) - BoardHalfExtentY) / CellSize), 0.0f);
+			FMath::Max((FMath::Abs(Center.X) - BoardHalfExtentX) / CellX,
+				(FMath::Abs(Center.Y) - BoardHalfExtentY) / CellY), 0.0f);
 		return FMath::Max(1, FMath::CeilToInt(Outside));
 	}
 
@@ -101,7 +102,7 @@ namespace LanCitySprawl
 
 	bool ShouldPopulateBlock(const int32 Seed, const FIntPoint& Grid)
 	{
-		return DeterministicPick(Seed + 7, Grid, 8) != 0; // ~7 of 8 blocks are built: it is a dense city
+		return DeterministicPick(Seed + 7, Grid, 8) != 0; // ~7 of 8 lots are built: it is a dense city
 	}
 
 	bool IsParkBlock(const int32 Seed, const FIntPoint& Grid)
@@ -114,31 +115,23 @@ namespace LanCitySprawl
 		return FMath::Clamp(10.0f + FMath::Max(Ring - 4, 0) * 2.0f, 10.0f, 26.0f);
 	}
 
-	int32 EstimateInstanceCount(const float ExtentUU, const float BlockSize, const float StreetWidth, const int32 Seed)
+	int32 EstimateInstanceCount(const float ExtentUU, const int32 Seed)
 	{
-		const float CellSize = FMath::Max(BlockSize + StreetWidth, 1.0f);
-		const int32 Radius = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellSize);
 		int32 Count = 1; // ground slab
-		for (int32 Index = -Radius; Index <= Radius; ++Index)
+		const int32 RadiusX = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellX) + 1;
+		const int32 RadiusY = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellY) + 1;
+		Count += (RadiusX * 2 + 1) * 2 + (RadiusY * 2 + 1) * 2; // roads: at most two segments per street line
+		for (const FIntPoint& Grid : BuildBlockGrid(ExtentUU))
 		{
-			const float Offset = (static_cast<float>(Index) + 0.5f) * CellSize;
-			if (FMath::Abs(Offset) <= ExtentUU + StreetWidth)
+			for (int32 Lot = 0; Lot < LotsPerBlock; ++Lot)
 			{
-				Count += FMath::Abs(Offset) <= BoardHalfExtentY + StreetWidth * 0.5f ? 2 : 1;
+				const FIntPoint Key = LotKey(Grid, Lot);
+				if (!ShouldPopulateBlock(Seed, Key))
+				{
+					continue;
+				}
+				Count += IsParkBlock(Seed, Key) ? 3 : 1;
 			}
-			if (FMath::Abs(Offset) <= ExtentUU + StreetWidth)
-			{
-				Count += FMath::Abs(Offset) <= BoardHalfExtentX + StreetWidth * 0.5f ? 2 : 1;
-			}
-		}
-
-		for (const FIntPoint& Grid : BuildBlockGrid(ExtentUU, BlockSize, StreetWidth))
-		{
-			if (!ShouldPopulateBlock(Seed, Grid))
-			{
-				continue;
-			}
-			Count += IsParkBlock(Seed, Grid) ? 3 : 1;
 		}
 		return Count;
 	}
@@ -253,8 +246,7 @@ UInstancedStaticMeshComponent* ALanCitySprawl::GetBuildingComponent(const FName&
 
 void ALanCitySprawl::AddRoad(const FVector2D& Center, const FVector2D& Size)
 {
-	if (NumSpawnedInstances >= LanCitySprawl::MaxInstanceBudget || Size.X <= 0.0f || Size.Y <= 0.0f
-		|| IsWithinBoardClearance(Center, Size * 0.5f))
+	if (NumSpawnedInstances >= LanCitySprawl::MaxInstanceBudget || Size.X <= 0.0f || Size.Y <= 0.0f)
 	{
 		return;
 	}
@@ -281,34 +273,42 @@ void ALanCitySprawl::BuildRoads()
 		return;
 	}
 
-	const float CellSize = FMath::Max(BlockSize + StreetWidth, 1.0f);
-	const int32 Radius = FMath::CeilToInt(FMath::Max(ExtentUU, 0.0f) / CellSize);
-	for (int32 Index = -Radius; Index <= Radius; ++Index)
+	using namespace LanCitySprawl;
+	// N-S streets at x = 1500 + k * CellX. Inside the board's x range the hand-built board owns them, so only the two arms beyond the
+	// board's Y edge are generated; outside it the street runs the full extent.
+	const int32 KMax = FMath::CeilToInt(ExtentUU / CellX) + 1;
+	for (int32 K = -KMax - 1; K <= KMax; ++K)
 	{
-		const float Offset = (static_cast<float>(Index) + 0.5f) * CellSize;
-		if (FMath::Abs(Offset) > ExtentUU + StreetWidth)
+		const float X = CellX * 0.5f + K * CellX;
+		if (FMath::Abs(X) > ExtentUU)
 		{
 			continue;
 		}
-
-		if (FMath::Abs(Offset) <= BoardClearHalfY + StreetWidth * 0.5f)
+		if (FMath::Abs(X) < BoardHalfExtentX)
 		{
-			AddRoad(FVector2D((-ExtentUU + -BoardClearHalfX) * 0.5f, Offset), FVector2D(ExtentUU - BoardClearHalfX, StreetWidth));
-			AddRoad(FVector2D((BoardClearHalfX + ExtentUU) * 0.5f, Offset), FVector2D(ExtentUU - BoardClearHalfX, StreetWidth));
+			const float Length = ExtentUU - BoardHalfExtentY;
+			AddRoad(FVector2D(X, BoardHalfExtentY + Length * 0.5f), FVector2D(StreetWidthNS, Length));
+			AddRoad(FVector2D(X, -BoardHalfExtentY - Length * 0.5f), FVector2D(StreetWidthNS, Length));
 		}
 		else
 		{
-			AddRoad(FVector2D::ZeroVector + FVector2D(0.0f, Offset), FVector2D(ExtentUU * 2.0f, StreetWidth));
+			AddRoad(FVector2D(X, 0.0f), FVector2D(StreetWidthNS, ExtentUU * 2.0f));
 		}
-
-		if (FMath::Abs(Offset) <= BoardClearHalfX + StreetWidth * 0.5f)
+	}
+	// E-W streets at y = k * CellY (k = 0 is the avenue).
+	const int32 JMax = FMath::CeilToInt(ExtentUU / CellY);
+	for (int32 J = -JMax; J <= JMax; ++J)
+	{
+		const float Y = J * CellY;
+		if (FMath::Abs(Y) < BoardHalfExtentY)
 		{
-			AddRoad(FVector2D(Offset, (-ExtentUU + -BoardClearHalfY) * 0.5f), FVector2D(StreetWidth, ExtentUU - BoardClearHalfY));
-			AddRoad(FVector2D(Offset, (BoardClearHalfY + ExtentUU) * 0.5f), FVector2D(StreetWidth, ExtentUU - BoardClearHalfY));
+			const float Length = ExtentUU - BoardHalfExtentX;
+			AddRoad(FVector2D(BoardHalfExtentX + Length * 0.5f, Y), FVector2D(Length, StreetWidthEW));
+			AddRoad(FVector2D(-BoardHalfExtentX - Length * 0.5f, Y), FVector2D(Length, StreetWidthEW));
 		}
 		else
 		{
-			AddRoad(FVector2D(Offset, 0.0f), FVector2D(StreetWidth, ExtentUU * 2.0f));
+			AddRoad(FVector2D(0.0f, Y), FVector2D(ExtentUU * 2.0f, StreetWidthEW));
 		}
 	}
 }
@@ -363,7 +363,7 @@ void ALanCitySprawl::AddSkylineBox(const FVector2D& Center, const FVector& Scale
 	}
 	const float HeightVariety = FMath::Lerp(0.6f, 1.5f, FMath::Frac(FMath::Sin(Center.X * 0.013f + Center.Y * 0.007f) * 43758.5f));
 	const float Height = MeshHalfHeight * 2.0f * Scale.Z * HeightVariety;
-	const float Footprint = FMath::Min(BlockSize * 0.9f, MeshHalfHeight * 2.0f * Scale.X * 0.6f);
+	const float Footprint = FMath::Min(LanCitySprawl::LotWidth * 0.85f, MeshHalfHeight * 2.0f * Scale.X * 0.6f);
 	const FTransform Transform(FRotator::ZeroRotator, FVector(Center.X, Center.Y, GroundTopZ + Height * 0.5f),
 		FVector(Footprint * 0.01f, Footprint * 0.01f, Height * 0.01f));
 	if (Component->AddInstance(Transform) >= 0)
@@ -382,54 +382,55 @@ void ALanCitySprawl::AddPark(const FVector2D& Center, const int32 Ring, const FI
 
 void ALanCitySprawl::BuildBuildings()
 {
-	const TArray<FIntPoint> Grid = LanCitySprawl::BuildBlockGrid(ExtentUU, BlockSize, StreetWidth);
+	const TArray<FIntPoint> Grid = LanCitySprawl::BuildBlockGrid(ExtentUU);
 	for (const FIntPoint& Cell : Grid)
 	{
-		if (!LanCitySprawl::ShouldPopulateBlock(Seed, Cell))
+		const int32 Ring = LanCitySprawl::RingIndex(Cell);
+		for (int32 Lot = 0; Lot < LanCitySprawl::LotsPerBlock; ++Lot)
 		{
-			continue;
-		}
+			const FIntPoint Key = LotKey(Cell, Lot);
+			if (!LanCitySprawl::ShouldPopulateBlock(Seed, Key))
+			{
+				continue;
+			}
 
-		const FVector2D Center = LanCitySprawl::BlockCenter(Cell, BlockSize, StreetWidth);
-		const int32 Ring = LanCitySprawl::RingIndex(Cell, BlockSize, StreetWidth);
-		if (LanCitySprawl::IsParkBlock(Seed, Cell))
-		{
-			AddPark(Center, Ring, Cell);
-			continue;
-		}
+			const FVector2D Center = LanCitySprawl::LotCenter(Cell, Lot);
+			if (LanCitySprawl::IsParkBlock(Seed, Key))
+			{
+				AddPark(Center, Ring, Key);
+				continue;
+			}
 
-		// Ring 1 continues the board with the same low-rise kit (offices/towers stay in the facade-box skyline behind).
-		static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("house"), TEXT("shop"), TEXT("cafe") };
-		static const FName MidKinds[] = { TEXT("apartment"), TEXT("office1"), TEXT("office2"), TEXT("hq"), TEXT("tower") };
-		static const FName FarKinds[] = { TEXT("tower"), TEXT("hq"), TEXT("office1"), TEXT("office2"), TEXT("apartment") };
-		const FName* Kinds = Ring <= 1 ? NearKinds : Ring <= 3 ? MidKinds : FarKinds;
-		const int32 KindCount = Ring <= 1 ? UE_ARRAY_COUNT(NearKinds) : Ring <= 3 ? UE_ARRAY_COUNT(MidKinds) : UE_ARRAY_COUNT(FarKinds);
-		const FName Kind = Kinds[LanCitySprawl::DeterministicPick(Seed, Cell, KindCount)];
+			// Ring 1 continues the board with the same low-rise kit (offices/towers stay in the facade-box skyline behind).
+			static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("house"), TEXT("shop"), TEXT("cafe") };
+			static const FName MidKinds[] = { TEXT("apartment"), TEXT("office1"), TEXT("office2"), TEXT("hq"), TEXT("tower") };
+			static const FName FarKinds[] = { TEXT("tower"), TEXT("hq"), TEXT("office1"), TEXT("office2"), TEXT("apartment") };
+			const FName* Kinds = Ring <= 1 ? NearKinds : Ring <= 3 ? MidKinds : FarKinds;
+			const int32 KindCount = Ring <= 1 ? UE_ARRAY_COUNT(NearKinds) : Ring <= 3 ? UE_ARRAY_COUNT(MidKinds) : UE_ARRAY_COUNT(FarKinds);
+			const FName Kind = Kinds[LanCitySprawl::DeterministicPick(Seed, Key, KindCount)];
 
-		const float Variety = UnitFromHash(Seed, Cell, 1);
-		float XYScale = 4.0f;
-		float ZScale = 4.0f;
-		if (Ring <= 1)
-		{
-			XYScale = FMath::Lerp(3.2f, 4.0f, Variety);
-			ZScale = XYScale * FMath::Lerp(0.95f, 1.05f, UnitFromHash(Seed, Cell, 2));
-		}
-		else if (Ring <= 3)
-		{
-			XYScale = FMath::Lerp(6.0f, 9.0f, Variety);
-			ZScale = XYScale * FMath::Lerp(0.9f, 1.1f, UnitFromHash(Seed, Cell, 2));
-		}
-		else
-		{
-			XYScale = FMath::Lerp(6.0f, 9.0f, Variety);
-			ZScale = LanCitySprawl::TowerHeightScale(Ring) + FMath::Lerp(-0.75f, 0.75f, UnitFromHash(Seed, Cell, 2));
-		}
+			const float Variety = UnitFromHash(Seed, Key, 1);
+			float XYScale = 4.0f;
+			float ZScale = 4.0f;
+			if (Ring <= 1)
+			{
+				XYScale = FMath::Lerp(3.2f, 4.0f, Variety);
+				ZScale = XYScale * FMath::Lerp(0.95f, 1.05f, UnitFromHash(Seed, Key, 2));
+			}
+			else if (Ring <= 3)
+			{
+				XYScale = FMath::Lerp(6.0f, 9.0f, Variety);
+				ZScale = XYScale * FMath::Lerp(0.9f, 1.1f, UnitFromHash(Seed, Key, 2));
+			}
+			else
+			{
+				XYScale = FMath::Lerp(6.0f, 9.0f, Variety);
+				ZScale = LanCitySprawl::TowerHeightScale(Ring) + FMath::Lerp(-0.75f, 0.75f, UnitFromHash(Seed, Key, 2));
+			}
 
-		// Ring 1 faces the Recon/Broadcast camera like the board buildings (yaw 90), so its walls are lit instead of a dark backside.
-		const float BaseYaw = (Ring <= 1 || FMath::Abs(Center.X) > FMath::Abs(Center.Y)) ? 90.0f : 0.0f;
-		const float YawJitter = UnitFromHash(Seed, Cell, 3) < 0.5f ? -1.0f : 1.0f;
-		AddMesh(Kind, Center, BaseYaw + YawJitter * FMath::Lerp(0.0f, 5.0f, UnitFromHash(Seed, Cell, 4)),
-			FVector(XYScale, XYScale, ZScale), Ring);
+			// Every building is square to the street grid (yaw 90 = fronts to the Recon camera, like the board): no random yaw.
+			AddMesh(Kind, Center, 90.0f, FVector(XYScale, XYScale, ZScale), Ring);
+		}
 	}
 }
 
@@ -474,7 +475,7 @@ void ALanCitySprawl::BuildSprawl()
 	GroundComponent = CreateComponent(TEXT("SprawlGround"), Cube, Sand, false);
 	if (GroundComponent && NumSpawnedInstances < LanCitySprawl::MaxInstanceBudget)
 	{
-		const float GroundSize = ExtentUU * 2.0f + BlockSize + StreetWidth;
+		const float GroundSize = ExtentUU * 2.0f + LanCitySprawl::CellX;
 		const FTransform Transform(FRotator::ZeroRotator, FVector(0.0f, 0.0f, GroundTopZ - GroundHeight * 0.5f),
 			FVector(GroundSize * 0.01f, GroundSize * 0.01f, GroundHeight * 0.01f));
 		if (GroundComponent->AddInstance(Transform) >= 0)

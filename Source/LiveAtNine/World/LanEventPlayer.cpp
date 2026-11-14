@@ -4,10 +4,13 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UI/LanUiMotion.h"
 #include "UObject/ConstructorHelpers.h"
+#include "World/LanAmbientMotion.h"
 #include "World/LanWorldMotion.h"
 
 namespace
@@ -25,6 +28,14 @@ namespace
 	const FName SinkholeId(TEXT("sinkhole"));
 	const FName UfoId(TEXT("ufo"));
 	const FName GiantCatId(TEXT("giantcat"));
+	const FName CatId(TEXT("cat"));
+	const FName ZoomPopId(TEXT("zoompop"));
+	const FName ExpertId(TEXT("expert"));
+
+	// "Cat on a roof": the cat sits on top of the Suburb shop (Tools/build_diorama.py, label ShopS). Keep in sync with that script.
+	const FVector CatRoofXY(2120.0f, 750.0f, 0.0f);
+	constexpr float CatRoofTopZ = 380.0f;
+	constexpr float RoadDeckZ = 16.0f;
 
 	float StableUnit(const int32 Index, const uint32 Salt)
 	{
@@ -37,6 +48,17 @@ namespace
 	float WrapPositive(const float Value, const float Range)
 	{
 		return FMath::Fmod(FMath::Fmod(Value, Range) + Range, Range);
+	}
+
+	/** The tornado drifts along the avenue from west to east over the beat (local to the beat centre). */
+	FVector FunnelPosition(const float Elapsed, const float Duration, const bool bReduceMotion)
+	{
+		if (bReduceMotion)
+		{
+			return FVector::ZeroVector;
+		}
+		const float Alpha = FMath::Clamp(Elapsed / FMath::Max(Duration, 0.1f), 0.0f, 1.0f);
+		return FVector(FMath::Lerp(-1500.0f, 1500.0f, FMath::SmoothStep(0.0f, 1.0f, Alpha)), FMath::Sin(Elapsed * 0.9f) * 70.0f, 0.0f);
 	}
 
 	void BuildRainTransforms(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bFish, const bool bReduceMotion, TArray<FTransform>& Out)
@@ -61,13 +83,11 @@ namespace
 		}
 	}
 
-	// A falling fish is 2 instances: body (sphere pool) + tail fin (cube pool). Sizes are final world units (caller divides by PropScale).
-	void BuildFishRain(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Body, TArray<FTransform>& Tail)
+	// One Meshy fish per instance (its long axis is local Y). Sizes are final world units (caller divides by PropScale).
+	void BuildFishRain(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Fish)
 	{
-		Body.Reset();
-		Tail.Reset();
-		Body.SetNumUninitialized(FMath::Max(Count, 0));
-		Tail.SetNumUninitialized(FMath::Max(Count, 0));
+		Fish.Reset();
+		Fish.SetNumUninitialized(FMath::Max(Count, 0));
 		const float Width = FMath::Max(Radius * 2.2f, 1200.0f);
 		const float Depth = FMath::Max(Radius * 1.6f, 900.0f);
 		const float Height = FMath::Max(Radius * 1.1f, 700.0f);
@@ -81,12 +101,13 @@ namespace
 			const float Wind = (Height - Z) * 0.10f;
 			const float Phase = StableUnit(Index, 0xF155u);
 			const FVector Pos(X + Wind, Y + Wind * 0.25f, Z);
-			// Fish tumble nose-down-ish while they fall and wriggle their tail.
-			const FQuat Rot(FRotator(bReduceMotion ? 0.0f : -35.0f + FMath::Sin(MotionTime * 3.0f + Phase * 9.0f) * 30.0f, StableUnit(Index, 0xBEEFu) * 360.0f + (bReduceMotion ? 0.0f : MotionTime * 40.0f), bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 5.0f + Phase * 7.0f) * 25.0f));
-			Body[Index] = FTransform(Rot, Pos, FVector(1.1f, 0.42f, 0.55f));
-			const float Wag = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 14.0f + Phase * 11.0f) * 28.0f;
-			const FQuat TailRot = Rot * FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Wag)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(45.0f));
-			Tail[Index] = FTransform(TailRot, Pos + Rot.RotateVector(FVector(-58.0f, 0.0f, 0.0f)), FVector(0.3f, 0.05f, 0.3f)); // a vertical diamond = fish tail
+			// Fish tumble nose-down-ish while they fall and wriggle.
+			const float Pitch = bReduceMotion ? 0.0f : -35.0f + FMath::Sin(MotionTime * 3.0f + Phase * 9.0f) * 30.0f;
+			const float Yaw = StableUnit(Index, 0xBEEFu) * 360.0f + (bReduceMotion ? 0.0f : MotionTime * 40.0f);
+			const float Roll = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 9.0f + Phase * 7.0f) * 28.0f;
+			const FQuat Rot = FQuat(FRotator(Pitch, Yaw, Roll)) * FQuat(FRotator(0.0f, -90.0f, 0.0f)); // nose (+Y of the mesh) along the heading
+			const float Size = 0.45f + 0.25f * StableUnit(Index, 0x5173u);
+			Fish[Index] = FTransform(Rot, Pos, FVector(Size));
 		}
 	}
 
@@ -110,19 +131,17 @@ namespace
 		}
 	}
 
-	// A pigeon is 5 instances: body + head (sphere pool) and left wing + right wing + tail (cube pool, aux).
 	constexpr int32 UfoBeamParts = 9; // 8 rings + the glow disc
-	constexpr int32 PigeonBodyParts = 2;
-	constexpr int32 PigeonWingParts = 3;
+	constexpr float PigeonSize = 0.6f; // uniform scale of the Meshy pigeon (190 uu wide at 1.0)
 
-	/** Flock centre: a slow figure-eight over the district; the whole flock banks along its heading. */
+	/** Flock centre: back and forth along the avenue canyon (no building edge is closer than 350 uu to its axis), above the lamp tops. */
 	FVector PigeonFlockCentre(const float Radius, const float Time, FVector& OutHeading)
 	{
 		const float R = FMath::Max(Radius, 300.0f);
 		const float Sx = Time * 0.42f;
 		const float Sy = Time * 0.63f;
-		const FVector Centre(FMath::Sin(Sx) * R * 1.25f, FMath::Sin(Sy) * R * 0.55f, 620.0f + FMath::Sin(Time * 0.9f) * 70.0f);
-		OutHeading = FVector(FMath::Cos(Sx) * 0.42f * R * 1.25f, FMath::Cos(Sy) * 0.63f * R * 0.55f, 0.0f).GetSafeNormal();
+		const FVector Centre(FMath::Sin(Sx) * R * 1.1f, FMath::Sin(Sy) * 45.0f, 480.0f + FMath::Sin(Time * 0.9f) * 50.0f);
+		OutHeading = FVector(FMath::Cos(Sx) * 0.42f * R * 1.1f, FMath::Cos(Sy) * 0.63f * 45.0f, 0.0f).GetSafeNormal();
 		if (OutHeading.IsNearlyZero())
 		{
 			OutHeading = FVector::XAxisVector;
@@ -130,50 +149,36 @@ namespace
 		return Centre;
 	}
 
-	/** Bodies/heads go to Body (2 per bird), wings/tail to Wings (3 per bird). Sizes are final world units (caller divides by PropScale). */
-	void BuildPigeonFlock(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Body, TArray<FTransform>& Wings)
+	/** One instance per bird. Sizes are final world units (caller divides by PropScale). */
+	void BuildPigeonFlock(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Birds)
 	{
-		Body.Reset();
-		Wings.Reset();
-		Body.SetNumUninitialized(FMath::Max(Count, 0) * PigeonBodyParts);
-		Wings.SetNumUninitialized(FMath::Max(Count, 0) * PigeonWingParts);
+		Birds.Reset();
+		Birds.SetNumUninitialized(FMath::Max(Count, 0));
 		const float Time = bReduceMotion ? 0.0f : Elapsed * FMath::Clamp(Speed, 0.5f, 2.0f);
 		FVector Heading;
 		const FVector Flock = PigeonFlockCentre(Radius, Time, Heading);
 		const float FlockYaw = FMath::RadiansToDegrees(FMath::Atan2(Heading.Y, Heading.X));
-		const float Spread = FMath::Max(Radius * 1.1f, 260.0f);
+		const float LengthSpread = FMath::Max(Radius * 0.9f, 300.0f);
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
 			const float Phase = StableUnit(Index, 0xFACEu) * UE_TWO_PI;
-			// Stable slot inside a flattened ellipsoid, biased so the flock thins out towards the tail (a drifting cloud, not a ring).
+			// Stable slot inside a long thin cloud that thins out towards the tail, kept inside the avenue canyon (|y| < 140).
 			const float Back = StableUnit(Index, 0xA11CEu);
 			const FVector Slot(
-				-Back * Spread * 1.3f + (StableUnit(Index, 0x51u) - 0.5f) * Spread * 0.4f,
-				(StableUnit(Index, 0xC0FFEEu) - 0.5f) * Spread * 1.3f,
-				(StableUnit(Index, 0xB16u) - 0.5f) * Spread * 0.45f);
-			const FVector Wander(FMath::Sin(Time * 1.3f + Phase) * 60.0f, FMath::Cos(Time * 1.1f + Phase * 1.7f) * 70.0f, FMath::Sin(Time * 2.1f + Phase) * 40.0f);
+				-Back * LengthSpread + (StableUnit(Index, 0x51u) - 0.5f) * 120.0f,
+				(StableUnit(Index, 0xC0FFEEu) - 0.5f) * 220.0f,
+				(StableUnit(Index, 0xB16u) - 0.5f) * 150.0f);
+			const FVector Wander(FMath::Sin(Time * 1.3f + Phase) * 40.0f, FMath::Cos(Time * 1.1f + Phase * 1.7f) * 22.0f, FMath::Sin(Time * 2.1f + Phase) * 25.0f);
 			const FQuat FlockRot(FRotator(0.0f, FlockYaw, 0.0f));
 			const FVector Pos = Flock + FlockRot.RotateVector(Slot) + Wander;
-			const float Pitch = bReduceMotion ? 0.0f : FMath::Cos(Time * 2.1f + Phase) * 10.0f;
-			const float Bank = bReduceMotion ? 0.0f : FMath::Sin(Time * 1.1f + Phase) * 14.0f;
-			const FQuat Rot(FRotator(Pitch, FlockYaw + FMath::Sin(Time * 1.3f + Phase) * 14.0f, Bank));
-			const float Flap = bReduceMotion ? 0.35f : FMath::Sin(Elapsed * 13.0f + Phase * 3.0f);
-			const float WingAngle = Flap * 55.0f; // degrees, up-stroke positive
-
-			Body[Index * PigeonBodyParts + 0] = FTransform(Rot, Pos, FVector(0.85f, 0.42f, 0.38f));
-			Body[Index * PigeonBodyParts + 1] = FTransform(Rot, Pos + Rot.RotateVector(FVector(44.0f, 0.0f, 15.0f)), FVector(0.34f, 0.3f, 0.3f));
-
-			const float Span = 120.0f;
-			for (int32 Side = 0; Side < 2; ++Side)
-			{
-				const float Sign = Side == 0 ? 1.0f : -1.0f;
-				const FQuat WingRot = Rot * FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-Sign * WingAngle));
-				// Hinge at the shoulder: the wing slab is centred half a span away from it, along the rotated Y axis.
-				const FVector Shoulder = Pos + Rot.RotateVector(FVector(6.0f, Sign * 22.0f, 8.0f));
-				const FVector WingCentre = Shoulder + WingRot.RotateVector(FVector(-6.0f, Sign * Span * 0.5f, 0.0f));
-				Wings[Index * PigeonWingParts + Side] = FTransform(WingRot, WingCentre, FVector(0.55f, Span * 0.01f, 0.12f));
-			}
-			Wings[Index * PigeonWingParts + 2] = FTransform(Rot * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(-8.0f)), Pos + Rot.RotateVector(FVector(-50.0f, 0.0f, 2.0f)), FVector(0.5f, 0.3f, 0.1f));
+			const float Flap = bReduceMotion ? 0.0f : FMath::Sin(Elapsed * 11.0f + Phase * 3.0f);
+			const float Pitch = bReduceMotion ? 0.0f : FMath::Cos(Time * 2.1f + Phase) * 8.0f + Flap * 6.0f;
+			const float Bank = bReduceMotion ? 0.0f : FMath::Sin(Time * 1.1f + Phase) * 14.0f + Flap * 10.0f;
+			// The Meshy pigeon's nose points along local Y: turn it onto the flock heading.
+			const FQuat Rot = FQuat(FRotator(Pitch, FlockYaw + FMath::Sin(Time * 1.3f + Phase) * 10.0f, Bank)) * FQuat(FRotator(0.0f, -90.0f, 0.0f));
+			// Wings beat: the span (local X) breathes in and out and the body bobs.
+			const float Span = PigeonSize * (1.0f + 0.14f * Flap);
+			Birds[Index] = FTransform(Rot, Pos + FVector(0.0f, 0.0f, Flap * 9.0f), FVector(Span, PigeonSize, PigeonSize * (1.0f - 0.10f * Flap)));
 		}
 	}
 
@@ -218,7 +223,7 @@ namespace
 		for (int32 Index = 0; Index < Out.Num(); ++Index)
 		{
 			const float Step = bGiantCat ? Footfall : (bReduceMotion ? 0.0f : FMath::Abs(FMath::Sin(MotionTime * FMath::Max(Speed, 1.0f))));
-			const float Size = bGiantCat ? 3.0f : 1.0f; // giant: it must tower over the harbor containers that hide it from the camera
+			const float Size = bGiantCat ? 1.9f : 1.0f; // giant: towers over the harbor containers (544 uu) at 2.2 x 1.9 x 190 = 790 uu, without filling the whole frame
 			Out[Index] = FTransform(FRotator(0.0f, bGiantCat && !bReduceMotion ? FMath::Sin(MotionTime * 0.3f) * 4.0f : 0.0f, 0.0f), FVector(0.0f, 0.0f, Step * Radius * (bGiantCat ? 0.08f : 0.15f)), FVector(Size + Step * 0.12f, Size - Step * 0.08f, Size + Step * 0.20f));
 		}
 	}
@@ -228,9 +233,9 @@ namespace
 		Saucer.Reset();
 		Saucer.SetNumUninitialized(1);
 		const float MotionTime = bReduceMotion ? 0.0f : Elapsed * FMath::Max(Speed, 0.1f);
-		const float Altitude = FMath::Max(Radius * 1.1f, 560.0f); // above the rooftops, inside the Broadcast frame
-		const FVector SaucerLocation(FMath::Sin(MotionTime * 0.45f) * Radius * 0.35f, FMath::Cos(MotionTime * 0.31f) * Radius * 0.25f, Altitude + FMath::Sin(MotionTime * 0.9f) * 25.0f);
-		Saucer[0] = FTransform(FRotator(0.0f, bReduceMotion ? 0.0f : MotionTime * 12.0f, bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 0.7f) * 4.0f), SaucerLocation, FVector(1.5f, 1.5f, 1.5f)); // uniform: the Meshy saucer was squashed into a flat disc
+		const float Altitude = 620.0f; // saucer bottom (altitude - 133) is above the lamp tops (361); it hovers inside the avenue canyon (|y| < 260 < building fronts at 350)
+		const FVector SaucerLocation(FMath::Sin(MotionTime * 0.45f) * Radius * 0.5f, FMath::Cos(MotionTime * 0.31f) * 50.0f, Altitude + FMath::Sin(MotionTime * 0.9f) * 25.0f);
+		Saucer[0] = FTransform(FRotator(0.0f, bReduceMotion ? 0.0f : MotionTime * 12.0f, bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 0.7f) * 4.0f), SaucerLocation, FVector(0.85f, 0.85f, 0.85f)); // uniform (x2.2 prop scale = 355 uu wide): the Meshy saucer was squashed into a flat disc
 		// Beam: a cone of thin rings widening towards the street plus a glow disc on the ground (a solid cylinder read as a pole).
 		// Sizes are final world units (the caller divides by PropScale).
 		Beam.Reset();
@@ -239,11 +244,11 @@ namespace
 		for (int32 Index = 0; Index < Rings; ++Index)
 		{
 			const float Alpha = (Index + 0.5f) / Rings; // 0 at the saucer, 1 at the street
-			const float Wide = FMath::Lerp(140.0f, 420.0f, Alpha) + (bReduceMotion ? 0.0f : 14.0f * FMath::Sin(MotionTime * 4.0f + Index));
-			const float Z = FMath::Lerp(SaucerLocation.Z - 70.0f, 30.0f, Alpha);
+			const float Wide = FMath::Lerp(120.0f, 340.0f, Alpha) + (bReduceMotion ? 0.0f : 14.0f * FMath::Sin(MotionTime * 4.0f + Index));
+			const float Z = FMath::Lerp(SaucerLocation.Z - 125.0f, 30.0f, Alpha);
 			Beam[Index] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, Z), FVector(Wide * 0.01f, Wide * 0.01f, 0.1f));
 		}
-		Beam[Rings] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, 26.0f), FVector(5.2f, 5.2f, 0.06f));
+		Beam[Rings] = FTransform(FRotator::ZeroRotator, FVector(SaucerLocation.X, SaucerLocation.Y, 26.0f), FVector(4.2f, 4.2f, 0.06f));
 	}
 }
 
@@ -277,20 +282,20 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActivePattern = Row.Pattern;
 	ActiveBeatIndex = BeatIndex;
 	ActiveElapsed = 0.0f;
-	ActiveCount = FMath::Clamp(Row.Id == RainId ? Row.Count * 3 : (Row.Id == HurricaneId ? Row.Count * 2 : Row.Count), 0, 512); // rain: 3x the CSV count of (now shorter) streaks
+	ActiveCount = FMath::Clamp(Row.Id == RainId ? Row.Count * 3 : (Row.Id == HurricaneId ? Row.Count * 3 : Row.Count), 0, 512); // rain: 3x the CSV count of (now shorter) streaks
 	ActiveDarkCount = Row.Id == HurricaneId && ActiveCount > 0 ? FMath::Min(6, FMath::Max(1, ActiveCount / 12)) : 0;
 	ActivePrimaryCount = ActiveCount - ActiveDarkCount;
 	ActiveAuxCount = ActiveDarkCount;
 	if (Row.Id == PigeonsId)
 	{
-		ActiveCount = FMath::Min(ActiveCount + ActiveCount / 2, 100); // a swarm: 1.5x the CSV count, 5 instances per bird
-		ActivePrimaryCount = ActiveCount * PigeonBodyParts;
-		ActiveAuxCount = ActiveCount * PigeonWingParts;
+		ActiveCount = FMath::Min(ActiveCount + ActiveCount / 2, 100); // a swarm: 1.5x the CSV count, one Meshy pigeon each
+		ActivePrimaryCount = ActiveCount;
+		ActiveAuxCount = 0;
 	}
 	else if (Row.Id == FishRainId)
 	{
-		ActivePrimaryCount = ActiveCount; // body (sphere pool) ...
-		ActiveAuxCount = ActiveCount;     // ... + tail fin (cube pool)
+		ActivePrimaryCount = ActiveCount; // one Meshy fish each
+		ActiveAuxCount = 0;
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -303,6 +308,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	{
 		ActiveCenter = *DistrictCenter;
 	}
+	if (Row.Id == CatId)
+	{
+		ActiveCenter = CatRoofXY;
+	}
 
 	const FName RequestedKey = Row.Mesh;
 	UStaticMesh* Mesh = ResolveMesh(RequestedKey);
@@ -314,8 +323,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (Row.Id == PigeonsId || Row.Id == FishRainId)
 	{
-		PoolKey = FName(TEXT("__body_sphere"));
-		Mesh = Sphere;
+		const TCHAR* Kind = Row.Id == PigeonsId ? TEXT("pigeon") : TEXT("fish");
+		UStaticMesh* Meshy = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Meshy/city_%s/StaticMeshes/city_%s.city_%s"), Kind, Kind, Kind));
+		PoolKey = Meshy ? FName(Row.Id == PigeonsId ? TEXT("__pigeon_mesh") : TEXT("__fish_mesh")) : FName(TEXT("__body_sphere"));
+		Mesh = Meshy ? Meshy : Sphere;
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -328,21 +339,34 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		return;
 	}
 
+	// The Meshy / toy meshes have a centred pivot: lift the ones that stand on the street so they do not sink into the deck.
+	ActiveMeshLift = 0.0f;
+	ActiveGroundZ = Row.Id == CatId ? CatRoofTopZ : RoadDeckZ;
+	if (Row.Id == TrafficId || Row.Id == CrowdId || Row.Id == CatId || Row.Id == CatParadeId || Row.Id == GiantCatId || Row.Id == ZoomPopId || Row.Id == ExpertId)
+	{
+		const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
+		ActiveMeshLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+	}
+	if (Row.Id == HurricaneId && !LanMotion::ReduceMotion())
+	{
+		GatherLiftables();
+	}
+
 	ActivePool->ClearInstances();
 	ActivePool->SetVisibility(true);
 	ApplyToneTint(ActivePool, Tone);
 	if (Row.Id == HurricaneId)
 	{
 		// Storm clouds read grey whatever the tone: keep only a hint of the tone colour.
-		SetPoolTint(ActivePool, FLinearColor::LerpUsingHSV(ToneColor(Tone), FLinearColor(0.20f, 0.19f, 0.21f, 1.0f), 0.95f));
+		SetPoolTint(ActivePool, FLinearColor(0.085f, 0.08f, 0.095f, 1.0f));
 	}
-	else if (Row.Id == PigeonsId)
+	else if (Row.Id == PigeonsId && Mesh != Sphere)
 	{
-		SetPoolTint(ActivePool, FLinearColor(0.55f, 0.57f, 0.66f, 1.0f));
+		ApplyMeshyMaterial(ActivePool, TEXT("pigeon"));
 	}
-	else if (Row.Id == FishRainId)
+	else if (Row.Id == FishRainId && Mesh != Sphere)
 	{
-		SetPoolTint(ActivePool, FLinearColor(0.20f, 0.50f, 0.80f, 1.0f));
+		ApplyMeshyMaterial(ActivePool, TEXT("fish"));
 	}
 	else if (Row.Id == FlyingId)
 	{
@@ -388,18 +412,6 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		AuxMesh = Mesh;
 		AuxTint = FLinearColor(0.40f, 0.29f, 0.19f, 1.0f); // dust ring at the foot of the funnel
 	}
-	else if (Row.Id == PigeonsId)
-	{
-		AuxKey = FName(TEXT("__wing_ellipse"));
-		AuxMesh = Sphere; // elliptic wings: flat boxes read as solar panels from the high camera
-		AuxTint = FLinearColor(0.10f, 0.11f, 0.20f, 1.0f);
-	}
-	else if (Row.Id == FishRainId)
-	{
-		AuxKey = FName(TEXT("__fin_cube"));
-		AuxMesh = Cube;
-		AuxTint = FLinearColor(0.08f, 0.32f, 0.66f, 1.0f);
-	}
 	else if (Row.Id == FlyingId)
 	{
 		AuxKey = FName(TEXT("__junk_barrel"));
@@ -414,6 +426,13 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			ActiveAuxPool->ClearInstances();
 			ApplyToneTint(ActiveAuxPool, Tone);
 			SetPoolTint(ActiveAuxPool, AuxTint);
+			if (Row.Id == UfoId)
+			{
+				if (UMaterialInterface* Beam = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_Beam.M_Beam")))
+				{
+					ActiveAuxPool->SetMaterial(0, Beam); // additive: the stacked rings blend into a soft glowing column
+				}
+			}
 			for (int32 Index = 0; Index < ActiveAuxCount; ++Index)
 			{
 				ActiveAuxPool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, LanMotion::ReduceMotion() ? FVector(PropScale) : FVector::ZeroVector));
@@ -442,6 +461,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 
 void ALanEventPlayer::StopAll()
 {
+	RestoreLift();
 	bBeatActive = false;
 	SetActorTickEnabled(false);
 	ActiveBeatIndex = INDEX_NONE;
@@ -492,6 +512,7 @@ void ALanEventPlayer::Tick(const float DeltaSeconds)
 	if (ActiveElapsed >= Duration)
 	{
 		const int32 FinishedBeat = ActiveBeatIndex;
+		RestoreLift();
 		ActivePool->SetVisibility(false);
 		if (ActiveAuxPool)
 		{
@@ -596,6 +617,10 @@ void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const
 		FTransform Transform = Transforms[Index];
 		Transform.SetTranslation(Transform.GetTranslation() + ActiveCenter);
 		Transform.SetScale3D(Transform.GetScale3D() * (PropScale * EventScale));
+		if (ActiveMeshLift > 0.0f)
+		{
+			Transform.AddToTranslation(FVector(0.0f, 0.0f, ActiveGroundZ + ActiveMeshLift * Transform.GetScale3D().Z));
+		}
 		Pool->UpdateInstanceTransform(Index, Transform, false, false, true);
 	}
 	if (bMarkRenderStateDirty)
@@ -652,10 +677,10 @@ void ALanEventPlayer::UpdatePattern()
 		LanWorldMotion::BuildFunnelTransforms(ActiveCount, Radius, ActiveRow.Id == FlyingId ? 1100.0f : 1500.0f, MotionTime, Speed, ActiveRow.Id == FlyingId, bReduceMotion, FrameTransforms);
 			if (ActiveRow.Id == HurricaneId)
 			{
-				// Twice the lumps at 70% size: a granular, turbulent funnel instead of a few big bubbles.
+				// Three times the lumps at 50% size: a granular, turbulent funnel instead of a few big bubbles.
 				for (FTransform& Lump : FrameTransforms)
 				{
-					Lump.SetScale3D(Lump.GetScale3D() * 0.7f);
+					Lump.SetScale3D(Lump.GetScale3D() * 0.5f);
 				}
 			}
 		if (ActiveRow.Id == HurricaneId && ActiveCount > 0)
@@ -671,12 +696,29 @@ void ALanEventPlayer::UpdatePattern()
 				FrameTransforms[Index] = FTransform(FRotator::ZeroRotator, DustOrigin + FVector(FMath::Cos(Angle) * Radius * 0.38f, FMath::Sin(Angle) * Radius * 0.38f, 0.0f), FVector(2.8f, 2.8f, 0.15f));
 			}
 		}
+		if (ActiveRow.Id == HurricaneId && ActiveCount > 0)
+		{
+			// Dark cloud deck on top of the funnel: the last few lumps become wide flat clouds (a tornado hangs from a storm cloud).
+			const int32 Deck = FMath::Min(5, FMath::Max(ActiveCount - ActiveDarkCount, 0));
+			for (int32 Index = 0; Index < Deck; ++Index)
+			{
+				const float Angle = static_cast<float>(Index) / static_cast<float>(Deck) * UE_TWO_PI + MotionTime * 0.35f;
+				FrameTransforms[ActiveCount - 1 - Index] = FTransform(FRotator(0.0f, FMath::RadiansToDegrees(Angle), 0.0f),
+					FVector(FMath::Cos(Angle) * Radius * 0.34f, FMath::Sin(Angle) * Radius * 0.34f, 1500.0f + 45.0f * (Index % 2)), FVector(2.6f, 2.6f, 0.9f));
+			}
+			// The whole funnel travels down the avenue and picks up what is next to it.
+			const FVector Funnel = FunnelPosition(ActiveElapsed, ActiveRow.Duration, bReduceMotion);
+			for (FTransform& Lump : FrameTransforms)
+			{
+				Lump.AddToTranslation(Funnel);
+			}
+			UpdateLift(Funnel + ActiveCenter, EventScale);
+		}
 	}
 	else if (ActiveRow.Id == FishRainId)
 	{
-		BuildFishRain(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms, AuxTransforms);
+		BuildFishRain(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms);
 		UnscaleProps(FrameTransforms);
-		UnscaleProps(AuxTransforms);
 	}
 	else if (ActiveRow.Id == RainId)
 	{
@@ -688,19 +730,17 @@ void ALanEventPlayer::UpdatePattern()
 	}
 	else if (ActiveRow.Id == PigeonsId)
 	{
-		BuildPigeonFlock(ActiveCount, Radius, Speed, ActiveElapsed, bReduceMotion, FrameTransforms, AuxTransforms);
+		BuildPigeonFlock(ActiveCount, Radius, Speed, ActiveElapsed, bReduceMotion, FrameTransforms);
 		UnscaleProps(FrameTransforms);
-		UnscaleProps(AuxTransforms);
 	}
 	else if (ActiveRow.Id == CatParadeId || ActiveRow.Id == TrafficId || ActiveRow.Id == CrowdId)
 	{
 		BuildMarchTransforms(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms);
-		if (ActiveRow.Id == CatParadeId)
+		// The toy meshes are ~190 uu x 2.2 prop scale = 420 uu: far too big for a 300 uu wide avenue. Shrink each walker to street size.
+		const float WalkerScale = ActiveRow.Id == CatParadeId ? 0.35f : (ActiveRow.Id == TrafficId ? 0.45f : 0.38f);
+		for (FTransform& Walker : FrameTransforms)
 		{
-			for (FTransform& Cat : FrameTransforms)
-			{
-				Cat.SetScale3D(Cat.GetScale3D() * 1.3f); // cats are small next to the street: make the parade readable
-			}
+			Walker.SetScale3D(Walker.GetScale3D() * WalkerScale);
 		}
 	}
 	else if (ActiveRow.Id == SinkholeId || ActiveRow.Id == GiantCatId)
@@ -761,6 +801,13 @@ void ALanEventPlayer::UpdatePattern()
 		}
 	}
 
+	if (ActiveRow.Id == CatId)
+	{
+		for (FTransform& Cat : FrameTransforms)
+		{
+			Cat.SetScale3D(Cat.GetScale3D() * 0.7f); // a roof cat should be a cat, not a monument
+		}
+	}
 	if (ActiveRow.Id == FlyingId && ActiveCount > 0)
 	{
 		// Debris: tumbling crates / planks (cube pool) and every third piece a barrel (cylinder pool).
@@ -805,6 +852,143 @@ void ALanEventPlayer::UpdatePattern()
 		ApplyTransforms(ActiveAuxPool, AuxTransforms, EventScale, true);
 	}
 	ActivePool->MarkRenderStateDirty();
+}
+
+void ALanEventPlayer::ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const
+{
+	UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
+	UTexture* Texture = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Meshy/city_%s/Textures/city_%s_texture_0.city_%s_texture_0"), Kind, Kind, Kind));
+	if (Pool && Master && Texture)
+	{
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Master, Pool);
+		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
+		Pool->SetMaterial(0, Material);
+	}
+}
+
+void ALanEventPlayer::GatherLiftables()
+{
+	RestoreLift();
+	LiftItems.Reset();
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	TArray<AActor*> Tagged;
+	UGameplayStatics::GetAllActorsWithTag(GetWorld(), TEXT("Liftable"), Tagged);
+	for (AActor* Actor : Tagged)
+	{
+		USceneComponent* Root = Actor ? Actor->GetRootComponent() : nullptr;
+		if (!Root)
+		{
+			continue;
+		}
+		Root->SetMobility(EComponentMobility::Movable); // level actors are placed Static
+		FLiftItem Item;
+		Item.Actor = Actor;
+		Item.Home = Actor->GetActorTransform();
+		Item.Ambient = Actor->FindComponentByClass<ULanAmbientMotion>();
+		const int32 Seed = static_cast<int32>(LiftItems.Num());
+		Item.OrbitRadius = 110.0f + 110.0f * StableUnit(Seed, 0x1F1u);
+		Item.MaxLift = 380.0f + 520.0f * StableUnit(Seed, 0x2F2u);
+		Item.Omega = (1.5f + 1.3f * StableUnit(Seed, 0x3F3u)) * (StableUnit(Seed, 0x4F4u) > 0.5f ? 1.0f : 1.0f);
+		Item.Phase = StableUnit(Seed, 0x5F5u) * UE_TWO_PI;
+		Item.ReleaseTime = ActiveRow.Duration * (0.70f + 0.15f * StableUnit(Seed, 0x6F6u));
+		LiftItems.Add(Item);
+	}
+}
+
+void ALanEventPlayer::UpdateLift(const FVector& FunnelWorld, const float EventScale)
+{
+	constexpr float GrabRadius = 950.0f;
+	constexpr float RiseTime = 1.4f;
+	constexpr float DropTime = 1.1f;
+	constexpr int32 MaxAirborne = 16;
+	int32 Airborne = 0;
+	for (const FLiftItem& Item : LiftItems)
+	{
+		if (Item.GrabTime >= 0.0f && ActiveElapsed < Item.GrabTime + 1000.0f && ActiveElapsed < Item.ReleaseTime + DropTime)
+		{
+			++Airborne;
+		}
+	}
+
+	for (FLiftItem& Item : LiftItems)
+	{
+		AActor* Actor = Item.Actor.Get();
+		if (!Actor)
+		{
+			continue;
+		}
+
+		const FVector HomeLocation = Item.Home.GetLocation();
+		if (Item.GrabTime < 0.0f)
+		{
+			const FVector2D Offset(HomeLocation.X - FunnelWorld.X, HomeLocation.Y - FunnelWorld.Y);
+			if (EventScale > 0.4f && ActiveElapsed < Item.ReleaseTime - RiseTime && Offset.Size() < GrabRadius && Airborne < MaxAirborne)
+			{
+				Item.GrabTime = ActiveElapsed;
+				Item.StartRadius = Offset.Size();
+				Item.StartAngle = FMath::Atan2(Offset.Y, Offset.X);
+				Item.AirLocation = HomeLocation;
+				Item.AirRotation = Item.Home.GetRotation();
+				++Airborne;
+				if (ULanAmbientMotion* Ambient = Item.Ambient.Get())
+				{
+					Ambient->SetComponentTickEnabled(false); // its sway/bob would overwrite the lift
+				}
+			}
+			else
+			{
+				continue;
+			}
+		}
+
+		const float Up = ActiveElapsed - Item.GrabTime;
+		FVector Location;
+		FQuat Rotation;
+		if (ActiveElapsed < Item.ReleaseTime)
+		{
+			const float K = FMath::SmoothStep(0.0f, 1.0f, Up / RiseTime);
+			const float Radius = FMath::Lerp(Item.StartRadius, Item.OrbitRadius, K);
+			const float Angle = Item.StartAngle + Item.Omega * Up;
+			const FVector Orbit(FunnelWorld.X + FMath::Cos(Angle) * Radius, FunnelWorld.Y + FMath::Sin(Angle) * Radius,
+				HomeLocation.Z + Item.MaxLift * K + FMath::Sin(Up * 2.0f + Item.Phase) * 40.0f * K);
+			Location = FMath::Lerp(HomeLocation, Orbit, K);
+			const FRotator Tumble(FMath::Cos(Up * 1.3f + Item.Phase) * 22.0f * K, Up * Item.Omega * 70.0f * K, FMath::Sin(Up * 1.7f + Item.Phase) * 28.0f * K);
+			Rotation = Item.Home.GetRotation() * FQuat(Tumble);
+			Item.AirLocation = Location;
+			Item.AirRotation = Rotation;
+		}
+		else
+		{
+			const float Fall = FMath::Clamp((ActiveElapsed - Item.ReleaseTime) / DropTime, 0.0f, 1.0f);
+			const float Ease = Fall * Fall; // gravity: slow at first, fast at the end
+			Location = FMath::Lerp(Item.AirLocation, HomeLocation, Ease);
+			Rotation = FQuat::Slerp(Item.AirRotation, Item.Home.GetRotation(), Ease);
+		}
+		Actor->SetActorLocationAndRotation(Location, Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+}
+
+void ALanEventPlayer::RestoreLift()
+{
+	for (FLiftItem& Item : LiftItems)
+	{
+		if (AActor* Actor = Item.Actor.Get())
+		{
+			if (Item.GrabTime >= 0.0f)
+			{
+				Actor->SetActorTransform(Item.Home, false, nullptr, ETeleportType::TeleportPhysics);
+				if (ULanAmbientMotion* Ambient = Item.Ambient.Get())
+				{
+					Ambient->SetComponentTickEnabled(Actor->ActorHasTag(TEXT("Sway")) || Actor->ActorHasTag(TEXT("Bob")) || Actor->ActorHasTag(TEXT("Spin")));
+				}
+			}
+		}
+	}
+	LiftItems.Reset();
 }
 
 void ALanEventPlayer::ApplyCameraShake() const
