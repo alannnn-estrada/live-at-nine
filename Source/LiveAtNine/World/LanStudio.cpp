@@ -621,19 +621,30 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 	const FVector CameramanLocation = ReporterLocation - ReporterDirection * 160.0f + Left * 90.0f;
 	const FVector Target = PasserbyIndex >= 0 ? (ReporterLocation + PasserbyLocation) * 0.5f + FVector(0.0f, 0.0f, 140.0f)
 		: ReporterLocation + FVector(0.0f, 0.0f, 150.0f);
-	// Lowest of a few camera heights whose line of sight to the group is clear (the sprawl bounds are city-wide, so a roof-height rule would fly the camera over the whole city).
-	FVector CameraLocation = Target - ReporterDirection * 700.0f + Left * 520.0f + FVector(0.0f, 0.0f, 380.0f);
+	// A TV crew shoots along the open street: try positions behind the group along the street axis (far to near, low to high)
+	// and take the first one with a clear line of sight to the group.
+	FVector CameraLocation = Target - ReporterDirection * 650.0f + Left * 140.0f + FVector(0.0f, 0.0f, 700.0f);
 	{
 		UWorld* TraceWorld = GetWorld();
 		FCollisionQueryParams ViewParams(SCENE_QUERY_STAT(LanBroadcastCamera), true);
 		ViewParams.AddIgnoredActor(this);
-		static const float Heights[] = { 380.0f, 650.0f, 950.0f, 1400.0f, 2000.0f };
-		for (const float Height : Heights)
+		static const float Distances[] = { 900.0f, 700.0f, 520.0f };
+		static const float Heights[] = { 260.0f, 400.0f, 600.0f, 900.0f };
+		bool bFound = false;
+		for (const float Distance : Distances)
 		{
-			const FVector Candidate = Target - ReporterDirection * 700.0f + Left * 520.0f + FVector(0.0f, 0.0f, Height);
-			CameraLocation = Candidate;
-			FHitResult Hit;
-			if (!TraceWorld || !TraceWorld->LineTraceSingleByChannel(Hit, Target, Candidate, ECC_Visibility, ViewParams))
+			for (const float Height : Heights)
+			{
+				const FVector Candidate = Target - ReporterDirection * Distance + Left * 140.0f + FVector(0.0f, 0.0f, Height);
+				FHitResult Hit;
+				if (!TraceWorld || !TraceWorld->LineTraceSingleByChannel(Hit, Target, Candidate, ECC_Visibility, ViewParams))
+				{
+					CameraLocation = Candidate;
+					bFound = true;
+					break;
+				}
+			}
+			if (bFound)
 			{
 				break;
 			}
