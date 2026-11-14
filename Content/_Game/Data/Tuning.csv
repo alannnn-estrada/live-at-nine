@@ -39,3 +39,7 @@ FinaleDeltaMult,2
 FinaleMinTags,3
 HeroTrustMin,50
 IntroSeconds,8
+StudioOpenSeconds,6
+StudioOutroSeconds,9
+StreetInterviewSeconds,3.5
+ExpertHoldSeconds,7

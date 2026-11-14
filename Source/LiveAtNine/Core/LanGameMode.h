@@ -2,11 +2,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/LanBroadcastCues.h"
 #include "Core/LanEventRow.h"
 #include "Core/LanTypes.h"
 #include "GameFramework/GameModeBase.h"
 #include "LanGameMode.generated.h"
 
+class ILanBroadcastStage;
 class ALanCityMood;
 class ALanEventPlayer;
 class ALanHotspot;
@@ -45,7 +47,27 @@ private:
 	void StartBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
 	void HandleBeatFinished(int32 BeatIndex);
 
+	// T54 newscast sequencer: pure scripts (LanBroadcastCues) executed here; every stage call is null-safe.
+	ILanBroadcastStage* GetStage() const;
+	FVector DistrictFocus(FName District) const;
+	void BeginIntro(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
+	void RunScript(const FLanCueScript& Script);
+	void ExecuteCue(const FLanCue& Cue);
+	void ClearCues();
+	void ResetStage();
+	void FinishBeat(int32 BeatIndex);
+
 	FTimerHandle IntroTimer;
+	FTimerHandle OutroTimer;
+	FTimerHandle CueEndTimer;
+	TArray<FTimerHandle> CueTimers;
+	TWeakObjectPtr<AActor> StageActor;
+	FVector StreetFocus = FVector::ZeroVector;
+	TArray<FName> PlayedIds;
+	TArray<int32> PlayedIntensity;
+	int32 PendingFinish = INDEX_NONE;   // beat finished while its cuts were still running
+	bool bCueRunning = false;
+	bool bOutroRunning = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<ULanRunSubsystem> RunSubsystem;

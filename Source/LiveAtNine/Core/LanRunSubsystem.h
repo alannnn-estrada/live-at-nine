@@ -82,6 +82,8 @@ public:
 	/** Tests: swap the tables (no disk) and reset the run. */
 	void InitForTest(const FLanTables& InTables);
 	const FLanTables& GetTables() const { return Tables; }
+	/** Deterministic per (run, day); the broadcast cue picks (T54) derive from it. */
+	int32 GetDaySeed() const { return DaySeed(); }
 
 private:
 	FLanTables Tables;

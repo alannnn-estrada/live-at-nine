@@ -53,6 +53,14 @@ namespace
 		T.Days[Row.Day - 1] = Row;
 	}
 
+	bool IsOptionalTuningKey(const FName Key)
+	{
+		static const TCHAR* Optional[] = { TEXT("IntroSeconds"), TEXT("StudioOpenSeconds"), TEXT("StudioOutroSeconds"),
+			TEXT("StreetInterviewSeconds"), TEXT("ExpertHoldSeconds") };
+		for (const TCHAR* K : Optional) { if (Key == FName(K)) { return true; } }
+		return false;
+	}
+
 	void ApplyTuning(FLanTables& T, const TMap<FName, float>& Values, TArray<FString>* Errors)
 	{
 		TSet<FName> Used;
@@ -63,7 +71,7 @@ namespace
 				*Slot.Value = *V;
 				Used.Add(Slot.Key);
 			}
-			else if (Slot.Key != FName(TEXT("IntroSeconds"))) // optional: keeps its member default
+			else if (!IsOptionalTuningKey(Slot.Key)) // optional keys keep their member default
 			{
 				AddError(Errors, FString::Printf(TEXT("Tuning: missing key '%s'"), *Slot.Key.ToString()));
 			}
@@ -144,6 +152,10 @@ TArray<TPair<FName, float*>> FLanTables::BuildTuningSlots()
 	Add(TEXT("FinaleMinTags"), FinaleMinTags);
 	Add(TEXT("HeroTrustMin"), HeroTrustMin);
 	Add(TEXT("IntroSeconds"), IntroSeconds);
+	Add(TEXT("StudioOpenSeconds"), StudioOpenSeconds);
+	Add(TEXT("StudioOutroSeconds"), StudioOutroSeconds);
+	Add(TEXT("StreetInterviewSeconds"), StreetInterviewSeconds);
+	Add(TEXT("ExpertHoldSeconds"), ExpertHoldSeconds);
 	return S;
 }
 

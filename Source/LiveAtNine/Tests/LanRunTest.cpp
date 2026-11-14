@@ -415,6 +415,12 @@ LAN_RUN_TEST(FLanRunDataFiles, "DataFiles")
 	const FLanTables D = FLanTables::MakeDefault();
 	TestEqual("IntroSeconds from Tuning.csv", T.IntroSeconds, 8.f);
 	TestEqual("IntroSeconds default", FLanTables::MakeDefault().IntroSeconds, 8.f);
+	TestEqual("StudioOpenSeconds from Tuning.csv", T.StudioOpenSeconds, 6.f);
+	TestEqual("StudioOutroSeconds from Tuning.csv", T.StudioOutroSeconds, 9.f);
+	TestEqual("StreetInterviewSeconds from Tuning.csv", T.StreetInterviewSeconds, 3.5f);
+	TestEqual("ExpertHoldSeconds from Tuning.csv", T.ExpertHoldSeconds, 7.f);
+	TestEqual("StudioOpenSeconds default", FLanTables::MakeDefault().StudioOpenSeconds, 6.f);
+	TestEqual("StudioOutroSeconds default", FLanTables::MakeDefault().StudioOutroSeconds, 9.f);
 	TestEqual("7 days", T.Days.Num(), 7);
 	TestEqual("4 contracts", T.Contracts.Num(), 4);
 	for (int32 i = 0; i < 7 && i < T.Days.Num(); ++i)

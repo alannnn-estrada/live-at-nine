@@ -162,6 +162,10 @@ struct FLanTables
 	float FinaleMinTags = 0.f;          // complication finale: distinct tags needed across the 3 beats (3)
 	float HeroTrustMin = 0.f;           // contract success + Trust >= this => hero, else mogul (50)
 	float IntroSeconds = 8.f;           // reporter intro before broadcast beat 0 (optional key: 8 if absent)
+	float StudioOpenSeconds = 6.f;      // T54: studio open before the street intro (optional key: 6 if absent)
+	float StreetInterviewSeconds = 3.5f; // T54: one street interview (question + answer) in the crowd beat (optional key: 3.5)
+	float ExpertHoldSeconds = 7.f;      // T54: expert close-up hold in the expert beat (optional key: 7)
+	float StudioOutroSeconds = 9.f;     // T54: studio outro + joke after the last beat (optional key: 9 if absent)
 
 	const FLanEventRow* FindEvent(FName Id) const { return Events.Find(Id); }
 	const FLanContractDef* FindContract(FName Id) const { return Contracts.FindByPredicate([Id](const FLanContractDef& C) { return C.Id == Id; }); }
