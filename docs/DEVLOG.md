@@ -135,3 +135,10 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Interviews.** The street reporter now stands on a free sidewalk spot with the cameraman beside, and the camera shoots along the street axis from the lowest spot with a clear line of sight, so the passers-by are framed against the city, not a wall.
 - **Phone.** The tutorial is an in-flow strip that wraps its text and the cards stay tappable (minimum 56 px height).
 - **Credits.** 17 more Tripo models were generated (logged in `docs/TOOLS.md`, listed in `docs/THIRD_PARTY.md`).
+
+## Extra: real walking, clean interviews (Nov 14)
+- **Third playtest.** People still slid along the street like objects, walked through the reporter and the cameraman, and some voice lines were cut off.
+- **Walk cycles.** Tripo can rig a character and retarget a walk preset, so seven pedestrians were regenerated in an A-pose, rigged and animated (about 55 credits each). They are skeletal meshes with a looping walk whose play rate follows their speed, at most 24 on desktop and 12 on phones.
+- **Crew clearance.** Pedestrians now treat the reporter, the cameraman, the interviewee and the walk-in path as obstacles, the crew stands 700 units from the event focus, and the event props are hidden while the street or studio camera is on, so a marching crowd cannot walk through the interview.
+- **Voices.** Cue timing used fixed seconds while the clips had their own lengths. Each cue now lasts its clip plus a pause, and the anchor line plays in full before the expert or the interviews start.
+- **Leftovers.** Two grey stand-in cubes in the street (trust signs) and a coral box (a microphone stand-in) are gone.
