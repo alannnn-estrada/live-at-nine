@@ -7,6 +7,8 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Core/LanEventRow.h"
+#include "Core/LanBroadcastStage.h"
+#include "Engine/TimerHandle.h"
 #include "UI/LanBroadcastOverlay.h"
 #include "UI/LanEditScreen.h"
 #include "UI/LanScreens.h"
@@ -68,6 +70,21 @@ public:
 	 */
 	void PresentIntro(int32 DayIndex);
 
+	/**
+	 * Studio broadcast caption (used by the broadcast sequencer): news lower-third with the line text (TextKey, en/es) as the
+	 * headline and the speaker label (studio.label.anchor|expert|reporter|passerby) as the ticker, then fires OnVoiceLine(TextKey).
+	 * Visible for Seconds (> 0) or SpeakLineSeconds(text length); auto-clears. A new SpeakLine replaces the current one;
+	 * PresentBeat/PresentIntro cancel the auto-clear. Works in the Broadcast phase (content is cached for other screens).
+	 */
+	void SpeakLine(FName TextKey, ELanStageSpeaker Speaker, float Seconds = 0.f);
+	/** Hides the SpeakLine caption now (empty headline + ticker collapse the lower-third). */
+	void ClearLine();
+	/** How long a line stays up: Seconds if > 0, else 0.06 s per character clamped to 2.5..9 s. */
+	static float SpeakLineSeconds(int32 NumChars, float Seconds = 0.f)
+	{
+		return Seconds > 0.f ? Seconds : FMath::Clamp(static_cast<float>(NumChars) * 0.06f, 2.5f, 9.f);
+	}
+
 	/** Settings plumbing (volume callbacks etc.). Fullscreen defaults to UGameUserSettings. */
 	FLanSettingsBinding SettingsBinding;
 
@@ -93,7 +110,9 @@ private:
 	/** Clears the reporter intro state (badge, typewriter, font) in Pending and the live overlay. */
 	void EndIntro();
 	APlayerController* GetPC() const;
+	void CancelLineTimer();
 
+	FTimerHandle LineTimer;
 	ILanRunView* View = nullptr;
 	EDayPhase LastPhase = EDayPhase::Brief;
 	FDelegateHandle ChangedHandle;

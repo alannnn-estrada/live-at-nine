@@ -265,6 +265,13 @@ protected:
 	void MarkDirty() { bDirty = true; }
 	void Navigate(ELanUiScreen Target) { OnNavigate.Broadcast(Target); }
 
+	/**
+	 * Full-screen backdrops/overlays extend this many slate units past every edge of the screen (negative overlay padding),
+	 * so a safe-zone inset, notch margin or DPI rounding on phones can never expose the 3D scene. Interactive content is not oversized.
+	 */
+	static constexpr float Overscan = 640.f;
+	static FMargin Bleed() { return FMargin(-Overscan); }
+
 	/** Backdrop + centred content (+ optional Menu button top-right that opens Settings). */
 	UWidget* ScreenFrame(UWidget* Inner, float BackdropAlpha = 0.9f, bool bMenuButton = false);
 
