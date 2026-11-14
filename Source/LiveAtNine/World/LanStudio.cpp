@@ -387,8 +387,10 @@ void ALanStudio::SetCharacterWorldPose(const int32 Index, const FVector& Locatio
 	const float GroundOffset = CharacterGroundOffsets.IsValidIndex(Index) ? CharacterGroundOffsets[Index] : 0.0f;
 	const FVector GroundedLocation = Location + FVector(0.0f, 0.0f, GroundOffset);
 	CharacterBaseLocations[Index] = GroundedLocation;
-	CharacterBaseRotations[Index] = Rotation;
-	CharacterRoots[Index]->SetWorldLocationAndRotation(GroundedLocation, Rotation);
+	// People stand upright: only the yaw is used (a high camera would otherwise tilt them onto their back).
+	const FRotator Upright(0.0f, Rotation.Yaw, 0.0f);
+	CharacterBaseRotations[Index] = Upright;
+	CharacterRoots[Index]->SetWorldLocationAndRotation(GroundedLocation, Upright);
 }
 
 FName ALanStudio::PasserbyMeshFor(const int32 PasserbyIndex) const
@@ -798,12 +800,12 @@ void ALanStudio::Tick(const float DeltaSeconds)
 		const int32 WalkingIndex = PasserbyStartIndex + ActivePasserbyIndex;
 		const FVector WalkLocation = FMath::Lerp(PasserbyWalkStart, PasserbyWalkTarget, Alpha)
 			+ FVector(0.0f, 0.0f, Bob + CharacterGroundOffsets[WalkingIndex]);
-		CharacterRoots[WalkingIndex]->SetWorldLocationAndRotation(WalkLocation, StreetInterviewDirection.Rotation() + FRotator(0.0f, 0.0f, Roll));
+		CharacterRoots[WalkingIndex]->SetWorldLocationAndRotation(WalkLocation, FRotator(0.0f, StreetInterviewDirection.Rotation().Yaw, Roll));
 		if (Alpha >= 1.0f)
 		{
 			bPasserbyWalking = false;
 			CharacterBaseLocations[WalkingIndex] = PasserbyWalkTarget + FVector(0.0f, 0.0f, CharacterGroundOffsets[WalkingIndex]);
-			CharacterBaseRotations[WalkingIndex] = (-StreetInterviewDirection).Rotation();
+			CharacterBaseRotations[WalkingIndex] = FRotator(0.0f, (-StreetInterviewDirection).Rotation().Yaw, 0.0f);
 			CharacterRoots[WalkingIndex]->SetWorldLocationAndRotation(CharacterBaseLocations[WalkingIndex], CharacterBaseRotations[WalkingIndex]);
 			if (bPasserbyWalkingOut)
 			{
