@@ -1,4 +1,8 @@
 Key,en,es
+studio.label.anchor,ANCHOR,ANCLA
+studio.label.expert,EXPERT,EXPERTO
+studio.label.reporter,REPORTER,REPORTERO
+studio.label.passerby,PASSERBY,TRANSEÚNTE
 ui.common.live,LIVE,LIVE
 ui.common.day,Day {0},Día {0}
 ui.common.menu,Menu,Menú
@@ -81,7 +85,7 @@ ui.credits.authors,Created by Alann Estrada and Silktec,Creado por Alann Estrada
 ui.credits.team,Made for the Epic AI MegaJam 2026,Hecho para el Epic AI MegaJam 2026
 ui.credits.engine,Built with Unreal Engine,Hecho con Unreal Engine
 ui.credits.fonts,Fonts: Bungee and Nunito (SIL Open Font License),Tipografías: Bungee y Nunito (SIL Open Font License)
-ui.credits.kenney,3D toys generated with Meshy; icons and marketing art generated with fal; sound effects, music and reporter voices generated with fal audio models,Juguetes 3D generados con Meshy; iconos y arte promocional generados con fal; efectos de sonido, música y voces de reporteros generados con modelos de audio de fal
+ui.credits.kenney,"3D toys generated with Meshy; icons and marketing art generated with fal; sound effects, music and reporter voices generated with fal audio models","Juguetes 3D generados con Meshy; iconos y arte promocional generados con fal; efectos de sonido, música y voces de reporteros generados con modelos de audio de fal"
 ui.credits.quaternius,All content is fictional. AI tools used are listed on our itch.io page,Todo el contenido es ficticio. Las herramientas de IA usadas están listadas en nuestra página de itch.io
 ui.credits.thanks,Thanks for watching. Cats are mandatory.,Gracias por ver. Los gatos son obligatorios.
 ui.tutorial.next,Next,Siguiente

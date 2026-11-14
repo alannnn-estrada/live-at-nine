@@ -1,0 +1,67 @@
+Key,en,es
+studio.anchor.name,Dana Pike,Dana Pike
+studio.expert.1.name,Dr. Ivy Plum,Dr. Ivy Plum
+studio.expert.1.title,professor of puddle science,profesora de ciencia de charcos
+studio.expert.1.line,"Puddles remember every footstep. Bigger puddles simply have better filing systems.","Los charcos recuerdan cada pisada. Los charcos grandes tienen mejores archivos."
+studio.expert.2.name,Professor Milo Quill,Profesor Milo Quill
+studio.expert.2.title,chair of umbrella acoustics,presidente de acústica de paraguas
+studio.expert.2.line,"Umbrellas dislike sudden weather. Their handles become nervous, which is scientifically inconvenient.","A los paraguas les disgusta el clima repentino. Sus mangos se ponen nerviosos, lo cual es incómodo."
+studio.expert.3.name,Dr. Nessa Wobble,Dr. Nessa Wobble
+studio.expert.3.title,senior traffic philosopher,filósofa principal del tráfico
+studio.expert.3.line,"Traffic jams are group meditation with horns. Nobody finds enlightenment, but everyone arrives together.","Los atascos son meditación grupal con bocinas. Nadie halla iluminación, pero todos llegan juntos."
+studio.expert.4.name,Professor Taro Finch,Profesor Taro Finch
+studio.expert.4.title,expert in nocturnal pigeons,experto en palomas nocturnas
+studio.expert.4.line,"Pigeons navigate by confidence. This explains their routes, their struts, and one bold sandwich.","Las palomas se orientan con confianza. Eso explica sus rutas, su andar y un sándwich atrevido."
+studio.expert.5.name,Dr. Bibi Moss,Dr. Bibi Moss
+studio.expert.5.title,meteorologist for unusual snacks,meteoróloga de bocadillos inusuales
+studio.expert.5.line,"Fish from the sky suggest complicated clouds. Determined fish would be equally impressive.","Los peces del cielo sugieren nubes complicadas. Los peces decididos serían igual de impresionantes."
+studio.expert.6.name,Professor Oren Tumble,Profesor Oren Tumble
+studio.expert.6.title,consultant in dramatic holes,consultor de agujeros dramáticos
+studio.expert.6.line,"A sinkhole is the ground taking a deep breath. Please give it room and a warning.","Un socavón es el suelo respirando hondo. Déjenle espacio y una advertencia."
+studio.open.1,"Good evening, Fernwick. This is Live at Nine, I'm Dana Pike, and the rain has excellent timing.","Buenas noches, Fernwick. Esto es Live at Nine, soy Dana Pike, y la lluvia tiene gran timing."
+studio.open.2,"Good evening, Fernwick. I'm Dana Pike, and tonight the streets move at a thoughtful pace.","Buenas noches, Fernwick. Soy Dana Pike, y esta noche las calles avanzan con calma."
+studio.open.3,"Welcome to Live at Nine. I'm Dana Pike, and the lights blink like they know a secret.","Bienvenidos a Live at Nine. Soy Dana Pike, y las luces parpadean como si supieran algo."
+studio.open.4,"Good evening, Fernwick. Dana Pike here, reporting on water, sidewalks, and the city's swimming habit.","Buenas noches, Fernwick. Soy Dana Pike, con agua, aceras y el hábito nadador de la ciudad."
+studio.open.5,"This is Live at Nine with Dana Pike. Fernwick gathered a crowd, and someone brought snacks.","Esto es Live at Nine con Dana Pike. Fernwick reunió una multitud y alguien trajo bocadillos."
+studio.open.6,"Good evening, Fernwick. I'm Dana Pike, and one rooftop cat is tonight's patient celebrity.","Buenas noches, Fernwick. Soy Dana Pike, y un gato de azotea es la celebridad paciente de hoy."
+studio.open.7,"Welcome to the final broadcast of the week. I'm Dana Pike, and the city saved its strangest hat.","Bienvenidos a la última emisión semanal. Soy Dana Pike, y la ciudad guardó su sombrero más extraño."
+studio.outro.1,"That was tonight's news. Thanks for watching Live at Nine, and remember: every puddle has a story.","Esas fueron las noticias. Gracias por ver Live at Nine: cada charco tiene una historia."
+studio.outro.2,"That was tonight's news. Thanks for watching Live at Nine, and remember: traffic remembers where it parked.","Esas fueron las noticias. Gracias por ver Live at Nine: el tráfico recuerda dónde estacionó."
+studio.outro.3,"That was tonight's news. Thanks for watching Live at Nine, and remember: blinking lights deserve mystery.","Esas fueron las noticias. Gracias por ver Live at Nine: las luces merecen misterio."
+studio.outro.4,"That was tonight's news. Thanks for watching Live at Nine, and remember: dry socks are tomorrow's headline.","Esas fueron las noticias. Gracias por ver Live at Nine: los calcetines secos son el titular de mañana."
+studio.outro.5,"That was tonight's news. Thanks for watching Live at Nine, and remember: crowds count better with snacks.","Esas fueron las noticias. Gracias por ver Live at Nine: las multitudes cuentan mejor con bocadillos."
+studio.outro.6,"That was tonight's news. Thanks for watching Live at Nine, and remember: cats schedule their encores.","Esas fueron las noticias. Gracias por ver Live at Nine: los gatos programan sus bises."
+reporter.ask.1,"Excuse me, what do you think about puddles taking over the sidewalks?","Disculpe, ¿qué piensa de los charcos que toman las aceras?"
+reporter.ask.2,"Excuse me, does this traffic jam feel patient, or merely very parked?","Disculpe, ¿este atasco parece paciente o simplemente muy estacionado?"
+reporter.ask.3,"Excuse me, did the blackout surprise you, or were you practicing darkness?","Disculpe, ¿el apagón le sorprendió o ya practicaba la oscuridad?"
+reporter.ask.4,"Excuse me, would you swim here if the street had a lifeguard?","Disculpe, ¿nadaría aquí si la calle tuviera salvavidas?"
+reporter.ask.5,"Excuse me, what brings you to this crowd besides excellent curiosity?","Disculpe, ¿qué le trae además de una excelente curiosidad?"
+reporter.ask.6,"Excuse me, do you have a theory about that rooftop cat?","Disculpe, ¿tiene una teoría sobre ese gato de azotea?"
+street.1,"The puddles are fine, but my shoes filed a formal complaint.","Los charcos están bien, pero mis zapatos presentaron una queja formal."
+street.2,"Traffic moves slowly, like a turtle carrying a very heavy thought.","El tráfico avanza lento, como una tortuga cargando un pensamiento pesado."
+street.3,"The lights went out, so my cat stopped judging the furniture.","Se apagaron las luces y mi gato dejó de juzgar los muebles."
+street.4,"I would swim here, but I forgot my tiny emergency snorkel.","Nadaría aquí, pero olvidé mi pequeño esnórquel de emergencia."
+street.5,"I came for the news and stayed because someone brought cinnamon buns.","Vine por las noticias y me quedé porque alguien trajo bollos de canela."
+street.6,"That cat looks calm enough to run the entire neighborhood.","Ese gato parece tranquilo para dirigir todo el barrio."
+street.7,"The rain is loud, but my umbrella is louder and bossy.","La lluvia suena fuerte, pero mi paraguas suena más y es mandón."
+street.8,"I saw a flying object, then realized it was my hat leaving town.","Vi un objeto volador y era mi sombrero escapando."
+street.9,"The UFO looked friendly, although it ignored my carefully rehearsed wave.","El OVNI parecía amable, aunque ignoró mi saludo ensayado."
+street.10,"The news is exciting, but I prefer stories with fewer airborne fish.","Las noticias emocionan, pero prefiero historias con menos peces voladores."
+street.11,"The hole is impressive, though I would not invite it indoors.","El agujero impresiona, aunque no lo invitaría a entrar."
+street.12,"I trust the experts, especially when their eyebrows look prepared.","Confío en los expertos, sobre todo cuando sus cejas parecen preparadas."
+event.rain.outro,"The rain is moving on, probably to water something that did not request it.","La lluvia sigue su camino, probablemente para regar algo que no lo pidió."
+event.traffic.outro,"Traffic is thinking about moving, so applaud its ambitious plan.","El tráfico piensa moverse, así que aplaudan su ambicioso plan."
+event.crowd.outro,"The crowd is dispersing, one snack and one opinion at a time.","La multitud se dispersa, un bocadillo y una opinión a la vez."
+event.blackout.outro,"The lights are back, and promise to blink less dramatically next time.","Las luces volvieron y prometen parpadear con menos drama la próxima vez."
+event.flood.outro,"The street stopped swimming, but its puddles are considering one final lap.","La calle dejó de nadar, pero sus charcos consideran una última vuelta."
+event.cat.outro,"The cat remains on the roof, guarding the neighborhood from absolutely nothing.","El gato sigue en el tejado, protegiendo al barrio de absolutamente nada."
+event.catparade.outro,"The parade passed, leaving tiny pawprints and several unanswered questions.","El desfile pasó, dejando huellitas y varias preguntas sin respuesta."
+event.pigeons.outro,"The pigeons adjourned, but nobody knows who took the breadcrumbs.","Las palomas levantaron la sesión, pero nadie sabe quién tomó las migas."
+event.hurricane.outro,"If you're going out in the hurricane, hold on to your hat and opinions.","Si salen con el huracán, agárrense el sombrero y las opiniones."
+event.fishrain.outro,"The fish stopped falling, and the umbrellas request a quiet afternoon.","Los peces dejaron de caer y los paraguas piden una tarde tranquila."
+event.sinkhole.outro,"The ground finished making holes, because sidewalks need boundaries.","El suelo terminó de hacer agujeros, porque las aceras necesitan límites."
+event.flying.outro,"The flying objects landed, mostly, and none remembered a map.","Los objetos voladores aterrizaron, más o menos, y ninguno recordó un mapa."
+event.ufo.outro,"The saucer departed, leaving one brochure and several puzzled pigeons.","El platillo se fue, dejando un folleto y varias palomas confundidas."
+event.giantcat.outro,"The giant cat blinked, so the weather department may resume work.","El gato gigante parpadeó, así que el clima puede volver a trabajar."
+event.zoompop.outro,"The bright moment is over, but someone's snack remains suspiciously refreshing.","El momento brillante terminó, pero el bocadillo de alguien sigue sospechosamente fresco."
+event.expert.outro,"Our expert has spoken, and the eyebrows confirmed the conclusion.","Nuestro experto habló, y las cejas confirmaron la conclusión."
