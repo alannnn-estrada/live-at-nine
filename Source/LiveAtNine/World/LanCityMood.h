@@ -145,6 +145,7 @@ private:
 	TWeakObjectPtr<APostProcessVolume> PostProcessVolume;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey);
+	static const TCHAR* TripoModelFor(FName MeshKey);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
 	void UpdateCats(int32 Count);
 	void UpdateSigns(bool bShowSigns, bool bHighTrust);

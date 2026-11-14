@@ -257,7 +257,16 @@ UInstancedStaticMeshComponent* ALanCityMood::EnsurePool(const FName PoolKey)
 	Pool->RegisterComponent();
 	Pool->SetVisibility(false);
 
-	if (UMaterialInterface* BaseMaterial = Pool->GetMaterial(0))
+	const TCHAR* TripoName = TripoModelFor(PoolKey);
+	UMaterialInterface* Master = TripoName ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex")) : nullptr;
+	UTexture* Skin = (Master && TripoName) ? LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/Textures/T_%s.T_%s"), TripoName, TripoName, TripoName)) : nullptr;
+	if (Master && Skin)
+	{
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Master, Pool);
+		Material->SetTextureParameterValue(TEXT("Tex"), Skin);
+		Pool->SetMaterial(0, Material);
+	}
+	else if (UMaterialInterface* BaseMaterial = Pool->GetMaterial(0))
 	{
 		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(BaseMaterial, Pool);
 		Pool->SetMaterial(0, Material);
@@ -267,11 +276,33 @@ UInstancedStaticMeshComponent* ALanCityMood::EnsurePool(const FName PoolKey)
 	return Pool;
 }
 
+// Mood props that used to fall back to a plain cube now use Tripo models (skinned with M_MeshyTex: the imported glTF material renders dark on ISM).
+const TCHAR* ALanCityMood::TripoModelFor(const FName MeshKey)
+{
+	if (MeshKey == TEXT("Cat") || MeshKey == TEXT("GiantCat"))
+	{
+		return TEXT("cat_walk");
+	}
+	if (MeshKey == TEXT("Blimp"))
+	{
+		return TEXT("mood_blimp");
+	}
+	return nullptr;
+}
+
 UStaticMesh* ALanCityMood::ResolveMesh(const FName MeshKey) const
 {
 	if (const TSoftObjectPtr<UStaticMesh>* SoftMesh = MeshByKey.Find(MeshKey))
 	{
 		if (UStaticMesh* Mesh = SoftMesh->LoadSynchronous())
+		{
+			return Mesh;
+		}
+	}
+
+	if (const TCHAR* Tripo = TripoModelFor(MeshKey))
+	{
+		if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/StaticMeshes/%s.%s"), Tripo, Tripo, Tripo)))
 		{
 			return Mesh;
 		}
