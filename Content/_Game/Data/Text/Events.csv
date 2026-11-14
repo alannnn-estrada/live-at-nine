@@ -14,7 +14,7 @@ event.blackout.anchor,The lights took a tiny vacation without filing paperwork.,
 event.flood.name,Street Flood,Inundación en la calle
 event.flood.fact,Water covers part of the street.,El agua cubre parte de la calle.
 event.flood.anchor,The street has become a very shallow swimming pool.,La calle se ha convertido en una piscina muy poco profunda.
-event.cat.name,Cat on a Roof,Gato en un tejado
+event.cat.name,Cat on a Roof,Gato de azotea
 event.cat.fact,A cat watches from a rooftop.,Un gato observa desde la azotea.
 event.cat.anchor,"One cat, one roof, and absolutely no explanation.","Un gato, un tejado y absolutamente ninguna explicación."
 event.catparade.name,Cat Parade,Desfile de gatos
