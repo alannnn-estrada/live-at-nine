@@ -300,19 +300,14 @@ UWidget* ULanDebriefScreen::BuildContent()
 	// Quota + pink slips
 	UHorizontalBox* Q = W<UHorizontalBox>();
 	// PASS / FAIL stamp. Invisible (opacity 0, no box) in a fixed-size slot until the rating + stat count-ups finish
-	// (StampStart derives from CountDur), then it slams: scale 2.2 -> 1 with overshoot, tilt to -4 deg, a ring flash behind it,
+	// (StampStart derives from CountDur), then it slams: scale 2.2 -> 1 with overshoot, tilt to -4 deg,
 	// and a short 4 px shake of the whole panel. Reduce Motion: it simply appears.
 	UBorder* Card = Panel(nullptr, Cream(), 20.f, 4.f, FMargin(32.f)); // content set at the end; the impact shakes it
 	const FLinearColor StampColor = R.bPassedQuota ? Ground() : Pink();
 	UBorder* Stamp = Panel(InkTxt(FText::Format(T(R.bPassedQuota ? TEXT("ui.debrief.passed") : TEXT("ui.debrief.missed")), Num(Quota)), 28, true),
 		StampColor, 12.f, 3.f, FMargin(18.f, 6.f));
 	Stamp->SetRenderOpacity(0.f);
-	UBorder* Ring = W<UBorder>(); // expanding ring + soft flash, same footprint as the stamp
-	Ring->SetBrush(Box(WithAlpha(StampColor, 0.35f), 14.f, 5.f, &StampColor));
-	Ring->SetRenderOpacity(0.f);
-	Ring->SetVisibility(ESlateVisibility::HitTestInvisible);
 	UOverlay* StampStack = W<UOverlay>();
-	AddO(StampStack, Ring, HAlign_Fill, VAlign_Fill);
 	AddO(StampStack, Stamp, HAlign_Fill, VAlign_Fill);
 	UOverlay* StampSlot = W<UOverlay>();
 	AddO(StampSlot, StampStack, HAlign_Left, VAlign_Center);
@@ -328,18 +323,6 @@ UWidget* ULanDebriefScreen::BuildContent()
 			}
 			LanMotion::SetXform(S, FVector2D::ZeroVector, 2.2f - 1.2f * E, -4.f - 8.f * (1.f - E));
 			S->SetRenderOpacity(FMath::Clamp(E * 5.f, 0.f, 1.f));
-			return true;
-		}, 0.f);
-	Track(FName("debrief.ring"), 1.f, 0.35f, Impact, &LanMotion::EaseOutCubic,
-		[Weak = TWeakObjectPtr<UBorder>(Ring)](float V) -> bool
-		{
-			UBorder* Rg = Weak.Get();
-			if (!Rg)
-			{
-				return false;
-			}
-			LanMotion::SetXform(Rg, FVector2D::ZeroVector, 1.f + 0.6f * V, 0.f);
-			Rg->SetRenderOpacity(V > 0.f && V < 1.f ? 0.9f * (1.f - V) : 0.f);
 			return true;
 		}, 0.f);
 	Track(FName("debrief.impact"), 1.f, ShakeDur, Impact, nullptr,
