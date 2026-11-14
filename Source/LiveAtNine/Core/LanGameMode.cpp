@@ -284,7 +284,7 @@ void ALanGameMode::ClearCues()
 		TM.ClearTimer(CueStartTimer);
 		for (FTimerHandle& H : CueTimers) { TM.ClearTimer(H); }
 	}
-	CueTimers.Reset();
+	if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(false); } // never leave the event props hidden after an aborted cue script
 	bCueRunning = false;
 	bOutroRunning = false;
 	PendingFinish = INDEX_NONE;
@@ -319,9 +319,9 @@ void ALanGameMode::ExecuteCue(const FLanCue& Cue)
 	}
 	switch (Cue.Kind)
 	{
-	case ELanCueKind::CutStudio: Stage->CutToStudio(Cue.bFlag); break;
-	case ELanCueKind::CutStreet: Stage->CutToStreet(StreetFocus, Cue.Index); break;
-	case ELanCueKind::CutCity: Stage->CutToCity(); break;
+	case ELanCueKind::CutStudio: if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(true); } Stage->CutToStudio(Cue.bFlag); break;
+	case ELanCueKind::CutStreet: if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(true); } Stage->CutToStreet(StreetFocus, Cue.Index); break;
+	case ELanCueKind::CutCity: if (IsValid(EventPlayer)) { EventPlayer->SetActorHiddenInGame(false); } Stage->CutToCity(); break;
 	case ELanCueKind::SetSpeaker: Stage->SetSpeaker(Cue.Speaker, Cue.bFlag); break;
 	case ELanCueKind::Speak:
 		if (IsValid(UiManager)) { UiManager->SpeakLine(Cue.Key, Cue.Speaker, Cue.Seconds); }
