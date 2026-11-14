@@ -774,6 +774,16 @@ bool ULanSlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEv
 // ---------------------------------------------------------------------------------------------
 // ULanEditScreen
 // ---------------------------------------------------------------------------------------------
+/** Min touch-target height in virtual px. The fit-down ScaleBox / DPI scale shrinks it: 56 stays >= 44 down to ~0.8 scale. */
+constexpr float TouchMinPx = 56.f;
+
+USizeBox* ULanEditScreen::TouchSized(UWidget* Content)
+{
+	USizeBox* S = Sized(Content, 0.f);
+	S->SetMinDesiredHeight(TouchMinPx);
+	return S;
+}
+
 UWidget* ULanEditScreen::ToneIcon(ETone Tone)
 {
 	UCanvasPanel* C = W<UCanvasPanel>();
@@ -847,7 +857,7 @@ UWidget* ULanEditScreen::BuildContent()
 	AddH(Top, QuotaText, FMargin(0.f, 0.f, 24.f, 0.f));
 	AddH(Top, Txt(T(TEXT("ui.edit.slips")), 18, Cream()), FMargin(0.f, 0.f, 8.f, 0.f));
 	AddH(Top, StrikeHolder, FMargin(0.f, 0.f, 24.f, 0.f));
-	AddH(Top, Button(T(TEXT("ui.common.menu")), [this]() { Navigate(ELanUiScreen::Settings); }, Cream(), 18));
+	AddH(Top, TouchSized(Button(T(TEXT("ui.common.menu")), [this]() { Navigate(ELanUiScreen::Settings); }, Cream(), 18)));
 	AddV(V, Top, FMargin(0.f, 0.f, 0.f, 12.f));
 
 	// ---- storyboard: 3 slots + 4 tone buttons each
@@ -877,7 +887,7 @@ UWidget* ULanEditScreen::BuildContent()
 				}
 			}, FName("ui.tone"), FMargin(8.f, 8.f));
 			ToneButtons[s * 4 + t] = B;
-			USizeBox* Chip = Sized(B, 0.f);
+			USizeBox* Chip = TouchSized(B);
 			Chip->SetMinDesiredWidth(62.f);
 			AddH(Tones, Chip, FMargin(3.f, 0.f));
 		}
@@ -937,13 +947,14 @@ UWidget* ULanEditScreen::BuildContent()
 	TutorialRoot = nullptr;
 	if (Tutorial && Tutorial->bPending)
 	{
-		// In-flow, in the right-hand column under the spice cards (never an overlay): the hand WrapBox keeps its own
-		// width, so the tutorial can never cover a card whatever the hand size or aspect ratio.
-		AddV(SpiceCol, BuildTutorial(), FMargin(0.f, 12.f, 0.f, 0.f));
+		// In-flow, full-width strip between the preview bar and the cards (never an overlay, never in the spice column):
+		// it takes its own height (text wraps, buttons side by side), so it cannot cover a card or the "Spice" label,
+		// and the fit-down ScaleBox below shrinks the whole screen if the viewport is too short for it.
+		AddV(V, BuildTutorial(), FMargin(0.f, 0.f, 0.f, 14.f));
 	}
 	AddH(Cards, Sized(SpiceCol, 400.f), FMargin(0.f), false, VAlign_Top);
 	AddV(V, Cards);
-	return ScreenFrame(Sized(V, 1500.f), 0.70f);
+	return ScreenFrame(Sized(V, 1500.f), 0.70f, false, true);
 }
 
 UWidget* ULanEditScreen::BuildTutorial()
@@ -956,21 +967,20 @@ UWidget* ULanEditScreen::BuildTutorial()
 	UButton* Skip = Button(T(TEXT("ui.tutorial.skip")), [this]() { EndTutorial(); }, Cream(), 18);
 	TutorialSkip = Skip;
 
-	UVerticalBox* Left = W<UVerticalBox>();
+	UVerticalBox* Left = W<UVerticalBox>(); // pips + text; the text wraps in the free width (<= 3 lines) and the box grows with it
 	AddV(Left, TutorialPips, FMargin(0.f, 0.f, 0.f, 6.f));
 	AddV(Left, TutorialText);
-	UVerticalBox* Btns = W<UVerticalBox>(); // stacked: "Skip tutorial" (and its Spanish text) never runs past the panel
-	AddV(Btns, Next, FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Left);
-	AddV(Btns, Skip, FMargin(0.f), false, HAlign_Left);
-	AddV(Left, Btns, FMargin(0.f, 10.f, 0.f, 0.f));
-	UWidget* Row = Left;
+	// Buttons beside the text, >= TouchMinPx tall: "Skip tutorial" (and its Spanish text) auto-sizes, nothing runs past the panel.
+	UHorizontalBox* Row = W<UHorizontalBox>();
+	AddH(Row, Left, FMargin(0.f, 0.f, 20.f, 0.f), true, VAlign_Center);
+	AddH(Row, TouchSized(Next), FMargin(0.f, 0.f, 12.f, 0.f), false, VAlign_Center);
+	AddH(Row, TouchSized(Skip), FMargin(0.f), false, VAlign_Center);
 
 	const FLinearColor& Outline = Cream();
-	UBorder* P = Panel(Row, Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, FMargin(18.f, 14.f));
+	UBorder* P = Panel(Row, Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, FMargin(18.f, 12.f));
 	P->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, &Outline));
 	P->SetVisibility(ESlateVisibility::SelfHitTestInvisible); // panel body lets clicks through; the two buttons stay clickable
-	USizeBox* Box_ = Sized(P, 400.f);
-	Box_->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	UWidget* Box_ = P;
 	TutorialRoot = W<UBorder>();
 	TutorialRoot->SetBrush(FSlateNoResource());
 	TutorialRoot->SetVisibility(ESlateVisibility::SelfHitTestInvisible);

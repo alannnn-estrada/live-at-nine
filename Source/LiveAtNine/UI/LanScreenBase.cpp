@@ -10,6 +10,7 @@
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
+#include "Components/ScaleBox.h"
 #include "Components/Slider.h"
 #include "Components/Spacer.h"
 #include "Components/TextBlock.h"
@@ -503,11 +504,24 @@ void ULanScreenBase::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 }
 
-UWidget* ULanScreenBase::ScreenFrame(UWidget* Inner, float BackdropAlpha, bool bMenuButton)
+UWidget* ULanScreenBase::ScreenFrame(UWidget* Inner, float BackdropAlpha, bool bMenuButton, bool bFitDown)
 {
 	UOverlay* O = W<UOverlay>();
 	AddO(O, Backdrop(nullptr, LanUi::WithAlpha(LanUi::Ink(), BackdropAlpha)), HAlign_Fill, VAlign_Fill, Bleed()); // sibling, so the intro can move the content only; full-bleed
-	AddO(O, Inner, HAlign_Center, VAlign_Center);
+	if (bFitDown)
+	{
+		UScaleBox* Fit = W<UScaleBox>();
+		Fit->SetStretch(EStretch::ScaleToFit);
+		Fit->SetStretchDirection(EStretchDirection::DownOnly);
+		Fit->SetContent(Inner);
+		Fit->SetVisibility(ESlateVisibility::SelfHitTestInvisible); // empty margins stay click-through; Inner keeps its own hit-testing
+		Inner = Fit;
+		AddO(O, Inner, HAlign_Fill, VAlign_Fill);
+	}
+	else
+	{
+		AddO(O, Inner, HAlign_Center, VAlign_Center);
+	}
 	IntroBody = Inner;
 	if (bMenuButton)
 	{

@@ -155,7 +155,9 @@ private:
 	void StyleToneButton(int32 Slot, int32 ToneIdx, bool bSelected);
 	/** Emoji-like 22x22 pictogram for a tone chip, built from palette shapes (no font glyph, no texture). */
 	UWidget* ToneIcon(ETone Tone);
-	/** Top-center dismissable tutorial panel (only its own buttons are hit-testable). */
+	/** Sized(Content) with a minimum touch height (>= 44 px at phone scale). */
+	USizeBox* TouchSized(UWidget* Content);
+	/** Full-width in-flow tutorial strip above the cards (only its own buttons are hit-testable). */
 	UWidget* BuildTutorial();
 	void ApplyTutorialStep();
 	void AdvanceTutorial();
