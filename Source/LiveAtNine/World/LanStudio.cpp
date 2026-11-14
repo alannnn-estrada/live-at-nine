@@ -369,7 +369,7 @@ void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 			*CharacterBaseLocations[SubjectIndex].ToString(), *Bounds.Origin.ToString(), *Bounds.BoxExtent.ToString());
 	}
 	const FVector Target(CharacterBaseLocations[SubjectIndex].X, CharacterBaseLocations[SubjectIndex].Y, HeadTopZ - 45.0f);
-	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(60.0f, -440.0f, 10.0f) : FVector(120.0f, -520.0f, 10.0f));
+	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(90.0f, -680.0f, 10.0f) : FVector(120.0f, -560.0f, 10.0f));
 	const FRotator CameraRotation = (Target - CameraLocation).Rotation();
 	const float StartFov = bExpertOnCamera ? 48.0f : 55.0f;
 	const float EndFov = bExpertOnCamera ? 44.0f : 48.0f;
