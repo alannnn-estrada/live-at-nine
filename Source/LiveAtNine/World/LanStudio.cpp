@@ -18,6 +18,7 @@
 #include "UObject/SoftObjectPath.h"
 #include "UI/LanUiMotion.h"
 #include "World/LanCitySprawl.h"
+#include "World/LanPedestrians.h"
 #include "World/LanReconPawn.h"
 
 namespace
@@ -556,6 +557,10 @@ void ALanStudio::StartShot(const float StartFov, const float EndFov, const float
 
 void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 {
+	if (ULanPedestriansComponent* Walkers = ULanPedestriansComponent::Find(GetWorld()))
+	{
+		Walkers->ClearBlockers();
+	}
 	BuildSet();
 	bStreetInterview = false;
 	bPasserbyWalking = false;
@@ -619,6 +624,13 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 	const FVector Left = FVector(-ReporterDirection.Y, ReporterDirection.X, 0.0f);
 	const FVector PasserbyLocation = ReporterLocation + ReporterDirection * 120.0f;
 	const FVector CameramanLocation = ReporterLocation - ReporterDirection * 160.0f + Left * 90.0f;
+	// Keep the ambient pedestrians out of the crew, the interviewee and the interviewee's walk-in path.
+	if (ULanPedestriansComponent* Walkers = ULanPedestriansComponent::Find(GetWorld()))
+	{
+		const FVector WalkIn = PasserbyLocation - ReporterDirection * 520.0f + Left * 120.0f;
+		Walkers->SetBlockers({ FVector2D(ReporterLocation), FVector2D(PasserbyLocation), FVector2D(CameramanLocation),
+			FVector2D((WalkIn + PasserbyLocation) * 0.5f), FVector2D(WalkIn) }, 170.0f);
+	}
 	const FVector Target = PasserbyIndex >= 0 ? (ReporterLocation + PasserbyLocation) * 0.5f + FVector(0.0f, 0.0f, 140.0f)
 		: ReporterLocation + FVector(0.0f, 0.0f, 150.0f);
 	// A TV crew shoots along the open street: try positions behind the group along the street axis (far to near, low to high)
@@ -690,6 +702,10 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 
 void ALanStudio::CutToCity()
 {
+	if (ULanPedestriansComponent* Walkers = ULanPedestriansComponent::Find(GetWorld()))
+	{
+		Walkers->ClearBlockers();
+	}
 	if (ALanReconPawn* Pawn = FindReconPawn())
 	{
 		Pawn->EndFreeShot();

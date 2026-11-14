@@ -281,6 +281,7 @@ void ALanGameMode::ClearCues()
 		TM.ClearTimer(IntroTimer);
 		TM.ClearTimer(OutroTimer);
 		TM.ClearTimer(CueEndTimer);
+		TM.ClearTimer(CueStartTimer);
 		for (FTimerHandle& H : CueTimers) { TM.ClearTimer(H); }
 	}
 	CueTimers.Reset();
@@ -462,7 +463,20 @@ void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, con
 		{
 			StreetFocus = DistrictFocus(Row.District);
 			bCueRunning = true;
-			RunScript(Script); // before the end timer: same-time cues (final CutToCity) fire first
+			// The event's anchor line plays first; the cue script (expert / interviews) starts when it ends, so neither voice is cut.
+			const FLanVoiceLen AnchorLen = VoiceLenOf(GetGameInstance());
+			const float AnchorWait = (AnchorLen && IsValid(UiManager)) ? FMath::Max(0.0f, AnchorLen(UiManager->GetLastAnchorKey())) + 0.3f : 0.0f;
+			if (AnchorWait > 0.3f)
+			{
+				if (UWorld* World = GetWorld())
+				{
+					World->GetTimerManager().SetTimer(CueStartTimer, FTimerDelegate::CreateWeakLambda(this, [this, Script]() { RunScript(Script); }), AnchorWait, false);
+				}
+			}
+			else
+			{
+				RunScript(Script); // before the end timer: same-time cues (final CutToCity) fire first
+			}
 			if (UWorld* World = GetWorld())
 			{
 				World->GetTimerManager().SetTimer(CueEndTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -474,7 +488,7 @@ void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, con
 						PendingFinish = INDEX_NONE;
 						FinishBeat(Pending);
 					}
-				}), Script.Duration, false);
+				}), Script.Duration + (AnchorWait > 0.3f ? AnchorWait : 0.0f), false);
 			}
 		}
 		else

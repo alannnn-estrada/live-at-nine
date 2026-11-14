@@ -60,6 +60,7 @@ private:
 	FTimerHandle IntroTimer;
 	FTimerHandle OutroTimer;
 	FTimerHandle CueEndTimer;
+	FTimerHandle CueStartTimer;
 	TArray<FTimerHandle> CueTimers;
 	TWeakObjectPtr<AActor> StageActor;
 	FVector StreetFocus = FVector::ZeroVector;

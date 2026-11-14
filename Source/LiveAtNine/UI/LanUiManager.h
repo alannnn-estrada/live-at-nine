@@ -94,12 +94,15 @@ public:
 	FOnLanUiSpeed OnSpeed;
 	/** Audio hook: a voice line is being presented (reporter intro, anchor ticker line). Payload is its text key. */
 	FOnLanVoiceLine OnVoiceLine;
+	/** Text key of the anchor line the last PresentBeat announced (so the cue script can wait for it to finish). */
+	FName GetLastAnchorKey() const { return LastAnchorKey; }
 
 	/** Factory shared with the preview actor. */
 	static TSubclassOf<ULanScreenBase> ClassFor(ELanUiScreen Screen);
 	static ELanUiScreen ScreenForPhase(EDayPhase Phase);
 
 private:
+	FName LastAnchorKey;
 	void Show(ELanUiScreen Screen);
 	void ShowForPhase();
 	/** F3: adds/removes the fps widget on the game viewport. */

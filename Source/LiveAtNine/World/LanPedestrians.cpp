@@ -214,7 +214,7 @@ void ULanPedestriansComponent::ApplyMeshyMaterial(UInstancedStaticMeshComponent*
 
 void ULanPedestriansComponent::ApplyMeshyMaterial(USkeletalMeshComponent* Walker, const FName MeshKey) const
 {
-	if (!Walker || !Walker->GetSkeletalMesh())
+	if (!Walker || !Walker->GetSkeletalMeshAsset())
 	{
 		return;
 	}

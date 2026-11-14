@@ -505,6 +505,7 @@ void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone 
 		AnchorKey = FName(*FString::Printf(TEXT("event.%s.anchor"), *Row.Id.ToString()));
 		SetTicker(Row.AnchorLine);
 	}
+	LastAnchorKey = AnchorKey;
 	OnVoiceLine.Broadcast(AnchorKey);
 
 	if (!View)
