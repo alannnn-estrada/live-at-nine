@@ -88,4 +88,27 @@ bool FLanWorldMotionTrafficSpacingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionObstacleTest, "LiveAtNine.World.Motion.Obstacles", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionObstacleTest::RunTest(const FString& Parameters)
+{
+	const TArray<LanWorldMotion::FLanObstacleCircle> Obstacles =
+	{
+		{ FVector2D(0.0f, 0.0f), 50.0f }
+	};
+	TestFalse("obstacle footprint is blocked", LanWorldMotion::IsObstaclePositionClear(FVector2D(20.0f, 0.0f), 20.0f, Obstacles));
+	const FVector2D Escaped = LanWorldMotion::AvoidObstacles(FVector2D(20.0f, 0.0f), 20.0f, Obstacles);
+	TestTrue("avoidance finds a clear point", LanWorldMotion::IsObstaclePositionClear(Escaped, 20.0f, Obstacles));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionPedestrianReactionTest, "LiveAtNine.World.Motion.PedestrianReaction", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionPedestrianReactionTest::RunTest(const FString& Parameters)
+{
+	TestTrue("scary event flees", LanWorldMotion::ChoosePedestrianReaction(FName(TEXT("ufo")), 500.0f) == LanWorldMotion::ELanPedestrianReaction::Flee);
+	TestTrue("cute event observes", LanWorldMotion::ChoosePedestrianReaction(FName(TEXT("cat")), 500.0f) == LanWorldMotion::ELanPedestrianReaction::Observe);
+	TestTrue("rain has its own reaction", LanWorldMotion::ChoosePedestrianReaction(FName(TEXT("rain")), 500.0f) == LanWorldMotion::ELanPedestrianReaction::Rain);
+	TestTrue("far pedestrians ignore event", LanWorldMotion::ChoosePedestrianReaction(FName(TEXT("hurricane")), 1801.0f) == LanWorldMotion::ELanPedestrianReaction::None);
+	return true;
+}
+
 #endif
