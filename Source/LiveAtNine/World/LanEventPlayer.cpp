@@ -28,9 +28,9 @@ namespace
 	const FName SinkholeId(TEXT("sinkhole"));
 	const FName UfoId(TEXT("ufo"));
 	const FName GiantCatId(TEXT("giantcat"));
-	const FName CatId(TEXT("cat"));
-	const FName ZoomPopId(TEXT("zoompop"));
-	const FName ExpertId(TEXT("expert"));
+	const FName CatBeatId(TEXT("cat"));
+	const FName ZoomPopBeatId(TEXT("zoompop"));
+	const FName ExpertBeatId(TEXT("expert"));
 
 	// "Cat on a roof": the cat sits on top of the Suburb shop (Tools/build_diorama.py, label ShopS). Keep in sync with that script.
 	const FVector CatRoofXY(2120.0f, 750.0f, 0.0f);
@@ -308,7 +308,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	{
 		ActiveCenter = *DistrictCenter;
 	}
-	if (Row.Id == CatId)
+	if (Row.Id == CatBeatId)
 	{
 		ActiveCenter = CatRoofXY;
 	}
@@ -341,8 +341,8 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 
 	// The Meshy / toy meshes have a centred pivot: lift the ones that stand on the street so they do not sink into the deck.
 	ActiveMeshLift = 0.0f;
-	ActiveGroundZ = Row.Id == CatId ? CatRoofTopZ : RoadDeckZ;
-	if (Row.Id == TrafficId || Row.Id == CrowdId || Row.Id == CatId || Row.Id == CatParadeId || Row.Id == GiantCatId || Row.Id == ZoomPopId || Row.Id == ExpertId)
+	ActiveGroundZ = Row.Id == CatBeatId ? CatRoofTopZ : RoadDeckZ;
+	if (Row.Id == TrafficId || Row.Id == CrowdId || Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId || Row.Id == ZoomPopBeatId || Row.Id == ExpertBeatId)
 	{
 		const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
 		ActiveMeshLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
@@ -801,7 +801,7 @@ void ALanEventPlayer::UpdatePattern()
 		}
 	}
 
-	if (ActiveRow.Id == CatId)
+	if (ActiveRow.Id == CatBeatId)
 	{
 		for (FTransform& Cat : FrameTransforms)
 		{
