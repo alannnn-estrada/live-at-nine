@@ -5,12 +5,15 @@
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
+#include "EngineUtils.h"
+#include "GameFramework/Actor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UI/LanUiMotion.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/LanAmbientMotion.h"
+#include "World/LanPedestrians.h"
 #include "World/LanWorldMotion.h"
 
 namespace
@@ -33,7 +36,7 @@ namespace
 	const FName ExpertBeatId(TEXT("expert"));
 
 	// "Cat on a roof": the cat sits on top of the Suburb shop (Tools/build_diorama.py, label ShopS). Keep in sync with that script.
-	const FVector CatRoofXY(2120.0f, 750.0f, 0.0f);
+	const FVector CatRoofXY(2120.0f, 560.0f, 0.0f);
 	constexpr float CatRoofTopZ = 380.0f;
 	constexpr float RoadDeckZ = 16.0f;
 
@@ -447,7 +450,12 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	if (Row.Id == TrafficId || Row.Id == CrowdId || Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId || Row.Id == ZoomPopBeatId || Row.Id == ExpertBeatId)
 	{
 		const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
-		ActiveMeshLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+		ActiveMeshLift = MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z;
+		if (Row.Id == CatBeatId)
+		{
+			const float CatLength = FMath::Max(MeshBounds.BoxExtent.X * 2.0f, MeshBounds.BoxExtent.Y * 2.0f);
+			ActiveShapeScale = 70.0f / FMath::Max(CatLength * PropScale, 1.0f);
+		}
 		if (Row.Id == ZoomPopBeatId)
 		{
 			ActiveShapeScale = 600.0f / FMath::Max(MeshBounds.BoxExtent.Z * 2.0f * PropScale, 1.0f);
@@ -496,6 +504,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	else if (Row.Id == ZoomPopBeatId)
 	{
 		SetPoolTint(ActivePool, FLinearColor(1.0f, 0.56f, 0.72f, 1.0f));
+	}
+	if (Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId)
+	{
+		ApplyTripoMaterial(ActivePool, TEXT("cat_walk"));
 	}
 	for (int32 Index = 0; Index < ActivePrimaryCount; ++Index)
 	{
@@ -574,9 +586,11 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			ActiveFizzAltPool->SetVisibility(true);
 		}
 	}
+	SetPedestrianFocus(true);
 
 	if (ActiveRow.Duration <= 0.0f)
 	{
+		SetPedestrianFocus(false);
 		ActivePool->SetVisibility(false);
 		if (ActiveAuxPool)
 		{
@@ -600,6 +614,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 
 void ALanEventPlayer::StopAll()
 {
+	SetPedestrianFocus(false);
 	RestoreLift();
 	bBeatActive = false;
 	SetActorTickEnabled(false);
@@ -652,6 +667,7 @@ void ALanEventPlayer::Tick(const float DeltaSeconds)
 	if (ActiveElapsed >= Duration)
 	{
 		const int32 FinishedBeat = ActiveBeatIndex;
+		SetPedestrianFocus(false);
 		RestoreLift();
 		ActivePool->SetVisibility(false);
 		if (ActiveAuxPool)
@@ -762,7 +778,7 @@ void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const
 		FTransform Transform = Transforms[Index];
 		Transform.SetTranslation(Transform.GetTranslation() + ActiveCenter);
 		Transform.SetScale3D(Transform.GetScale3D() * (PropScale * EventScale));
-		if (bApplyMeshLift && ActiveMeshLift > 0.0f)
+		if (bApplyMeshLift && !FMath::IsNearlyZero(ActiveMeshLift))
 		{
 			Transform.AddToTranslation(FVector(0.0f, 0.0f, ActiveGroundZ + ActiveMeshLift * Transform.GetScale3D().Z));
 		}
@@ -884,7 +900,30 @@ void ALanEventPlayer::UpdatePattern()
 		for (FTransform& Car : FrameTransforms)
 		{
 			Car.SetScale3D(Car.GetScale3D() * 0.45f);
+			if (!IsPropLocationClear(ActiveCenter + Car.GetLocation(), 115.0f))
+			{
+				Car.SetScale3D(FVector::ZeroVector);
+			}
 		}
+	}
+	else if (ActiveRow.Id == CatBeatId)
+	{
+		FrameTransforms.Reset();
+		FrameTransforms.SetNumUninitialized(1);
+		const float LoopRadius = FMath::Clamp(FMath::Max(Radius, 500.0f) * 0.22f, 120.0f, 220.0f);
+		const float CatTime = bReduceMotion ? 0.0f : ActiveElapsed * FMath::Max(Speed, 0.4f) * 0.45f;
+		const float Angle = CatTime;
+		const FVector2D LocalLocation(FMath::Cos(Angle) * LoopRadius, FMath::Sin(Angle) * LoopRadius * 0.55f);
+		const FVector2D Tangent(-FMath::Sin(Angle), FMath::Cos(Angle) * 0.55f);
+		const float Gait = bReduceMotion ? 0.0f : FMath::Sin(CatTime * UE_TWO_PI * 1.8f);
+		const bool bPause = !bReduceMotion && FMath::Fmod(ActiveElapsed, 8.0f) > 6.4f;
+		const float Bob = bPause ? 0.0f : Gait * 2.5f;
+		const float Squash = bPause ? 1.12f : 1.0f;
+		const FVector Scale(ActiveShapeScale * Squash, ActiveShapeScale * (bPause ? 0.94f : 1.0f), ActiveShapeScale * (bPause ? 0.86f : 1.0f));
+		FrameTransforms[0] = FTransform(
+			FRotator(bPause ? 4.0f : FMath::Sin(CatTime * 2.0f) * 3.0f,
+				FMath::RadiansToDegrees(FMath::Atan2(Tangent.Y, Tangent.X)), bPause ? 0.0f : Gait * 4.0f),
+			FVector(LocalLocation.X, LocalLocation.Y, Bob), Scale);
 	}
 	else if (ActiveRow.Id == CatParadeId)
 	{
@@ -973,13 +1012,6 @@ void ALanEventPlayer::UpdatePattern()
 		}
 	}
 
-	if (ActiveRow.Id == CatBeatId)
-	{
-		for (FTransform& Cat : FrameTransforms)
-		{
-			Cat.SetScale3D(Cat.GetScale3D() * 0.7f); // a roof cat should be a cat, not a monument
-		}
-	}
 	if (ActiveRow.Id == FlyingId && ActiveCount > 0)
 	{
 		// Debris: tumbling crates / planks (cube pool) and every third piece a barrel (cylinder pool).
@@ -1041,6 +1073,52 @@ void ALanEventPlayer::ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, co
 		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
 		Pool->SetMaterial(0, Material);
 	}
+}
+
+void ALanEventPlayer::ApplyTripoMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const
+{
+	UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
+	UTexture* Texture = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/Textures/T_%s.T_%s"), Kind, Kind, Kind));
+	if (Pool && Master && Texture)
+	{
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Master, Pool);
+		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
+		Pool->SetMaterial(0, Material);
+	}
+}
+
+void ALanEventPlayer::SetPedestrianFocus(const bool bActive) const
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (ULanPedestriansComponent* Pedestrians = It->FindComponentByClass<ULanPedestriansComponent>())
+		{
+			Pedestrians->SetEventFocus(ActiveCenter, ActiveRow.Id, bActive);
+		}
+	}
+}
+
+bool ALanEventPlayer::IsPropLocationClear(const FVector& Location, const float Radius) const
+{
+	if (!GetWorld())
+	{
+		return true;
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (const ULanPedestriansComponent* Pedestrians = It->FindComponentByClass<ULanPedestriansComponent>())
+		{
+			if (!Pedestrians->IsPropLocationClear(Location, Radius))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 void ALanEventPlayer::GatherLiftables()

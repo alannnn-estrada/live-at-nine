@@ -71,7 +71,7 @@ private:
 	int32 ActiveFizzCount = 0;
 	int32 ActiveFizzAltCount = 0;
 	float ActiveElapsed = 0.0f;
-	/** Distance from a centred (Meshy) mesh pivot down to its lowest point, in mesh units; > 0 only for events that stand on the ground. */
+	/** Signed distance from the mesh pivot to its lowest point, in mesh units, for exact grounding. */
 	float ActiveMeshLift = 0.0f;
 	float ActiveGroundZ = 16.0f; // top of the road deck, or the roof top for the cat
 	float ActiveShapeScale = 1.0f;
@@ -99,6 +99,9 @@ private:
 	void UpdateLift(const FVector& FunnelWorld, float EventScale);
 	void RestoreLift();
 	void ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const;
+	void ApplyTripoMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const;
+	void SetPedestrianFocus(bool bActive) const;
+	bool IsPropLocationClear(const FVector& Location, float Radius) const;
 	TArray<FTransform> FrameTransforms;
 	TArray<FTransform> AuxTransforms;
 	TArray<FTransform> FizzTransforms;

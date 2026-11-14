@@ -76,6 +76,94 @@ namespace LanWorldMotion
 		return FMath::Abs(CandidateX - VanCenterX) >= VehicleHalfLength + FMath::Max(VanHalfLength, 0.0f);
 	}
 
+	bool IsObstaclePositionClear(const FVector2D& Candidate, const float CandidateRadius,
+		const TArray<FLanObstacleCircle>& Obstacles)
+	{
+		if (!FMath::IsFinite(Candidate.X) || !FMath::IsFinite(Candidate.Y) || !FMath::IsFinite(CandidateRadius))
+		{
+			return false;
+		}
+
+		const float SafeRadius = FMath::Max(CandidateRadius, 0.0f);
+		for (const FLanObstacleCircle& Obstacle : Obstacles)
+		{
+			if ((Candidate - Obstacle.Center).SizeSquared()
+				< FMath::Square(SafeRadius + FMath::Max(Obstacle.Radius, 0.0f)))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	FVector2D AvoidObstacles(const FVector2D& Candidate, const float CandidateRadius,
+		const TArray<FLanObstacleCircle>& Obstacles)
+	{
+		if (IsObstaclePositionClear(Candidate, CandidateRadius, Obstacles))
+		{
+			return Candidate;
+		}
+
+		// Spawn-time only: a small deterministic search keeps the hot tick allocation-free.
+		const FVector2D Directions[] =
+		{
+			FVector2D(1.0f, 0.0f), FVector2D(-1.0f, 0.0f),
+			FVector2D(0.0f, 1.0f), FVector2D(0.0f, -1.0f),
+			FVector2D(0.7071f, 0.7071f), FVector2D(-0.7071f, 0.7071f),
+			FVector2D(0.7071f, -0.7071f), FVector2D(-0.7071f, -0.7071f)
+		};
+		for (int32 Ring = 1; Ring <= 4; ++Ring)
+		{
+			const float Distance = static_cast<float>(Ring) * 70.0f;
+			for (const FVector2D& Direction : Directions)
+			{
+				const FVector2D CandidateOffset = Candidate + Direction * Distance;
+				if (IsObstaclePositionClear(CandidateOffset, CandidateRadius, Obstacles))
+				{
+					return CandidateOffset;
+				}
+			}
+		}
+		return Candidate;
+	}
+
+	ELanPedestrianReaction ChoosePedestrianReaction(const FName EventId, const float Distance, const float Radius)
+	{
+		if (!FMath::IsFinite(Distance) || Distance > FMath::Max(Radius, 0.0f))
+		{
+			return ELanPedestrianReaction::None;
+		}
+		static const FName ScaryIds[] =
+		{
+			FName(TEXT("hurricane")), FName(TEXT("ufo")), FName(TEXT("giantcat")), FName(TEXT("flood")),
+			FName(TEXT("sinkhole")), FName(TEXT("fishrain")), FName(TEXT("flying")), FName(TEXT("blackout"))
+		};
+		for (const FName Id : ScaryIds)
+		{
+			if (EventId == Id)
+			{
+				return ELanPedestrianReaction::Flee;
+			}
+		}
+		if (EventId == FName(TEXT("rain")))
+		{
+			return ELanPedestrianReaction::Rain;
+		}
+		static const FName ObserveIds[] =
+		{
+			FName(TEXT("cat")), FName(TEXT("catparade")), FName(TEXT("zoompop")),
+			FName(TEXT("pigeons")), FName(TEXT("crowd"))
+		};
+		for (const FName Id : ObserveIds)
+		{
+			if (EventId == Id)
+			{
+				return ELanPedestrianReaction::Observe;
+			}
+		}
+		return ELanPedestrianReaction::None;
+	}
+
 	void BuildFunnelTransforms(const int32 Count, const float Radius, const float Height, const float Elapsed, const float AngularSpeed, const bool bFlying, const bool bReduceMotion, TArray<FTransform>& OutTransforms)
 	{
 		const int32 SafeCount = FMath::Max(Count, 0);
