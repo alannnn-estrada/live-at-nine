@@ -120,8 +120,70 @@ def build_city():
         if abs(abs(x) - 1500) < 300: continue
         mesh("lamp", f"Lamp{i}", x, -250 if i % 2 == 0 else 250, 90 if i % 2 == 0 else -90, 1.9)
 
+
+# ---- infill: dense rows of the same kit so the 7400 x 3900 deck reads as a city block, not a sparse model --------------------
+HOTSPOTS = [(0, 0), (-2400, 300), (-300, 700), (-300, -800), (-1000, -760), (2400, 200)]   # LanHotspot_* (click targets stay clear)
+KIND_SCALE = {"hq": 5.2, "tower": 5.4, "office2": 5.8, "office1": 4.6, "apartment": 4.2, "cafe": 4.2, "shop": 4.4,
+              "warehouse": 4.6, "house": 3.4, "containers": 4.6}
+ZONE_KINDS = {"harbor": ["warehouse", "shop", "cafe", "containers", "warehouse"],
+              "downtown": ["office1", "office2", "apartment", "hq", "tower", "shop", "cafe"],
+              "suburb": ["house", "cafe", "house", "shop", "apartment"]}
+
+def _unit(i, salt):
+    v = (i * 1103515245 + salt * 12345 + 977) & 0x7FFFFFFF
+    v ^= v >> 13; v = (v * 1274126177) & 0x7FFFFFFF
+    return (v & 0xFFFF) / 65535.0
+
+def build_infill():
+    for a in call(SC, "find_actors", {"name": "", "tag": "DioramaInfill", "collision_channels": []}) or []:
+        call(SC, "remove_from_scene", {"actor": a})
+    existing = []
+    for a in call(SC, "find_actors", {"name": "", "tag": "DioramaGen", "collision_channels": []}) or []:
+        lab = call(AC, "get_label", {"actor": a}) or ""
+        if lab.startswith("Diorama_Base") or lab.startswith("Lamp"):
+            continue
+        t = call(AC, "get_actor_transform", {"actor": a})
+        r = 230 if lab.startswith(("Tree", "Bench", "Fountain", "BusStop", "NewsVan")) else 330
+        existing.append((t["location"]["x"], t["location"]["y"], r))
+    def free(x, y, r):
+        if any(abs(x - hx) < 300 + r and abs(y - hy) < 300 + r for hx, hy in HOTSPOTS): return False
+        if any(abs(x - ex) < er + r and abs(y - ey) < er + r for ex, ey, er in existing): return False
+        return True
+    print('existing', len(existing))
+    placed = 0
+    i = 0
+    for y in (-1680, -980, 980, 1680):
+        for x in range(-3300, 3301, 700):
+            i += 1
+            x += (_unit(i, 1) - 0.5) * 120; y_ = y + (_unit(i, 2) - 0.5) * 80
+            if abs(abs(x) - 1500) < 560: continue
+            zone = "harbor" if x < -1700 else ("suburb" if x > 1700 else "downtown")
+            kinds = ZONE_KINDS[zone]
+            kind = kinds[int(_unit(i, 3) * len(kinds)) % len(kinds)]
+            if abs(y) > 1500 and kind in ("house",): kind = "apartment" if zone != "suburb" else "shop"
+            sc = KIND_SCALE[kind] * 0.78 * (0.9 + 0.2 * _unit(i, 4))   # filler buildings are smaller than the hero ones
+            if not free(x, y_, 290): continue
+            a = mesh(kind, f"Infill_{kind}_{i}", x, y_, 90 + (_unit(i, 5) - 0.5) * 16, sc, 20)
+            call(AC, "add_tag", {"actor": a, "tag": "DioramaInfill"})
+            existing.append((x, y_, 290)); placed += 1
+    # trees on the sidewalk strips between the buildings
+    for j in range(-8, 9):
+        for sy in (-520, 520):
+            x = j * 410 + (_unit(j + 40, sy) - 0.5) * 100
+            if abs(abs(x) - 1500) < 330 or _unit(j + 60, sy + 7) > 0.45: continue
+            if not free(x, sy, 120): continue
+            kind = "tree_big" if _unit(j + 7, sy) > 0.5 else "tree_small"
+            a = mesh(kind, f"InfillTree_{j}_{sy}", x, sy, _unit(j, sy) * 360, 3.0 if kind == "tree_big" else 2.6)
+            call(AC, "add_tag", {"actor": a, "tag": "DioramaInfill"})
+            existing.append((x, sy, 120)); placed += 1
+    print("infill placed", placed)
+
 if __name__ == "__main__":
-    clean()
-    build_base()
-    build_city()
+    if len(sys.argv) > 1 and sys.argv[1] == "infill":
+        build_infill()
+    else:
+        clean()
+        build_base()
+        build_city()
+        build_infill()
     print("done")

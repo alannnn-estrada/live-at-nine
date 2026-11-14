@@ -11,8 +11,8 @@ class UStaticMesh;
 namespace LanCitySprawl
 {
 	constexpr int32 MaxInstanceBudget = 4000;
-	constexpr float BoardHalfExtentX = 3950.0f; // 3800 uu board half-width plus the 400 uu clear margin.
-	constexpr float BoardHalfExtentY = 2200.0f; // 2000 uu board half-depth plus the 400 uu clear margin.
+	constexpr float BoardHalfExtentX = 3800.0f; // board half-width: the city blocks start right at the board edge (no empty moat).
+	constexpr float BoardHalfExtentY = 2000.0f; // board half-depth.
 
 	LIVEATNINE_API TArray<FIntPoint> BuildBlockGrid(float ExtentUU, float BlockSize, float StreetWidth);
 	LIVEATNINE_API FVector2D BlockCenter(const FIntPoint& Grid, float BlockSize, float StreetWidth);
@@ -44,7 +44,7 @@ public:
 	float BlockSize = 800.0f;
 
 	UPROPERTY(EditAnywhere, Category = "City Sprawl", meta = (ClampMin = "80.0"))
-	float StreetWidth = 360.0f;
+	float StreetWidth = 400.0f; // block 800 + street 400 = 1200 cell: the first block row/column ends up flush with the board edge
 
 	UPROPERTY(EditAnywhere, Category = "City Sprawl", meta = (ClampMin = "1000.0"))
 	float FarCullDistance = 45000.0f;

@@ -3,6 +3,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -11,6 +13,7 @@ namespace
 	constexpr float RoadTopZ = 2.0f;
 	constexpr float MeshHalfHeight = 95.0f;
 	constexpr float RoadHeight = 6.0f;
+	constexpr int32 FirstBoxRing = 2; // ring 1 keeps the detailed Meshy kit; from ring 2 on, facade boxes (detailed meshes turn into black blobs there)
 	constexpr float GroundHeight = 8.0f;
 	constexpr float BoardClearHalfX = LanCitySprawl::BoardHalfExtentX;
 	constexpr float BoardClearHalfY = LanCitySprawl::BoardHalfExtentY;
@@ -40,7 +43,7 @@ namespace
 namespace LanCitySprawl
 {
 	// Tall meshes scaled up can overhang their block by ~170 uu: keep that much extra clear of the board.
-	static constexpr float BuildingOverhang = 200.0f;
+	static constexpr float BuildingOverhang = 0.0f; // the grid is aligned so the first block row sits flush with the board edge
 
 	TArray<FIntPoint> BuildBlockGrid(const float ExtentUU, const float BlockSize, const float StreetWidth)
 	{
@@ -231,7 +234,20 @@ UInstancedStaticMeshComponent* ALanCitySprawl::GetBuildingComponent(const FName&
 	}
 
 	const FName ComponentName = FName(*FString::Printf(TEXT("Sprawl_%s_%s"), bFarRing ? TEXT("Far") : TEXT("Near"), *Kind.ToString()));
-	Components[KindIndex] = CreateComponent(ComponentName, Mesh, nullptr, !bFarRing);
+	// The Meshy material instances parent the engine M_GLTF, which cannot be used with instanced meshes (default grey material).
+	// Re-skin with the project's M_MeshyTex + the kind's own base-colour texture.
+	UMaterialInterface* Skin = nullptr;
+	if (UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex")))
+	{
+		const FString KindName = Kind.ToString();
+		if (UTexture* Texture = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/_Game/ThirdParty/Meshy/city_%s/Textures/city_%s_texture_0.city_%s_texture_0"), *KindName, *KindName, *KindName)))
+		{
+			UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Master, this);
+			Dynamic->SetTextureParameterValue(TEXT("Tex"), Texture);
+			Skin = Dynamic;
+		}
+	}
+	Components[KindIndex] = CreateComponent(ComponentName, Mesh, Skin, !bFarRing);
 	return Components[KindIndex];
 }
 
@@ -303,9 +319,9 @@ void ALanCitySprawl::AddMesh(const FName& Kind, const FVector2D& Center, const f
 	{
 		return;
 	}
-	if (Ring >= 2)
+	if (Ring >= FirstBoxRing)
 	{
-		// Past the nearest ring only flat-coloured boxes: detailed meshes turn into black blobs under the outline post-process.
+		// Past the middle ring only facade boxes (windows from M_Facade): small detailed meshes turn into black blobs under the outline post-process.
 		if (Kind == FName(TEXT("tree_big")) || Kind == FName(TEXT("tree_small")) || Kind == FName(TEXT("bench")) || Kind == FName(TEXT("fountain")))
 		{
 			return;
@@ -382,7 +398,8 @@ void ALanCitySprawl::BuildBuildings()
 			continue;
 		}
 
-		static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("office1"), TEXT("office2"), TEXT("house") };
+		// Ring 1 continues the board with the same low-rise kit (offices/towers stay in the facade-box skyline behind).
+		static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("house"), TEXT("shop"), TEXT("cafe") };
 		static const FName MidKinds[] = { TEXT("apartment"), TEXT("office1"), TEXT("office2"), TEXT("hq"), TEXT("tower") };
 		static const FName FarKinds[] = { TEXT("tower"), TEXT("hq"), TEXT("office1"), TEXT("office2"), TEXT("apartment") };
 		const FName* Kinds = Ring <= 1 ? NearKinds : Ring <= 3 ? MidKinds : FarKinds;
@@ -394,7 +411,7 @@ void ALanCitySprawl::BuildBuildings()
 		float ZScale = 4.0f;
 		if (Ring <= 1)
 		{
-			XYScale = FMath::Lerp(4.0f, 6.0f, Variety);
+			XYScale = FMath::Lerp(3.2f, 4.0f, Variety);
 			ZScale = XYScale * FMath::Lerp(0.95f, 1.05f, UnitFromHash(Seed, Cell, 2));
 		}
 		else if (Ring <= 3)
@@ -408,7 +425,8 @@ void ALanCitySprawl::BuildBuildings()
 			ZScale = LanCitySprawl::TowerHeightScale(Ring) + FMath::Lerp(-0.75f, 0.75f, UnitFromHash(Seed, Cell, 2));
 		}
 
-		const float BaseYaw = FMath::Abs(Center.X) > FMath::Abs(Center.Y) ? 90.0f : 0.0f;
+		// Ring 1 faces the Recon/Broadcast camera like the board buildings (yaw 90), so its walls are lit instead of a dark backside.
+		const float BaseYaw = (Ring <= 1 || FMath::Abs(Center.X) > FMath::Abs(Center.Y)) ? 90.0f : 0.0f;
 		const float YawJitter = UnitFromHash(Seed, Cell, 3) < 0.5f ? -1.0f : 1.0f;
 		AddMesh(Kind, Center, BaseYaw + YawJitter * FMath::Lerp(0.0f, 5.0f, UnitFromHash(Seed, Cell, 4)),
 			FVector(XYScale, XYScale, ZScale), Ring);
@@ -427,12 +445,30 @@ void ALanCitySprawl::BuildSprawl()
 	}
 
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	// Skyline boxes get a procedural window facade (M_Facade, params Tint = wall colour); palette tints only.
+	UMaterialInterface* Facade = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_Facade.M_Facade"));
+	static const FLinearColor FacadeTints[] =
+	{
+		FLinearColor(0.201f, 0.262f, 1.0f, 1.0f), // periwinkle #7C8CFF
+		FLinearColor(0.42f, 0.66f, 0.52f, 1.0f),  // ground green, darker step
+		FLinearColor(0.95f, 0.80f, 0.60f, 1.0f),  // warm cream
+	};
 	static const TCHAR* SkylineMaterials[] = { TEXT("MI_Periwinkle"), TEXT("MI_GroundDark"), TEXT("MI_Ground") };
 	SkylineBoxComponents.Reset();
-	for (const TCHAR* MaterialName : SkylineMaterials)
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(SkylineMaterials); ++Index)
 	{
-		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/_Game/Core/Materials/%s.%s"), MaterialName, MaterialName));
-		SkylineBoxComponents.Add(CreateComponent(*FString::Printf(TEXT("SprawlSkyline_%s"), MaterialName), Cube, Material, false));
+		UMaterialInterface* Material = nullptr;
+		if (Facade)
+		{
+			UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Facade, this);
+			Dynamic->SetVectorParameterValue(TEXT("Tint"), FacadeTints[Index]);
+			Material = Dynamic;
+		}
+		else
+		{
+			Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/_Game/Core/Materials/%s.%s"), SkylineMaterials[Index], SkylineMaterials[Index]));
+		}
+		SkylineBoxComponents.Add(CreateComponent(*FString::Printf(TEXT("SprawlSkyline_%d"), Index), Cube, Material, false));
 	}
 	UMaterialInterface* Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/MI_Sand.MI_Sand"));
 	GroundComponent = CreateComponent(TEXT("SprawlGround"), Cube, Sand, false);

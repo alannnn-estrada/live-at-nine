@@ -933,22 +933,17 @@ UWidget* ULanEditScreen::BuildContent()
 	AddV(SpiceCol, SpiceBox);
 	UHorizontalBox* Cards = W<UHorizontalBox>();
 	AddH(Cards, HandCol, FMargin(0.f, 0.f, 24.f, 0.f), true, VAlign_Top);
-	AddH(Cards, Sized(SpiceCol, 400.f), FMargin(0.f), false, VAlign_Top);
-	AddV(V, Cards);
-
 	HandSignature.Reset(); // force a hand rebuild on next Refresh
 	TutorialRoot = nullptr;
-	if (!Tutorial || !Tutorial->bPending)
+	if (Tutorial && Tutorial->bPending)
 	{
-		return ScreenFrame(Sized(V, 1500.f), 0.70f);
+		// In-flow, in the right-hand column under the spice cards (never an overlay): the hand WrapBox keeps its own
+		// width, so the tutorial can never cover a card whatever the hand size or aspect ratio.
+		AddV(SpiceCol, BuildTutorial(), FMargin(0.f, 12.f, 0.f, 0.f));
 	}
-	// Tutorial lives in the 1500-wide content column, bottom-right: it sits beside the hand cards (a row holds 5, the
-	// 6th+ wrap to a second row on the left), clear of headers, slots, chips, preview bar and Go Live.
-	// ponytail: assumes no spice cards (Day 1 only); with spice the 400px spice column would be covered.
-	UOverlay* Content = W<UOverlay>();
-	AddO(Content, V);
-	AddO(Content, BuildTutorial(), HAlign_Right, VAlign_Bottom);
-	return ScreenFrame(Sized(Content, 1500.f), 0.70f);
+	AddH(Cards, Sized(SpiceCol, 400.f), FMargin(0.f), false, VAlign_Top);
+	AddV(V, Cards);
+	return ScreenFrame(Sized(V, 1500.f), 0.70f);
 }
 
 UWidget* ULanEditScreen::BuildTutorial()
@@ -964,19 +959,17 @@ UWidget* ULanEditScreen::BuildTutorial()
 	UVerticalBox* Left = W<UVerticalBox>();
 	AddV(Left, TutorialPips, FMargin(0.f, 0.f, 0.f, 6.f));
 	AddV(Left, TutorialText);
-	UVerticalBox* Btns = W<UVerticalBox>();
-	AddV(Btns, Next, FMargin(0.f, 0.f, 0.f, 8.f));
-	AddV(Btns, Skip);
-	UHorizontalBox* Row = W<UHorizontalBox>();
-	AddH(Row, Left, FMargin(0.f, 0.f, 20.f, 0.f), true);
-	AddH(Row, Btns);
+	UVerticalBox* Btns = W<UVerticalBox>(); // stacked: "Skip tutorial" (and its Spanish text) never runs past the panel
+	AddV(Btns, Next, FMargin(0.f, 0.f, 0.f, 8.f), false, HAlign_Left);
+	AddV(Btns, Skip, FMargin(0.f), false, HAlign_Left);
+	AddV(Left, Btns, FMargin(0.f, 10.f, 0.f, 0.f));
+	UWidget* Row = Left;
 
 	const FLinearColor& Outline = Cream();
 	UBorder* P = Panel(Row, Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, FMargin(18.f, 14.f));
 	P->SetBrush(Box(Tint(Ink(), Shadow(), 0.2f), 16.f, 4.f, &Outline));
 	P->SetVisibility(ESlateVisibility::SelfHitTestInvisible); // panel body lets clicks through; the two buttons stay clickable
-	// 5 cards leave 590 layout px to the right of the hand; text wraps to 2 lines at this width.
-	USizeBox* Box_ = Sized(P, 580.f);
+	USizeBox* Box_ = Sized(P, 400.f);
 	Box_->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	TutorialRoot = W<UBorder>();
 	TutorialRoot->SetBrush(FSlateNoResource());

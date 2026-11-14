@@ -96,7 +96,7 @@ namespace LanWorldMotion
 			const FVector Location = BaseWander + AxisSway + FVector(FMath::Cos(Angle) * DebrisRadius, FMath::Sin(Angle) * DebrisRadius, Z);
 
 			const float Wisp = FMath::Lerp(0.55f, 1.25f, LayerAlpha); // wisps grow with height so the cone stays solid
-			FVector Scale(Wisp, Wisp, Wisp * 0.4f);
+			FVector Scale(Wisp, Wisp, Wisp * 0.8f); // puffy lumps, not flat discs
 			FRotator Rotation = FRotator::ZeroRotator;
 			if (bDebris)
 			{

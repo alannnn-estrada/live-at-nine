@@ -64,6 +64,7 @@ private:
 	int32 ActiveCount = 0;
 	int32 ActivePrimaryCount = 0;
 	int32 ActiveDarkCount = 0;
+	int32 ActiveAuxCount = 0;
 	float ActiveElapsed = 0.0f;
 	bool bBeatActive = false;
 	TArray<FTransform> FrameTransforms;
@@ -72,6 +73,9 @@ private:
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey, UStaticMesh* Mesh);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
 	void ApplyToneTint(UInstancedStaticMeshComponent* Pool, ETone Tone) const;
+	/** Composite props are authored in world units; ApplyTransforms multiplies by PropScale, so divide it out first. */
+	void UnscaleProps(TArray<FTransform>& Transforms) const;
+	void SetPoolTint(UInstancedStaticMeshComponent* Pool, const FLinearColor& Color) const;
 	void ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, float EventScale, bool bMarkRenderStateDirty) const;
 	void UpdatePattern();
 	void ApplyCameraShake() const;
