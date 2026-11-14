@@ -142,3 +142,10 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Crew clearance.** Pedestrians now treat the reporter, the cameraman, the interviewee and the walk-in path as obstacles, the crew stands 700 units from the event focus, and the event props are hidden while the street or studio camera is on, so a marching crowd cannot walk through the interview.
 - **Voices.** Cue timing used fixed seconds while the clips had their own lengths. Each cue now lasts its clip plus a pause, and the anchor line plays in full before the expert or the interviews start.
 - **Leftovers.** Two grey stand-in cubes in the street (trust signs) and a coral box (a microphone stand-in) are gone.
+
+## Extra: standing reporters, no box, steadier walkers (Nov 14)
+- **Fourth playtest.** The street reporter looked like he was lying down, the walkers seemed to glitch while walking, and an orange box sat in the road.
+- **Upright crew.** The reporter, cameraman and interviewee were rotated to look at a camera 260 to 900 units above them, which tilted the models onto their backs. Characters now use the yaw only.
+- **The box.** It was the coral microphone stand-in. The reporter model already holds a microphone, so the box component is removed from the code.
+- **Walkers.** The obstacle code searched for a free spot in 70-unit rings every frame, so a walker touching the crew circle could jump sideways and back. It now pushes out of the obstacle continuously.
+- **Checked.** The suite passes (58 of 58) and a 16-shot unpackaged playthrough shows the upright reporter and clean interviews. The walking fix is checked only by the tests, not yet by eye on a phone.

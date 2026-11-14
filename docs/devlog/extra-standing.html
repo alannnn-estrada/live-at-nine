@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Standing reporters, no box</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: standing reporters, no box, steadier walkers (Nov 14)</h2>
+<ul><li>
+<strong>Fourth playtest.</strong> The street reporter looked like he was lying down, the walkers seemed to glitch while walking, and an orange box sat in the road.
+</li><li>
+<strong>Upright crew.</strong> The reporter, cameraman and interviewee were rotated to look at a camera 260 to 900 units above them, which tilted the models onto their backs. Characters now use the yaw only.
+</li><li>
+<strong>The box.</strong> It was the coral microphone stand-in. The reporter model already holds a microphone, so the box component is removed from the code.
+</li><li>
+<strong>Walkers.</strong> The obstacle code searched for a free spot in 70-unit rings every frame, so a walker touching the crew circle could jump sideways and back. It now pushes out of the obstacle continuously.
+</li><li>
+<strong>Checked.</strong> The suite passes (58 of 58) and a 16-shot unpackaged playthrough shows the upright reporter and clean interviews. The walking fix is checked only by the tests, not yet by eye on a phone.
+</li></ul></main></body></html>
