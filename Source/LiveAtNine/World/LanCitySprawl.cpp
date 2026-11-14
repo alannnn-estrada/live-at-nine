@@ -39,6 +39,9 @@ namespace
 
 namespace LanCitySprawl
 {
+	// Tall meshes scaled up can overhang their block by ~170 uu: keep that much extra clear of the board.
+	static constexpr float BuildingOverhang = 200.0f;
+
 	TArray<FIntPoint> BuildBlockGrid(const float ExtentUU, const float BlockSize, const float StreetWidth)
 	{
 		TArray<FIntPoint> Grid;
@@ -53,7 +56,7 @@ namespace LanCitySprawl
 				const FVector2D Center = BlockCenter(Cell, BlockSize, StreetWidth);
 				if (FMath::Abs(Center.X) <= ExtentUU + BlockHalfExtent.X
 					&& FMath::Abs(Center.Y) <= ExtentUU + BlockHalfExtent.Y
-					&& !IsBoardOverlap(Center, BlockHalfExtent))
+					&& !IsBoardOverlap(Center, BlockHalfExtent + FVector2D(BuildingOverhang)))
 				{
 					Grid.Add(Cell);
 				}

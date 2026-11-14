@@ -393,7 +393,7 @@ void ULanUiManager::PresentIntro(int32 DayIndex)
 	UsedChat.Reset();
 	SetMeter(0.f);
 	ClearChat();
-	SetTicker(FText::Format(INVTEXT("{0} - {1}"), LanText::T(FName("ui.broadcast.live_report")), Name));
+	SetTicker(FText::Format(LanText::T(FName("ui.broadcast.ticker_fmt")), LanText::T(FName("ui.broadcast.live_report")), Name));
 	SetHeadline(LanText::T(IntroKey));
 
 	Pending.bIntro = true;

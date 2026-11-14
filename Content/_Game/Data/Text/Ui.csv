@@ -52,6 +52,7 @@ ui.seg.thrill,Thrill-seekers,Adrenalina
 ui.broadcast.rating,RATING,RATING
 ui.broadcast.speed,{0}x,{0}x
 ui.broadcast.live_report,LIVE REPORT,REPORTE EN VIVO
+ui.broadcast.ticker_fmt,{0} - {1},{0} - {1}
 ui.broadcast.skip,Skip,Saltar
 ui.debrief.title,Day {0} report,Informe del día {0}
 ui.debrief.rating,Rating,Rating

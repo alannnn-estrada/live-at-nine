@@ -66,6 +66,7 @@ Every string the UI shows. Main turns this into `Content/_Game/Data/Text/Ui.csv`
 | ui.broadcast.speed | {0}x |
 | ui.broadcast.skip | Skip |
 | ui.broadcast.live_report | LIVE REPORT (reporter badge + intro ticker) |
+| ui.broadcast.ticker_fmt | intro ticker format, {0} = live report label, {1} = reporter name |
 | reporter.<1-7>.name / .intro | Reporter name / intro line (Reporter.csv) |
 | ui.debrief.title | Day {0} report |
 | ui.debrief.rating | Rating |
