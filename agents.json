@@ -191,7 +191,8 @@
       "role": "agents/world.md",
       "owns": [
         "Source/*/World/LanCitySprawl*",
-        "Source/*/World/LanReconPawn*"
+        "Source/*/World/LanReconPawn*",
+        "Source/*/World/LanStudio*"
       ],
       "chain": [
         {

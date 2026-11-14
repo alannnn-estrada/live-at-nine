@@ -1,0 +1,16 @@
+# T55 News studio set with anchor, expert, street reporter and crew (agent: world2; run AFTER T50, same files area)
+Owns: `Source/*/World/LanStudio*` (new), `Source/*/World/LanReconPawn*`, `Source/*/World/LanCitySprawl*`.
+
+Implement `ALanStudio : AActor, ILanBroadcastStage` (see `Source/LiveAtNine/Core/LanBroadcastStage.h`, docs/CONTRACTS.md "Studio broadcast v1").
+Playtest feedback: the news must look like a TV newscast, with presenters that move like people (gestures), not a floating caption.
+
+1. **Set** (built in C++ from palette-material boxes, no editor assets): a studio far from the city at about (60000, 0, 0) (outside the far-cull of the sprawl; check `LanCitySprawl` extents), a floor, a curved navy backdrop wall with a big glowing "LIVE AT NINE" panel (use a plain emissive box strip; no text rendering needed, the UI shows the logo), an anchor desk (cream, coral stripe), a second small desk or chair for the expert, warm 2-3 point/rect lights local to the set (no shadows beyond one key light; iGPU target).
+2. **Characters** (soft `LoadObject`, fall back to a capsule+sphere stand-in if missing; static meshes, so all animation is procedural on the actor transform, per character): `/Game/_Game/ThirdParty/Tripo/<name>/StaticMeshes/<name>.<name>` with names `anchor` (behind the desk), `expert` (second seat), `reporter`, `cameraman` (street), and the passers-by reuse `person_walk` / `person_phone` / `person_sit` tinted differently. Bottom on the ground via bounds. While `SetSpeaker(X, true)`: that character nods (pitch +-5 deg at ~1.6 Hz), leans toward the camera slowly, sways, and every 2-3 s does a bigger "emphasis" (lean + quick bounce); when not speaking: slow breathing sway; the others glance (small yaw toward the speaker). Reduce Motion: no sway.
+3. **Cameras** (use `ALanReconPawn`'s camera: add a `BeginFreeShot(FVector Location, FRotator Rotation, float FovDegrees, float BlendSeconds)` / `EndFreeShot()` pair there; keep every existing recon/broadcast function intact):
+   - `CutToStudio(false)`: medium shot on the anchor with a slow push-in (FOV 55 -> 48 over the shot). `CutToStudio(true)`: close-up on the expert with the anchor out of frame, then a gentle zoom.
+   - `CutToStreet(Focus, Passerby)`: the reporter and cameraman placed on the sidewalk near `Focus` (snap to the avenue sidewalk, y = +-230), camera at head height 3/4 shot on the reporter with the event/city behind; with `Passerby >= 0` show passer-by `i` next to the reporter (reporter and passer-by face each other, mic toward them) and push in on them.
+   - `CutToCity()`: restore the normal camera, hide street characters (studio can stay hidden too).
+   - Quick cut (<= 0.25 s fade/blend); Reduce Motion: hard cut.
+4. A pure helper for the nod/lean waveform with an automation test in your own test file.
+5. Placement: `ALanGameMode` (gameplay, parallel task T54) finds the actor of class `ALanStudio` in the level; if none exists it must spawn nothing and continue. So make `ALanStudio` constructible by `SpawnActor` with defaults (main will also place one in `L_Fernwick`).
+You cannot build; read carefully. Report: files changed, API details gameplay needs (if anything beyond the interface), what main must verify in PIE.

@@ -107,3 +107,10 @@ The runtime reads `Content/_Game/Data` CSVs from disk. Shipping must stage `_Gam
 
 ### Voice lines  (owner: main)  v1
 `ULanUiManager::OnVoiceLine(FName TextKey)` fires once per spoken line: `reporter.N.intro` (broadcast intro, N = day reporter), `event.<id>.anchor` or `anchor.generic.N` per beat. Audio plays `/Game/_Game/Audio/Voice/SW_voice_<en|es>_<key with . -> _>`; missing `es` falls back to `en`; missing both is silent (logged). Music ducks while a line plays.
+
+### Studio broadcast  (owner: main)  v1
+Interface `ILanBroadcastStage` in `Source/LiveAtNine/Core/LanBroadcastStage.h` (gameplay owns the file, `ALanStudio` in world2's `World/LanStudio*` implements it): `CutToStudio(bool bExpertOnCamera)`, `CutToStreet(FVector EventFocus, int32 PasserbyIndex)`, `CutToCity()`, `SetSpeaker(ELanStageSpeaker, bool bTalking)`. `ALanGameMode` (gameplay) sequences the newscast: studio open -> street reporter intro -> 3 beats (`expert` beat = studio close-up of the expert, `crowd` beat = three street interviews) -> studio outro with a joke -> Debrief. Every call is null-safe when no `ALanStudio` is in the level.
+`ULanUiManager::SpeakLine(FName TextKey, ELanStageSpeaker, float Seconds = 0)` (ui): lower-third + `OnVoiceLine(TextKey)`; the audio subsystem plays `SW_voice_<lang>_<key>` as in "Voice lines".
+Text keys (content, en+es): `studio.anchor.name`, `studio.expert.1..6.name|title|line` (the `line` key is `expert.1..6.line`), `studio.open.1..7`, `studio.outro.1..6`, `event.<id>.outro`, `reporter.ask.1..6`, `street.1..12`, `studio.label.anchor|expert|reporter|passerby`.
+Tuning (optional keys, gameplay): `StudioOpenSeconds` 6, `StudioOutroSeconds` 9.
+Models (main, Tripo, imported to `/Game/_Game/ThirdParty/Tripo/<name>/StaticMeshes/<name>.<name>`): `cat_walk`, `person_walk`, `person_phone`, `person_sit`, `anchor`, `expert`, `reporter`, `cameraman`, `soda_can`. Consumers soft-load them and fall back to primitives.
