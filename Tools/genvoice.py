@@ -17,6 +17,21 @@ STUDIO_ANCHOR_VOICE = "Daniel"
 PRICE_PER_1000_CHARS = 0.10
 ROOT = Path(__file__).resolve().parent.parent
 
+EXPERT_VOICES = ["Bill", "George", "Callum", "Alice", "Matilda", "Will"]
+STREET_VOICES = ["Liam", "Charlotte", "River", "Chris", "Eric", "Lily", "Roger", "Aria", "Will", "Matilda", "Callum", "Sarah"]
+STREET_REPORTER_VOICE = "Aria"
+
+def voice_for(key):
+    """Different speakers must sound different: experts, passers-by and the street reporter get their own stock voices."""
+    parts = key.split(".")
+    if parts[0] == "expert" and len(parts) == 3 and parts[1].isdigit():
+        return EXPERT_VOICES[(int(parts[1]) - 1) % len(EXPERT_VOICES)]
+    if parts[0] == "street" and len(parts) == 2 and parts[1].isdigit():
+        return STREET_VOICES[(int(parts[1]) - 1) % len(STREET_VOICES)]
+    if key.startswith("reporter.ask."):
+        return STREET_REPORTER_VOICE
+    return REPORTER_VOICES.get(key.split(".intro")[0], STUDIO_ANCHOR_VOICE)
+
 def api(url, key, method="GET", payload=None):
     data = None if payload is None else json.dumps(payload).encode()
     req = Request(url, data=data, method=method, headers={"Authorization": f"Key {key}", "Content-Type": "application/json"})
@@ -61,7 +76,7 @@ def main():
     out_dir = ROOT / "RawAssets/fal_audio/voice"; out_dir.mkdir(parents=True, exist_ok=True)
     jobs, total = [], 0
     for key, en, es in rows():
-        voice = REPORTER_VOICES.get(key.split(".intro")[0], STUDIO_ANCHOR_VOICE)
+        voice = voice_for(key)
         for lang, text in (("en", en), ("es", es)):
             if args.lang and lang != args.lang or args.only and args.only not in key:
                 continue
