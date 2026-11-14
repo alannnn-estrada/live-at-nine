@@ -198,6 +198,79 @@ namespace
 		}
 	}
 
+	void BuildTrafficTransforms(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion,
+		TArray<float>& OccupiedX, TArray<FTransform>& Out)
+	{
+		Out.Reset();
+		Out.SetNumUninitialized(FMath::Max(Count, 0));
+		OccupiedX.Reset();
+		OccupiedX.Reserve(FMath::Max(Count, 0));
+		const float Spacing = 380.0f;
+		const float LineLength = FMath::Max(FMath::Max(Radius * 2.0f, 760.0f), (Count - 1) * Spacing + Spacing);
+		const float MotionTime = bReduceMotion ? 0.0f : Elapsed;
+		for (int32 Index = 0; Index < Out.Num(); ++Index)
+		{
+			const float Lane = (Index & 1) == 0 ? -55.0f : 55.0f;
+			const float Direction = Lane < 0.0f ? 1.0f : -1.0f;
+			const float Base = -LineLength * 0.5f + Index * Spacing;
+			float Candidate = WrapPositive(Base + Direction * MotionTime * FMath::Max(Speed, 0.1f) * 110.0f + LineLength * 0.5f, LineLength) - LineLength * 0.5f;
+			bool bPlaced = false;
+			for (int32 Attempt = 0; Attempt <= Count + 1; ++Attempt)
+			{
+				if (LanWorldMotion::IsTrafficPositionClear(Candidate, Spacing, OccupiedX))
+				{
+					bPlaced = true;
+					break;
+				}
+				Candidate += Direction * Spacing;
+			}
+
+			if (!bPlaced)
+			{
+				Out[Index] = FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector);
+				continue;
+			}
+
+			OccupiedX.Add(Candidate);
+			const float Bob = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 4.0f + Index * 0.8f) * 4.0f;
+			Out[Index] = FTransform(FRotator(0.0f, Direction > 0.0f ? 0.0f : 180.0f, 0.0f), FVector(Candidate, Lane, Bob), FVector::OneVector);
+		}
+	}
+
+	void BuildCatParadeTransforms(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Out)
+	{
+		Out.Reset();
+		Out.SetNumUninitialized(FMath::Max(Count, 0));
+		const float LineLength = FMath::Max(Radius * 2.0f, 900.0f);
+		const float Spacing = LineLength / FMath::Max(Count, 1);
+		const float MotionTime = bReduceMotion ? 0.0f : Elapsed;
+		for (int32 Index = 0; Index < Out.Num(); ++Index)
+		{
+			const float X = WrapPositive(MotionTime * FMath::Max(Speed, 0.1f) * 110.0f + Index * Spacing + Radius, LineLength) - Radius;
+			const float Gait = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * UE_TWO_PI * 3.0f + Index * 0.7f);
+			const bool bHop = StableUnit(Index, 0xCA7u) > 0.82f;
+			const float Hop = bReduceMotion || !bHop ? 0.0f : FMath::Max(0.0f, FMath::Sin(MotionTime * UE_TWO_PI * 1.2f + Index)) * 20.0f;
+			Out[Index] = FTransform(FRotator(bReduceMotion ? 0.0f : Gait * 4.0f, 0.0f, 0.0f),
+				FVector(X, (Index & 1) == 0 ? -35.0f : 35.0f, bReduceMotion ? 0.0f : Gait * 5.0f + Hop), FVector::OneVector);
+		}
+	}
+
+	void BuildFizzTransforms(const int32 Count, const float Elapsed, const bool bReduceMotion, const bool bTeal, TArray<FTransform>& Out)
+	{
+		Out.Reset();
+		Out.SetNumUninitialized(FMath::Max(Count, 0));
+		const float Burst = bReduceMotion ? 0.0f : FMath::Clamp((Elapsed - 0.65f) / 1.25f, 0.0f, 1.0f);
+		for (int32 Index = 0; Index < Out.Num(); ++Index)
+		{
+			const float Phase = StableUnit(Index, bTeal ? 0x7EA1u : 0xF177u) * UE_TWO_PI;
+			const float Radius = Burst * (35.0f + StableUnit(Index, 0xBEEFu) * 100.0f);
+			const float Height = Burst * (180.0f + StableUnit(Index, 0xCAFEu) * 260.0f) - Burst * Burst * 420.0f;
+			const FVector Location(FMath::Cos(Phase) * Radius, FMath::Sin(Phase) * Radius, 280.0f + Height);
+			const float Size = Burst <= 0.0f ? 0.0f : 0.08f + StableUnit(Index, 0x51u) * 0.05f;
+			Out[Index] = FTransform(FRotator::ZeroRotator, Location, FVector(Size));
+		}
+	}
+
 	void BuildStompTransforms(const FName Id, const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Out)
 	{
 		Out.Reset();
@@ -267,6 +340,9 @@ ALanEventPlayer::ALanEventPlayer()
 	}
 	FrameTransforms.Reserve(512);
 	AuxTransforms.Reserve(6);
+	FizzTransforms.Reserve(20);
+	FizzAltTransforms.Reserve(20);
+	TrafficOccupiedX.Reserve(64);
 
 	// Same x as the district hotspots / buildings of the diorama (Tools/build_diorama.py): an event must play over its own district.
 	DistrictCenters.Add(TEXT("Harbor"), FVector(-2400.0f, 0.0f, 0.0f));
@@ -286,6 +362,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActiveDarkCount = Row.Id == HurricaneId && ActiveCount > 0 ? FMath::Min(6, FMath::Max(1, ActiveCount / 12)) : 0;
 	ActivePrimaryCount = ActiveCount - ActiveDarkCount;
 	ActiveAuxCount = ActiveDarkCount;
+	ActiveFizzCount = 0;
+	ActiveFizzAltCount = 0;
+	ActiveShapeScale = 1.0f;
+	ActiveFizzAltPool = nullptr;
 	if (Row.Id == PigeonsId)
 	{
 		ActiveCount = FMath::Min(ActiveCount + ActiveCount / 2, 100); // a swarm: 1.5x the CSV count, one Meshy pigeon each
@@ -317,6 +397,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	UStaticMesh* Mesh = ResolveMesh(RequestedKey);
 	const TSoftObjectPtr<UStaticMesh>* RequestedMesh = MeshByKey.Find(RequestedKey);
 	FName PoolKey = RequestedMesh && !RequestedMesh->IsNull() ? RequestedKey : NAME_None;
+	bool bImportedEventMesh = false;
 	// Composite props are built from engine primitives: the mapped placeholder mesh would read as a bare sphere / cube / cylinder.
 	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -333,6 +414,27 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		PoolKey = FName(TEXT("__junk_cube"));
 		Mesh = Cube;
 	}
+	else if (Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId)
+	{
+		if (UStaticMesh* CatWalk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/cat_walk/StaticMeshes/cat_walk.cat_walk")))
+		{
+			Mesh = CatWalk;
+			PoolKey = FName(TEXT("__tripo_cat_walk"));
+			bImportedEventMesh = true;
+		}
+	}
+	else if (Row.Id == ZoomPopBeatId)
+	{
+		if (UStaticMesh* SodaCan = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/soda_can/StaticMeshes/soda_can.soda_can")))
+		{
+			Mesh = SodaCan;
+			PoolKey = FName(TEXT("__tripo_soda_can"));
+			bImportedEventMesh = true;
+		}
+		ActiveAuxCount = 20;
+		ActiveFizzCount = 20;
+		ActiveFizzAltCount = 20;
+	}
 	ActivePool = EnsurePool(PoolKey, Mesh);
 	if (!ActivePool)
 	{
@@ -346,6 +448,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	{
 		const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
 		ActiveMeshLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+		if (Row.Id == ZoomPopBeatId)
+		{
+			ActiveShapeScale = 600.0f / FMath::Max(MeshBounds.BoxExtent.Z * 2.0f * PropScale, 1.0f);
+		}
 	}
 	if (Row.Id == HurricaneId && !LanMotion::ReduceMotion())
 	{
@@ -354,7 +460,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 
 	ActivePool->ClearInstances();
 	ActivePool->SetVisibility(true);
-	ApplyToneTint(ActivePool, Tone);
+	if (!bImportedEventMesh)
+	{
+		ApplyToneTint(ActivePool, Tone);
+	}
 	if (Row.Id == HurricaneId)
 	{
 		// Storm clouds read grey whatever the tone: keep only a hint of the tone colour.
@@ -383,6 +492,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	else if (Row.Id == SinkholeId)
 	{
 		SetPoolTint(ActivePool, FLinearColor(0.13f, 0.10f, 0.17f, 1.0f)); // a dark pit
+	}
+	else if (Row.Id == ZoomPopBeatId)
+	{
+		SetPoolTint(ActivePool, FLinearColor(1.0f, 0.56f, 0.72f, 1.0f));
 	}
 	for (int32 Index = 0; Index < ActivePrimaryCount; ++Index)
 	{
@@ -418,6 +531,12 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		AuxMesh = Cylinder;
 		AuxTint = FLinearColor(0.60f, 0.12f, 0.09f, 1.0f);
 	}
+	else if (Row.Id == ZoomPopBeatId)
+	{
+		AuxKey = FName(TEXT("__zoom_fizz_pink"));
+		AuxMesh = Sphere;
+		AuxTint = FLinearColor(1.0f, 0.56f, 0.72f, 1.0f);
+	}
 	if (AuxMesh && ActiveAuxCount > 0)
 	{
 		ActiveAuxPool = EnsurePool(AuxKey, AuxMesh);
@@ -440,6 +559,21 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			ActiveAuxPool->SetVisibility(true);
 		}
 	}
+	if (Row.Id == ZoomPopBeatId && ActiveFizzAltCount > 0)
+	{
+		ActiveFizzAltPool = EnsurePool(FName(TEXT("__zoom_fizz_teal")), Sphere);
+		if (ActiveFizzAltPool)
+		{
+			ActiveFizzAltPool->ClearInstances();
+			ApplyToneTint(ActiveFizzAltPool, Tone);
+			SetPoolTint(ActiveFizzAltPool, FLinearColor(0.56f, 0.90f, 0.84f, 1.0f));
+			for (int32 Index = 0; Index < ActiveFizzAltCount; ++Index)
+			{
+				ActiveFizzAltPool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, FVector::ZeroVector));
+			}
+			ActiveFizzAltPool->SetVisibility(true);
+		}
+	}
 
 	if (ActiveRow.Duration <= 0.0f)
 	{
@@ -448,8 +582,13 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		{
 			ActiveAuxPool->SetVisibility(false);
 		}
+		if (ActiveFizzAltPool)
+		{
+			ActiveFizzAltPool->SetVisibility(false);
+		}
 		ActivePool = nullptr;
 		ActiveAuxPool = nullptr;
+		ActiveFizzAltPool = nullptr;
 		ActiveBeatIndex = INDEX_NONE;
 		OnBeatFinished.Broadcast(BeatIndex);
 		return;
@@ -467,6 +606,7 @@ void ALanEventPlayer::StopAll()
 	ActiveBeatIndex = INDEX_NONE;
 	ActivePool = nullptr;
 	ActiveAuxPool = nullptr;
+	ActiveFizzAltPool = nullptr;
 
 	for (TPair<FName, TObjectPtr<UInstancedStaticMeshComponent>>& Pair : Pools)
 	{
@@ -518,8 +658,13 @@ void ALanEventPlayer::Tick(const float DeltaSeconds)
 		{
 			ActiveAuxPool->SetVisibility(false);
 		}
+		if (ActiveFizzAltPool)
+		{
+			ActiveFizzAltPool->SetVisibility(false);
+		}
 		ActivePool = nullptr;
 		ActiveAuxPool = nullptr;
+		ActiveFizzAltPool = nullptr;
 		ActiveBeatIndex = INDEX_NONE;
 		bBeatActive = false;
 		SetActorTickEnabled(false);
@@ -604,7 +749,7 @@ void ALanEventPlayer::SetPoolTint(UInstancedStaticMeshComponent* Pool, const FLi
 	}
 }
 
-void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, const float EventScale, const bool bMarkRenderStateDirty) const
+void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, const float EventScale, const bool bMarkRenderStateDirty, const bool bApplyMeshLift) const
 {
 	if (!Pool)
 	{
@@ -617,7 +762,7 @@ void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const
 		FTransform Transform = Transforms[Index];
 		Transform.SetTranslation(Transform.GetTranslation() + ActiveCenter);
 		Transform.SetScale3D(Transform.GetScale3D() * (PropScale * EventScale));
-		if (ActiveMeshLift > 0.0f)
+		if (bApplyMeshLift && ActiveMeshLift > 0.0f)
 		{
 			Transform.AddToTranslation(FVector(0.0f, 0.0f, ActiveGroundZ + ActiveMeshLift * Transform.GetScale3D().Z));
 		}
@@ -733,11 +878,27 @@ void ALanEventPlayer::UpdatePattern()
 		BuildPigeonFlock(ActiveCount, Radius, Speed, ActiveElapsed, bReduceMotion, FrameTransforms);
 		UnscaleProps(FrameTransforms);
 	}
-	else if (ActiveRow.Id == CatParadeId || ActiveRow.Id == TrafficId || ActiveRow.Id == CrowdId)
+	else if (ActiveRow.Id == TrafficId)
+	{
+		BuildTrafficTransforms(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, TrafficOccupiedX, FrameTransforms);
+		for (FTransform& Car : FrameTransforms)
+		{
+			Car.SetScale3D(Car.GetScale3D() * 0.45f);
+		}
+	}
+	else if (ActiveRow.Id == CatParadeId)
+	{
+		BuildCatParadeTransforms(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms);
+		for (FTransform& Cat : FrameTransforms)
+		{
+			Cat.SetScale3D(Cat.GetScale3D() * 0.35f);
+		}
+	}
+	else if (ActiveRow.Id == CrowdId)
 	{
 		BuildMarchTransforms(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms);
 		// The toy meshes are ~190 uu x 2.2 prop scale = 420 uu: far too big for a 300 uu wide avenue. Shrink each walker to street size.
-		const float WalkerScale = ActiveRow.Id == CatParadeId ? 0.35f : (ActiveRow.Id == TrafficId ? 0.45f : 0.38f);
+		const float WalkerScale = 0.38f;
 		for (FTransform& Walker : FrameTransforms)
 		{
 			Walker.SetScale3D(Walker.GetScale3D() * WalkerScale);
@@ -759,6 +920,17 @@ void ALanEventPlayer::UpdatePattern()
 	{
 		BuildBeamTransforms(Radius, Speed, MotionTime, bReduceMotion, FrameTransforms, AuxTransforms);
 		UnscaleProps(AuxTransforms);
+	}
+	else if (ActiveRow.Id == ZoomPopBeatId)
+	{
+		FrameTransforms.Reset();
+		FrameTransforms.SetNumUninitialized(1);
+		const float Wobble = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 6.0f) * 8.0f * FMath::Clamp(Alpha * 2.0f, 0.0f, 1.0f);
+		const float Squash = bReduceMotion ? 1.0f : 1.0f + 0.03f * FMath::Sin(MotionTime * 4.0f);
+		FrameTransforms[0] = FTransform(FRotator(Wobble * 0.7f, 0.0f, Wobble), FVector::ZeroVector,
+			FVector(ActiveShapeScale * Squash, ActiveShapeScale * Squash, ActiveShapeScale));
+		BuildFizzTransforms(ActiveFizzCount, ActiveElapsed, bReduceMotion, false, FizzTransforms);
+		BuildFizzTransforms(ActiveFizzAltCount, ActiveElapsed, bReduceMotion, true, FizzAltTransforms);
 	}
 	else
 	{
@@ -847,9 +1019,14 @@ void ALanEventPlayer::UpdatePattern()
 	}
 
 	ApplyTransforms(ActivePool, FrameTransforms, EventScale, false);
-	if (ActiveAuxPool && (ActiveRow.Id == UfoId || ActiveRow.Id == HurricaneId || ActiveRow.Id == PigeonsId || ActiveRow.Id == FishRainId || ActiveRow.Id == FlyingId || ActiveRow.Id == SinkholeId))
+	if (ActiveAuxPool && (ActiveRow.Id == UfoId || ActiveRow.Id == HurricaneId || ActiveRow.Id == PigeonsId || ActiveRow.Id == FishRainId || ActiveRow.Id == FlyingId || ActiveRow.Id == SinkholeId || ActiveRow.Id == ZoomPopBeatId))
 	{
-		ApplyTransforms(ActiveAuxPool, AuxTransforms, EventScale, true);
+		const TArray<FTransform>& Aux = ActiveRow.Id == ZoomPopBeatId ? FizzTransforms : AuxTransforms;
+		ApplyTransforms(ActiveAuxPool, Aux, EventScale, true, ActiveRow.Id != ZoomPopBeatId);
+	}
+	if (ActiveFizzAltPool && ActiveRow.Id == ZoomPopBeatId)
+	{
+		ApplyTransforms(ActiveFizzAltPool, FizzAltTransforms, EventScale, true, false);
 	}
 	ActivePool->MarkRenderStateDirty();
 }

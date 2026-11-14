@@ -57,6 +57,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> ActiveAuxPool;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> ActiveFizzAltPool;
+
 	FLanEventRow ActiveRow;
 	EEventPattern ActivePattern = EEventPattern::Pop;
 	FVector ActiveCenter = FVector::ZeroVector;
@@ -65,10 +68,13 @@ private:
 	int32 ActivePrimaryCount = 0;
 	int32 ActiveDarkCount = 0;
 	int32 ActiveAuxCount = 0;
+	int32 ActiveFizzCount = 0;
+	int32 ActiveFizzAltCount = 0;
 	float ActiveElapsed = 0.0f;
 	/** Distance from a centred (Meshy) mesh pivot down to its lowest point, in mesh units; > 0 only for events that stand on the ground. */
 	float ActiveMeshLift = 0.0f;
 	float ActiveGroundZ = 16.0f; // top of the road deck, or the roof top for the cat
+	float ActiveShapeScale = 1.0f;
 	bool bBeatActive = false;
 
 	/** A real city actor the tornado picks up (tag "Liftable"); it spirals around the funnel and is put back at the end of the beat. */
@@ -95,6 +101,9 @@ private:
 	void ApplyMeshyMaterial(UInstancedStaticMeshComponent* Pool, const TCHAR* Kind) const;
 	TArray<FTransform> FrameTransforms;
 	TArray<FTransform> AuxTransforms;
+	TArray<FTransform> FizzTransforms;
+	TArray<FTransform> FizzAltTransforms;
+	TArray<float> TrafficOccupiedX;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey, UStaticMesh* Mesh);
 	UStaticMesh* ResolveMesh(FName MeshKey) const;
@@ -102,7 +111,7 @@ private:
 	/** Composite props are authored in world units; ApplyTransforms multiplies by PropScale, so divide it out first. */
 	void UnscaleProps(TArray<FTransform>& Transforms) const;
 	void SetPoolTint(UInstancedStaticMeshComponent* Pool, const FLinearColor& Color) const;
-	void ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, float EventScale, bool bMarkRenderStateDirty) const;
+	void ApplyTransforms(UInstancedStaticMeshComponent* Pool, const TArray<FTransform>& Transforms, float EventScale, bool bMarkRenderStateDirty, bool bApplyMeshLift = true) const;
 	void UpdatePattern();
 	void ApplyCameraShake() const;
 	static FLinearColor ToneColor(ETone Tone);

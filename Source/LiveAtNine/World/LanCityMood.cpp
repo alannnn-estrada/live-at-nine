@@ -15,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UI/LanUiMotion.h"
 #include "World/LanAmbientMotion.h"
+#include "World/LanPedestrians.h"
 
 namespace
 {
@@ -42,6 +43,7 @@ ALanCityMood::ALanCityMood()
 
 	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
 	RootComponent = SceneRoot;
+	Pedestrians = CreateDefaultSubobject<ULanPedestriansComponent>(TEXT("Pedestrians"));
 
 	// Kept as an editor override for existing maps; the default path below is deterministic.
 	SignAnchors.Add(FVector(-300.0f, 0.0f, 120.0f));

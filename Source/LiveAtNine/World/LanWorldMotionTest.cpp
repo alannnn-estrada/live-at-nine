@@ -76,4 +76,15 @@ bool FLanWorldMotionFunnelTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionTrafficSpacingTest, "LiveAtNine.World.Motion.TrafficSpacing", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionTrafficSpacingTest::RunTest(const FString& Parameters)
+{
+	TArray<float> Occupied = { -1100.0f, -300.0f };
+	TestFalse("van footprint is blocked", LanWorldMotion::IsTrafficPositionClear(-650.0f, 380.0f, Occupied));
+	TestFalse("car spacing is blocked", LanWorldMotion::IsTrafficPositionClear(40.0f, 380.0f, Occupied));
+	TestTrue("exact spacing is allowed", LanWorldMotion::IsTrafficPositionClear(80.0f, 380.0f, Occupied));
+	TestFalse("non-finite position is blocked", LanWorldMotion::IsTrafficPositionClear(TNumericLimits<float>::Infinity(), 380.0f, Occupied));
+	return true;
+}
+
 #endif
