@@ -333,12 +333,6 @@ void ALanStudio::BuildSet()
 	AddBox(TEXT("AnchorDeskStripe"), FVector(-450.0f, -215.0f, 80.0f), FVector(900.0f, 14.0f, 46.0f), Coral);
 	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 40.0f, 60.0f), FVector(400.0f, 240.0f, 84.0f), StudioCream);
 	AddBox(TEXT("ExpertChair"), FVector(600.0f, 340.0f, 120.0f), FVector(360.0f, 50.0f, 220.0f), StudioPink);
-	StreetMic = AddBox(TEXT("StreetMic"), FVector::ZeroVector, FVector(110.0f, 18.0f, 18.0f), Coral);
-	SetComponents.Remove(StreetMic);
-	if (StreetMic)
-	{
-		StreetMic->SetVisibility(false);
-	}
 	AddLight(TEXT("StudioKey"), FVector(-700.0f, -650.0f, 1200.0f), KeyLight, 1100.0f);
 	AddLight(TEXT("StudioFill"), FVector(900.0f, -250.0f, 900.0f), KeyLight, 700.0f);
 	AddLight(TEXT("StudioRim"), FVector(0.0f, 600.0f, 1500.0f), StudioGlow, 500.0f);
@@ -580,10 +574,6 @@ void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 	{
 		SetCharacterVisible(Index, false);
 	}
-	if (StreetMic)
-	{
-		StreetMic->SetVisibility(false);
-	}
 	const int32 SubjectIndex = bExpertOnCamera ? ExpertIndex : AnchorIndex;
 	SetCharacterVisible(SubjectIndex, true);
 	bStageVisible = true;
@@ -617,10 +607,6 @@ void ALanStudio::CutToStreet(const FVector& EventFocus, const int32 PasserbyInde
 	for (int32 Index = 0; Index < CharacterCount; ++Index)
 	{
 		SetCharacterVisible(Index, false);
-	}
-	if (StreetMic)
-	{
-		StreetMic->SetVisibility(false);
 	}
 
 	ActivePasserbyIndex = FMath::Clamp(PasserbyIndex, 0, 2);
@@ -722,10 +708,6 @@ void ALanStudio::CutToCity()
 	bPasserbyWalkingOut = false;
 	bStageVisible = false;
 	SetSetVisible(false);
-	if (StreetMic)
-	{
-		StreetMic->SetVisibility(false);
-	}
 	for (int32 Index = 0; Index < CharacterCount; ++Index)
 	{
 		SetCharacterVisible(Index, false);
@@ -865,11 +847,6 @@ void ALanStudio::Tick(const float DeltaSeconds)
 		{
 			bReporterNodding = false;
 		}
-	}
-	if (StreetMic && StreetMic->IsVisible() && bStreetInterview)
-	{
-		const FVector ReporterLocation = CharacterBaseLocations[ReporterIndex];
-		StreetMic->SetWorldLocationAndRotation(ReporterLocation + StreetInterviewDirection * 120.0f + FVector(0.0f, 0.0f, 170.0f), StreetInterviewDirection.Rotation());
 	}
 
 	if (ShotPushDuration > 0.0f)

@@ -76,7 +76,6 @@ private:
 	TArray<TObjectPtr<UPointLightComponent>> SetLights;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> StreetMic;
 
 	TArray<FVector> CharacterBaseLocations;
 	TArray<FRotator> CharacterBaseRotations;
