@@ -20,6 +20,8 @@
 namespace
 {
 	constexpr int32 MaxCats = 60;
+	// Tripo mood_blimp is 100 uu long; this makes it read as a blimp over the city.
+	constexpr float BlimpBaseScale = 8.0f;
 	constexpr float MoodInterpSpeed = 3.0f;
 	constexpr float CatSettledTolerance = 0.01f;
 	constexpr float WarmFogR = 0.90f;
@@ -584,7 +586,7 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 				{
 					Location += FVector(FMath::Sin(BlimpDriftTime * 0.20f) * 700.0f, FMath::Cos(BlimpDriftTime * 0.17f) * 400.0f, FMath::Sin(BlimpDriftTime * 0.35f) * 80.0f);
 				}
-				Pool->UpdateInstanceTransform(0, FTransform(FRotator::ZeroRotator, Location, FVector(BlimpVisibility)), false, true, true);
+				Pool->UpdateInstanceTransform(0, FTransform(FRotator::ZeroRotator, Location, FVector(BlimpVisibility * BlimpBaseScale)), false, true, true);
 			}
 			Pool->SetVisibility(BlimpVisibility > CatSettledTolerance);
 		}
