@@ -200,7 +200,7 @@ void ULanPedestriansComponent::BuildObstacles()
 			{
 				continue;
 			}
-			Obstacles.Add({ FVector2D(Bounds.Origin.X, Bounds.Origin.Y), FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y) + 35.0f });
+			Obstacles.Add({ FVector2D(Bounds.Origin.X, Bounds.Origin.Y), static_cast<float>(FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y)) + 35.0f });
 		}
 	}
 }

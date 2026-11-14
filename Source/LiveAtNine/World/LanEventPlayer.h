@@ -106,6 +106,12 @@ private:
 	TArray<FTransform> AuxTransforms;
 	TArray<FTransform> FizzTransforms;
 	TArray<FTransform> FizzAltTransforms;
+	// Flying junk / flood floaters: one extra instanced pool per Tripo prop beyond the primary + aux pools.
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> ExtraPools;
+	TArray<TArray<FTransform>> ExtraTransforms;
+	bool bFlyingProps = false;
+	bool bFloodProps = false;
+	void HideExtraPools();
 	TArray<float> TrafficOccupiedX;
 
 	UInstancedStaticMeshComponent* EnsurePool(FName PoolKey, UStaticMesh* Mesh);
