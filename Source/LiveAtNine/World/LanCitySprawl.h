@@ -11,8 +11,8 @@ class UStaticMesh;
 namespace LanCitySprawl
 {
 	constexpr int32 MaxInstanceBudget = 1500;
-	constexpr float BoardHalfExtentX = 4200.0f; // 3800 uu board half-width plus the 400 uu clear margin.
-	constexpr float BoardHalfExtentY = 2400.0f; // 2000 uu board half-depth plus the 400 uu clear margin.
+	constexpr float BoardHalfExtentX = 3950.0f; // 3800 uu board half-width plus the 400 uu clear margin.
+	constexpr float BoardHalfExtentY = 2200.0f; // 2000 uu board half-depth plus the 400 uu clear margin.
 
 	LIVEATNINE_API TArray<FIntPoint> BuildBlockGrid(float ExtentUU, float BlockSize, float StreetWidth);
 	LIVEATNINE_API FVector2D BlockCenter(const FIntPoint& Grid, float BlockSize, float StreetWidth);
@@ -64,6 +64,8 @@ private:
 	void AddRoad(const FVector2D& Center, const FVector2D& Size);
 	void AddMesh(const FName& Kind, const FVector2D& Center, float Yaw, const FVector& Scale, int32 Ring);
 	void AddPark(const FVector2D& Center, int32 Ring, const FIntPoint& Grid);
+	/** Far skyline: a flat-coloured box (palette material) instead of a detailed mesh, so distant towers read as clean silhouettes. */
+	void AddSkylineBox(const FVector2D& Center, const FVector& Scale);
 	FString MeshPath(const FName& Kind) const;
 	int32 FindKindIndex(const FName& Kind) const;
 
@@ -78,6 +80,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> GroundComponent;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> SkylineBoxComponents;
 
 	TArray<FName> MeshKinds;
 	TSet<FName> MissingMeshKinds;

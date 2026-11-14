@@ -211,6 +211,14 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActivePool->ClearInstances();
 	ActivePool->SetVisibility(true);
 	ApplyToneTint(ActivePool, Tone);
+	if (Row.Id == HurricaneId || Row.Id == FlyingId)
+	{
+		// Storm clouds read grey whatever the tone: keep only a hint of the tone colour.
+		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(ActivePool->GetMaterial(0)))
+		{
+			Material->SetVectorParameterValue(TEXT("Tint"), FLinearColor::LerpUsingHSV(ToneColor(Tone), FLinearColor(0.62f, 0.64f, 0.72f, 1.0f), 0.8f));
+		}
+	}
 	for (int32 Index = 0; Index < ActivePrimaryCount; ++Index)
 	{
 		ActivePool->AddInstance(FTransform(FRotator::ZeroRotator, ActiveCenter, LanMotion::ReduceMotion() ? FVector(PropScale) : FVector::ZeroVector));
@@ -455,7 +463,7 @@ void ALanEventPlayer::UpdatePattern()
 
 	if (ActiveRow.Id == HurricaneId || ActiveRow.Id == FlyingId)
 	{
-		LanWorldMotion::BuildFunnelTransforms(ActiveCount, Radius, ActiveRow.Id == FlyingId ? 700.0f : 900.0f, MotionTime, Speed, ActiveRow.Id == FlyingId, bReduceMotion, FrameTransforms);
+		LanWorldMotion::BuildFunnelTransforms(ActiveCount, Radius, ActiveRow.Id == FlyingId ? 1100.0f : 1500.0f, MotionTime, Speed, ActiveRow.Id == FlyingId, bReduceMotion, FrameTransforms);
 		if (ActiveRow.Id == HurricaneId && ActiveCount > 0)
 		{
 			const int32 DustCount = FMath::Min(6, FMath::Max(1, ActiveCount / 12));

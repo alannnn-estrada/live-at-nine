@@ -71,8 +71,8 @@ namespace LanWorldMotion
 		const int32 LayerCount = FMath::Clamp((SafeCount + 9) / 10, 5, 8);
 		const float MotionTime = bReduceMotion ? 0.0f : Elapsed;
 		const float MotionSpeed = bReduceMotion ? 0.0f : AngularSpeed;
-		const float BaseRadius = bFlying ? SafeRadius * 0.42f : SafeRadius * 0.34f;
-		const float TopRadius = bFlying ? SafeRadius * 1.25f : SafeRadius;
+		const float BaseRadius = bFlying ? SafeRadius * 0.30f : SafeRadius * 0.10f;
+		const float TopRadius = bFlying ? SafeRadius * 1.10f : SafeRadius * 0.62f;
 		const FVector BaseWander(
 			FMath::Sin(MotionTime * 0.55f) * SafeRadius * (bFlying ? 0.12f : 0.18f),
 			FMath::Cos(MotionTime * 0.43f) * SafeRadius * (bFlying ? 0.10f : 0.13f),
@@ -95,11 +95,12 @@ namespace LanWorldMotion
 			const float Z = SafeHeight * LayerAlpha + (bDebris ? SafeHeight * 0.08f * FMath::Sin(Angle * 0.7f) : 0.0f);
 			const FVector Location = BaseWander + AxisSway + FVector(FMath::Cos(Angle) * DebrisRadius, FMath::Sin(Angle) * DebrisRadius, Z);
 
-			FVector Scale(1.6f, 1.6f, 0.5f);
+			const float Wisp = FMath::Lerp(0.55f, 1.25f, LayerAlpha); // wisps grow with height so the cone stays solid
+			FVector Scale(Wisp, Wisp, Wisp * 0.4f);
 			FRotator Rotation = FRotator::ZeroRotator;
 			if (bDebris)
 			{
-				Scale = FVector(1.15f, 0.8f, 1.15f);
+				Scale = FVector(0.5f, 0.35f, 0.5f);
 				if (!bReduceMotion)
 				{
 					Rotation = FRotator(

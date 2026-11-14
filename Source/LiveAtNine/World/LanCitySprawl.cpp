@@ -189,7 +189,10 @@ UInstancedStaticMeshComponent* ALanCitySprawl::CreateComponent(const FName& Name
 	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Component->SetCanEverAffectNavigation(false);
 	Component->SetCastShadow(bCastShadow);
-	Component->SetCullDistances(FMath::Max(0.0f, FarCullDistance * 0.65f), FarCullDistance);
+	if (Name != FName(TEXT("SprawlGround"))) // the ground slab is one giant instance: never distance-cull it
+	{
+		Component->SetCullDistances(FMath::Max(0.0f, FarCullDistance * 0.65f), FarCullDistance);
+	}
 	if (Material)
 	{
 		Component->SetMaterial(0, Material);
@@ -297,6 +300,11 @@ void ALanCitySprawl::AddMesh(const FName& Kind, const FVector2D& Center, const f
 	{
 		return;
 	}
+	if (Ring >= 4)
+	{
+		AddSkylineBox(Center, Scale);
+		return;
+	}
 	const bool bFarRing = Ring >= 2; // Only the nearest ring keeps dynamic shadows on the iGPU.
 	UInstancedStaticMeshComponent* Component = GetBuildingComponent(Kind, bFarRing);
 	if (!Component)
@@ -311,6 +319,28 @@ void ALanCitySprawl::AddMesh(const FName& Kind, const FVector2D& Center, const f
 	}
 	const FTransform Transform(FRotator(0.0f, Yaw, 0.0f),
 		FVector(Center.X, Center.Y, GroundTopZ + MeshHalfHeight * SafeScale.Z), SafeScale);
+	if (Component->AddInstance(Transform) >= 0)
+	{
+		++NumSpawnedInstances;
+	}
+}
+
+void ALanCitySprawl::AddSkylineBox(const FVector2D& Center, const FVector& Scale)
+{
+	if (SkylineBoxComponents.IsEmpty())
+	{
+		return;
+	}
+	const int32 Pick = FMath::Abs(FMath::FloorToInt(Center.X * 0.0137f) + FMath::FloorToInt(Center.Y * 0.0191f)) % SkylineBoxComponents.Num();
+	UInstancedStaticMeshComponent* Component = SkylineBoxComponents[Pick];
+	if (!Component)
+	{
+		return;
+	}
+	const float Height = MeshHalfHeight * 2.0f * Scale.Z;
+	const float Footprint = FMath::Min(BlockSize * 0.9f, MeshHalfHeight * 2.0f * Scale.X * 0.6f);
+	const FTransform Transform(FRotator::ZeroRotator, FVector(Center.X, Center.Y, GroundTopZ + Height * 0.5f),
+		FVector(Footprint * 0.01f, Footprint * 0.01f, Height * 0.01f));
 	if (Component->AddInstance(Transform) >= 0)
 	{
 		++NumSpawnedInstances;
@@ -388,6 +418,13 @@ void ALanCitySprawl::BuildSprawl()
 	}
 
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	static const TCHAR* SkylineMaterials[] = { TEXT("MI_Periwinkle"), TEXT("MI_GroundDark"), TEXT("MI_Ground") };
+	SkylineBoxComponents.Reset();
+	for (const TCHAR* MaterialName : SkylineMaterials)
+	{
+		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/_Game/Core/Materials/%s.%s"), MaterialName, MaterialName));
+		SkylineBoxComponents.Add(CreateComponent(*FString::Printf(TEXT("SprawlSkyline_%s"), MaterialName), Cube, Material, false));
+	}
 	UMaterialInterface* Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/MI_Sand.MI_Sand"));
 	GroundComponent = CreateComponent(TEXT("SprawlGround"), Cube, Sand, false);
 	if (GroundComponent && NumSpawnedInstances < LanCitySprawl::MaxInstanceBudget)
@@ -403,4 +440,5 @@ void ALanCitySprawl::BuildSprawl()
 
 	BuildRoads();
 	BuildBuildings();
+	UE_LOG(LogTemp, Display, TEXT("LanCitySprawl built: %d instances (ground=%d roads=%d)"), NumSpawnedInstances, GroundComponent ? GroundComponent->GetInstanceCount() : -1, RoadComponent ? RoadComponent->GetInstanceCount() : -1);
 }

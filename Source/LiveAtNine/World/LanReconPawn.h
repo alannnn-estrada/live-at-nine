@@ -9,7 +9,7 @@ class USceneComponent;
 
 namespace LanReconCameraTuning
 {
-	constexpr float DefaultPitchDegrees = 42.0f; // Retuned from 45 degrees to reveal the skyline behind the board.
+	constexpr float DefaultPitchDegrees = 36.0f; // Retuned 45 -> 42 -> 36 so the sprawl and its skyline fill the view behind the board.
 	constexpr float SprawlPanRadiusUU = 18000.0f; // Retuned from 1200 uu to 0.6 * the 30000 uu sprawl extent.
 }
 
