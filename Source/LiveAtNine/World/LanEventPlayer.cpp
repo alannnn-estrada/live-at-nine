@@ -55,7 +55,7 @@ namespace
 			const float Z = 35.0f + WrapPositive(Height - Travel, Height);
 			const float Wind = (Height - Z) * (bFish ? 0.10f : 0.16f);
 			const FVector Location(X + Wind, Y + Wind * 0.25f, Z);
-			const FVector Scale = bFish ? FVector(0.85f, 0.85f, 1.25f) : FVector(0.3f, 0.3f, 3.0f);
+			const FVector Scale = bFish ? FVector(0.85f, 0.85f, 1.25f) : FVector(0.14f, 0.14f, 2.2f); // thin streaks (was 0.3 x 3.0: read as carrots up close)
 			const FRotator Rotation = bReduceMotion ? FRotator::ZeroRotator : FRotator(-7.0f, StableUnit(Index, 0xBEEFu) * 360.0f, -4.0f);
 			Out[Index] = FTransform(Rotation, Location, Scale);
 		}
@@ -94,7 +94,7 @@ namespace
 			const float Phase = StableUnit(Index, 0xFACEu) * UE_TWO_PI;
 			const float Flap = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 8.0f + Phase) * 0.10f;
 			const FVector Location(Travel + FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 260.0f + FMath::Sin(MotionTime * 1.8f + Phase) * 35.0f);
-			Out[Index] = FTransform(FRotator(0.0f, FMath::RadiansToDegrees(Angle), 0.0f), Location, FVector(1.0f - Flap, 1.0f - Flap, 1.0f + Flap));
+			Out[Index] = FTransform(FRotator(0.0f, FMath::RadiansToDegrees(Angle), 0.0f), Location, FVector(0.45f * (1.0f - Flap), 0.45f * (1.0f - Flap), 0.45f * (1.0f + Flap))); // small: a pigeon next to 760 uu buildings
 		}
 	}
 
@@ -126,8 +126,10 @@ namespace
 			{
 				const float Angle = Out.Num() > 1 ? static_cast<float>(Index) / static_cast<float>(Out.Num()) * UE_TWO_PI : 0.0f;
 				const float Ring = Index == 0 ? 0.0f : Radius * 0.007f;
-				const float Sink = bReduceMotion ? Radius * 0.12f : FMath::Clamp(Elapsed * FMath::Max(Speed, 0.1f) * 10.0f, 0.0f, Radius * 0.12f);
-				Out[Index] = FTransform(FRotator::ZeroRotator, FVector(FMath::Cos(Angle) * Ring, FMath::Sin(Angle) * Ring, -Sink), Index == 0 ? Scale : FVector(Scale.X * 1.15f, Scale.Y * 1.15f, 0.05f));
+				// The pit opens on top of the deck (z 14 > deck top 12) and grows to full size: sinking below the deck made it invisible.
+				const float Growth = bReduceMotion ? 1.0f : FMath::Clamp(Elapsed * FMath::Max(Speed, 0.1f) * 0.8f, 0.05f, 1.0f);
+				const FVector Ringed = Index == 0 ? Scale : FVector(Scale.X * 1.15f, Scale.Y * 1.15f, 0.05f);
+				Out[Index] = FTransform(FRotator::ZeroRotator, FVector(FMath::Cos(Angle) * Ring, FMath::Sin(Angle) * Ring, Index == 0 ? 16.0f : 14.0f), FVector(Ringed.X * Growth, Ringed.Y * Growth, Ringed.Z));
 			}
 			return;
 		}
@@ -302,7 +304,10 @@ bool ALanEventPlayer::GetDistrictCenter(const FName District, FVector& Out) cons
 		return true;
 	}
 
-	return false;
+	// Rows with District "Any" (rain, flying objects...) play at the origin (see ActiveCenter): focus the camera there too,
+	// otherwise it stays on the previous beat's district and the effect is out of frame.
+	Out = FVector::ZeroVector;
+	return true;
 }
 
 void ALanEventPlayer::Tick(const float DeltaSeconds)
