@@ -124,4 +124,72 @@ LAN_BC_TEST(FLanBcOutro, "Outro")
 	return true;
 }
 
+// Voice-length aware pacing: no spoken line is cut by the next cue, defaults keep the old numbers.
+LAN_BC_TEST(FLanBcVoiceLen, "VoiceLen")
+{
+	// Fake clips: questions 6 s, answers 9 s, expert 12 s, everything else 5 s (studio open / intro / outro lines).
+	const FLanVoiceLen Fake = [](const FName K)
+	{
+		const FString S = K.ToString();
+		if (S.StartsWith(TEXT("reporter.ask."))) { return 6.f; }
+		if (S.StartsWith(TEXT("street."))) { return 9.f; }
+		if (S.StartsWith(TEXT("expert."))) { return 12.f; }
+		return 5.f;
+	};
+	constexpr float Tol = 0.001f;
+
+	// Defaults (no VoiceLen) reproduce the old numbers.
+	TestEqual("default open", LanBroadcastCues::Open(3, 6.f).Duration, 6.f);
+	TestEqual("default intro", LanBroadcastCues::StreetIntro(8.f).Duration, 8.f);
+	TestEqual("default expert", LanBroadcastCues::Beat(FName(TEXT("expert")), 42, 4, 0, 7.f, 3.5f).Duration, 7.f);
+	TestEqual("default crowd", LanBroadcastCues::Beat(FName(TEXT("crowd")), 42, 4, 0, 7.f, 3.5f).Duration, 10.5f);
+	TestEqual("default outro", LanBroadcastCues::Outro(7, 2, FName(TEXT("rain")), 9.f).Duration, 9.f);
+	TestEqual("empty VoiceLen = default", LanBroadcastCues::Beat(FName(TEXT("crowd")), 42, 4, 0, 7.f, 3.5f, FLanVoiceLen()).Duration, 10.5f);
+
+	// Expert: max(hold, len + 0.5).
+	const FLanCueScript E = LanBroadcastCues::Beat(FName(TEXT("expert")), 42, 4, 0, 7.f, 3.5f, Fake);
+	TestNearlyEqual("expert = len + 0.5", E.Duration, 12.5f, Tol);
+	TestNearlyEqual("expert caption", E.Cues[2].Seconds, 12.5f, Tol);
+	TestEqual("short clip keeps the hold", LanBroadcastCues::Beat(FName(TEXT("expert")), 42, 4, 0, 7.f, 3.5f, [](FName) { return 2.f; }).Duration, 7.f);
+	TestEqual("missing clip (0 s) keeps the hold", LanBroadcastCues::Beat(FName(TEXT("expert")), 42, 4, 0, 7.f, 3.5f, [](FName) { return 0.f; }).Duration, 7.f);
+
+	// Crowd: per passer-by (6 + 0.3) + (9 + 0.4) = 15.7, three of them.
+	const FLanCueScript C = LanBroadcastCues::Beat(FName(TEXT("crowd")), 42, 4, 0, 7.f, 3.5f, Fake);
+	TestNearlyEqual("crowd total is the sum", C.Duration, 3.f * (6.3f + 9.4f), Tol);
+	TestTrue("crowd sorted", Sorted(C));
+	float PrevEnd = 0.f;
+	int32 Spoken = 0;
+	for (const FLanCue& Cue : C.Cues)
+	{
+		if (Cue.Kind != ELanCueKind::Speak) { continue; }
+		++Spoken;
+		TestTrue("line starts after the previous one ended", Cue.At >= PrevEnd - Tol);
+		TestTrue("caption long enough for the clip", Cue.Seconds >= Fake(Cue.Key));
+		PrevEnd = Cue.At + Cue.Seconds;
+	}
+	TestEqual("6 spoken lines", Spoken, 6);
+	TestNearlyEqual("last line ends at the cut back", PrevEnd, C.Duration, Tol);
+	TestNearlyEqual("final cut at duration", C.Cues.Last().At, C.Duration, Tol);
+	// Speaker switches: reporter at the start of each interview, passer-by right when the question slot ends.
+	int32 Interview = 0;
+	for (const FLanCue& Cue : C.Cues)
+	{
+		if (Cue.Kind == ELanCueKind::SetSpeaker && Cue.Speaker == ELanStageSpeaker::Reporter) { TestNearlyEqual("reporter turn", Cue.At, Interview * 15.7f, Tol); ++Interview; }
+		if (Cue.Kind == ELanCueKind::SetSpeaker && Cue.Speaker == ELanStageSpeaker::Passerby) { TestNearlyEqual("passer-by turn", Cue.At, (Interview - 1) * 15.7f + 6.3f, Tol); }
+	}
+	TestEqual("3 reporter turns", Interview, 3);
+
+	// Studio open, street intro, outro.
+	TestNearlyEqual("open short clip keeps the minimum", LanBroadcastCues::Open(3, 6.f, Fake).Duration, 6.f, Tol);
+	TestNearlyEqual("open long clip", LanBroadcastCues::Open(3, 4.f, Fake).Duration, 5.4f, Tol);
+	TestNearlyEqual("intro long clip", LanBroadcastCues::StreetIntro(4.f, 2, Fake).Duration, 5.4f, Tol);
+	TestEqual("intro without day keeps seconds", LanBroadcastCues::StreetIntro(4.f, 0, Fake).Duration, 4.f);
+	const FLanCueScript O = LanBroadcastCues::Outro(7, 2, FName(TEXT("rain")), 9.f, Fake); // halves 4.5 -> 5.4 each
+	TestNearlyEqual("outro = two full lines", O.Duration, 10.8f, Tol);
+	TestTrue("outro sorted", Sorted(O));
+	TestNearlyEqual("joke starts after the sign-off", O.Cues[3].At, 5.4f, Tol);
+	TestNearlyEqual("sign-off only", LanBroadcastCues::Outro(7, 2, NAME_None, 9.f, Fake).Duration, 9.f, Tol);
+	return true;
+}
+
 #endif

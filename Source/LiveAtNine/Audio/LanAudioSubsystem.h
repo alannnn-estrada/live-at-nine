@@ -67,7 +67,12 @@ public:
 	/** Plays the voice line for a text key (asset-only, silent if missing). One voice at a time; ducks the music while it plays. */
 	void PlayVoice(FName TextKey);
 
+	/** Length in seconds of the voice clip for a text key (current language, English fallback, same lookup as PlayVoice); 0 = no clip. */
+	float VoiceSeconds(FName TextKey);
+
 private:
+	/** Voice clip for a key: current language, then English. Null if missing. */
+	USoundWave* LoadVoiceWave(FName TextKey);
 	enum class EMusic : uint8 { Menu, Recon, Edit, Broadcast, Debrief };
 	bool bEnabled = false;
 	/** Synthesized once per effect. A procedural wave is consumed while playing, so each play queues the cached PCM into a fresh wave. */

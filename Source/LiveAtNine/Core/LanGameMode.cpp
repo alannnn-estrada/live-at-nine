@@ -298,6 +298,17 @@ void ALanGameMode::ResetStage()
 	}
 }
 
+namespace
+{
+	/** Real clip lengths from the audio subsystem so the cue scripts never cut a voice line. Empty when there is no audio. */
+	FLanVoiceLen VoiceLenOf(const UGameInstance* GI)
+	{
+		ULanAudioSubsystem* Audio = GI ? GI->GetSubsystem<ULanAudioSubsystem>() : nullptr;
+		if (!Audio) { return FLanVoiceLen(); }
+		return [Audio](const FName Key) { return Audio->VoiceSeconds(Key); };
+	}
+}
+
 void ALanGameMode::ExecuteCue(const FLanCue& Cue)
 {
 	ILanBroadcastStage* Stage = GetStage();
@@ -372,14 +383,15 @@ void ALanGameMode::HandleBroadcastBeat(const int32 BeatIndex, const FLanEventRow
 		const float Open = GetStage() ? RunSubsystem->GetTables().StudioOpenSeconds : 0.f;
 		if (Open > 0.f)
 		{
-			RunScript(LanBroadcastCues::Open(RunSubsystem->GetDayIndex(), Open));
+			const FLanCueScript OpenScript = LanBroadcastCues::Open(RunSubsystem->GetDayIndex(), Open, VoiceLenOf(GetGameInstance()));
+			RunScript(OpenScript);
 			World->GetTimerManager().SetTimer(IntroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex, Row, Tone]()
 			{
 				if (IsValid(RunSubsystem) && RunSubsystem->GetPhase() == EDayPhase::Broadcast)
 				{
 					BeginIntro(BeatIndex, Row, Tone);
 				}
-			}), Open, false);
+			}), OpenScript.Duration, false); // the real clip length, not StudioOpenSeconds
 			return;
 		}
 		BeginIntro(BeatIndex, Row, Tone);
@@ -396,11 +408,14 @@ void ALanGameMode::BeginIntro(const int32 BeatIndex, const FLanEventRow& Row, co
 		return;
 	}
 	UiManager->PresentIntro(RunSubsystem->GetDayIndex());
-	const float Delay = RunSubsystem->GetTables().IntroSeconds;
+	// The intro clip (`reporter.<day>.intro`, voiced by PresentIntro) must finish before beat 0 starts: Delay = script length, not IntroSeconds.
+	const float Configured = RunSubsystem->GetTables().IntroSeconds;
+	const FLanCueScript IntroScript = LanBroadcastCues::StreetIntro(FMath::Max(Configured, 0.f), Configured > 0.f ? RunSubsystem->GetDayIndex() : 0, VoiceLenOf(GetGameInstance()));
+	const float Delay = IntroScript.Duration;
 	if (GetStage())
 	{
 		StreetFocus = DistrictFocus(Row.District);
-		RunScript(LanBroadcastCues::StreetIntro(FMath::Max(Delay, 0.f)));
+		RunScript(IntroScript);
 	}
 	if (Delay > 0.f)
 	{
@@ -442,7 +457,7 @@ void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, con
 		PlayedIntensity.Add(Row.Intensity);
 		const int32 Seed = RunSubsystem->GetDaySeed();
 		const FLanCueScript Script = LanBroadcastCues::Beat(Row.Id, Seed, RunSubsystem->GetDayIndex(), Ordinal,
-			Tables.ExpertHoldSeconds, Tables.StreetInterviewSeconds);
+			Tables.ExpertHoldSeconds, Tables.StreetInterviewSeconds, VoiceLenOf(GetGameInstance()));
 		if (Script.Duration > 0.f)
 		{
 			StreetFocus = DistrictFocus(Row.District);
@@ -497,7 +512,8 @@ void ALanGameMode::FinishBeat(const int32 BeatIndex)
 		const int32 Best = LanBroadcastCues::HighestIntensityIndex(PlayedIntensity);
 		const FName BestId = PlayedIds.IsValidIndex(Best) ? PlayedIds[Best] : NAME_None;
 		bOutroRunning = true;
-		RunScript(LanBroadcastCues::Outro(RunSubsystem->GetDaySeed(), RunSubsystem->GetDayIndex(), BestId, Tables.StudioOutroSeconds));
+		const FLanCueScript OutroScript = LanBroadcastCues::Outro(RunSubsystem->GetDaySeed(), RunSubsystem->GetDayIndex(), BestId, Tables.StudioOutroSeconds, VoiceLenOf(GetGameInstance()));
+		RunScript(OutroScript);
 		World->GetTimerManager().SetTimer(OutroTimer, FTimerDelegate::CreateWeakLambda(this, [this, BeatIndex]()
 		{
 			bOutroRunning = false;
@@ -505,7 +521,7 @@ void ALanGameMode::FinishBeat(const int32 BeatIndex)
 			{
 				RunSubsystem->NotifyBeatFinished(BeatIndex);
 			}
-		}), Tables.StudioOutroSeconds, false);
+		}), OutroScript.Duration, false);
 		return;
 	}
 	RunSubsystem->NotifyBeatFinished(BeatIndex);

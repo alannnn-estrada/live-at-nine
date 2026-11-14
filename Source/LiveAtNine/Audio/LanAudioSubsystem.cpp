@@ -295,15 +295,27 @@ FName LanAudio::VoiceAssetName(FName TextKey, ELanLanguage Lang)
 	return FName(*FString::Printf(TEXT("voice_%s_%s"), Lang == ELanLanguage::Spanish ? TEXT("es") : TEXT("en"), *TextKey.ToString().Replace(TEXT("."), TEXT("_"))));
 }
 
+USoundWave* ULanAudioSubsystem::LoadVoiceWave(FName TextKey)
+{
+	const ELanLanguage Lang = LanText::GetLanguage();
+	USoundWave* Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, Lang));
+	if (!Wave && Lang != ELanLanguage::English) { Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, ELanLanguage::English)); }
+	return Wave;
+}
+
+float ULanAudioSubsystem::VoiceSeconds(FName TextKey)
+{
+	const USoundWave* Wave = bEnabled ? LoadVoiceWave(TextKey) : nullptr; // audio off (commandlet / no device): nothing plays, keep fixed pacing
+	return Wave ? Wave->Duration : 0.f;
+}
+
 void ULanAudioSubsystem::PlayVoice(FName TextKey)
 {
 	UWorld* World = bEnabled ? GetWorld() : nullptr;
 	const float Volume = 0.9f * ULanSettings::Get()->SfxVolume; // no separate voice setting: follows Sfx
 	if (!World || Volume <= 0.f) { return; }
 
-	const ELanLanguage Lang = LanText::GetLanguage();
-	USoundWave* Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, Lang));
-	if (!Wave && Lang != ELanLanguage::English) { Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, ELanLanguage::English)); }
+	USoundWave* Wave = LoadVoiceWave(TextKey);
 	UE_LOG(LogTemp, Display, TEXT("LanAudio: voice %s -> %s"), *TextKey.ToString(), Wave ? TEXT("playing") : TEXT("MISSING asset"));
 	if (!Wave) { return; }
 

@@ -49,6 +49,13 @@ namespace
 	}
 
 	enum : int32 { SaltExpert = 11, SaltAsk = 23, SaltStreet = 37, SaltOutro = 53 };
+
+	/** Configured seconds are the minimum; a known clip length (> 0) plus Pad stretches the slot. No clip -> configured seconds. */
+	float Fit(const float Configured, const FLanVoiceLen& VoiceLen, const FName Line, const float Pad)
+	{
+		const float Len = VoiceLen ? VoiceLen(Line) : 0.f;
+		return Len > 0.f ? FMath::Max(Configured, Len + Pad) : Configured;
+	}
 }
 
 bool LanBroadcastCues::IsExpertBeat(const FName EventId) { return EventId == FName(TEXT("expert")); }
@@ -64,54 +71,64 @@ int32 LanBroadcastCues::PickNoRepeat(const int32 Seed, const int32 Day, const in
 	return Order[((Slot % Range) + Range) % Range];
 }
 
-FLanCueScript LanBroadcastCues::Open(const int32 Day, const float Seconds)
+FLanCueScript LanBroadcastCues::Open(const int32 Day, const float Seconds, const FLanVoiceLen& VoiceLen)
 {
 	FLanCueScript S;
+	const FName Line = Key(TEXT("studio.open."), FMath::Clamp(Day, 1, 7));
+	const float Len = Fit(Seconds, VoiceLen, Line, LineAir);
 	S.Cues.Add(Studio(0.f, false));
 	S.Cues.Add(Speaker(0.f, ELanStageSpeaker::Anchor, true));
-	S.Cues.Add(Speak(0.f, Key(TEXT("studio.open."), FMath::Clamp(Day, 1, 7)), ELanStageSpeaker::Anchor, Seconds));
-	S.Cues.Add(Speaker(Seconds, ELanStageSpeaker::None, false));
-	S.Duration = Seconds;
+	S.Cues.Add(Speak(0.f, Line, ELanStageSpeaker::Anchor, Len));
+	S.Cues.Add(Speaker(Len, ELanStageSpeaker::None, false));
+	S.Duration = Len;
 	return S;
 }
 
-FLanCueScript LanBroadcastCues::StreetIntro(const float Seconds)
+FLanCueScript LanBroadcastCues::StreetIntro(const float Seconds, const int32 Day, const FLanVoiceLen& VoiceLen)
 {
 	FLanCueScript S;
+	const float Len = Day > 0 ? Fit(Seconds, VoiceLen, Key(TEXT("reporter."), FMath::Clamp(Day, 1, 7), TEXT(".intro")), LineAir) : Seconds;
 	S.Cues.Add(Street(0.f, -1));
 	S.Cues.Add(Speaker(0.f, ELanStageSpeaker::Reporter, true));
-	S.Cues.Add(Speaker(Seconds, ELanStageSpeaker::None, false));
-	S.Cues.Add(Make(Seconds, ELanCueKind::CutCity));
-	S.Duration = Seconds;
+	S.Cues.Add(Speaker(Len, ELanStageSpeaker::None, false));
+	S.Cues.Add(Make(Len, ELanCueKind::CutCity));
+	S.Duration = Len;
 	return S;
 }
 
 FLanCueScript LanBroadcastCues::Beat(const FName EventId, const int32 Seed, const int32 Day, const int32 Ordinal,
-	const float ExpertHoldSeconds, const float InterviewSeconds)
+	const float ExpertHoldSeconds, const float InterviewSeconds, const FLanVoiceLen& VoiceLen)
 {
 	FLanCueScript S;
 	if (IsExpertBeat(EventId))
 	{
 		const int32 K = PickNoRepeat(Seed, Day, SaltExpert, 6, Ordinal);
+		const FName Line = Key(TEXT("expert."), K, TEXT(".line"));
+		const float Len = Fit(ExpertHoldSeconds, VoiceLen, Line, ExpertAir);
 		S.Cues.Add(Studio(0.f, true));
 		S.Cues.Add(Speaker(0.f, ELanStageSpeaker::Expert, true));
-		S.Cues.Add(Speak(0.f, Key(TEXT("expert."), K, TEXT(".line")), ELanStageSpeaker::Expert, ExpertHoldSeconds));
-		S.Duration = ExpertHoldSeconds;
+		S.Cues.Add(Speak(0.f, Line, ELanStageSpeaker::Expert, Len));
+		S.Duration = Len;
 	}
 	else if (IsCrowdBeat(EventId))
 	{
 		const float Half = InterviewSeconds * 0.5f;
+		float T = 0.f;
 		for (int32 i = 0; i < 3; ++i)
 		{
-			const float T = i * InterviewSeconds;
 			const int32 Slot = Ordinal * 3 + i;
+			const FName Ask = Key(TEXT("reporter.ask."), PickNoRepeat(Seed, Day, SaltAsk, 6, Slot));
+			const FName Answer = Key(TEXT("street."), PickNoRepeat(Seed, Day, SaltStreet, 12, Slot));
+			const float AskLen = Fit(Half, VoiceLen, Ask, AnswerGap);   // question plays fully, short gap, then the answer
+			const float AnswerLen = Fit(Half, VoiceLen, Answer, LineAir); // answer plays fully, air before the next shot
 			S.Cues.Add(Street(T, i));
 			S.Cues.Add(Speaker(T, ELanStageSpeaker::Reporter, true));
-			S.Cues.Add(Speak(T, Key(TEXT("reporter.ask."), PickNoRepeat(Seed, Day, SaltAsk, 6, Slot)), ELanStageSpeaker::Reporter, Half));
-			S.Cues.Add(Speaker(T + Half, ELanStageSpeaker::Passerby, true));
-			S.Cues.Add(Speak(T + Half, Key(TEXT("street."), PickNoRepeat(Seed, Day, SaltStreet, 12, Slot)), ELanStageSpeaker::Passerby, Half));
+			S.Cues.Add(Speak(T, Ask, ELanStageSpeaker::Reporter, AskLen));
+			S.Cues.Add(Speaker(T + AskLen, ELanStageSpeaker::Passerby, true));
+			S.Cues.Add(Speak(T + AskLen, Answer, ELanStageSpeaker::Passerby, AnswerLen));
+			T += AskLen + AnswerLen;
 		}
-		S.Duration = 3.f * InterviewSeconds;
+		S.Duration = T;
 	}
 	else
 	{
@@ -132,19 +149,25 @@ int32 LanBroadcastCues::HighestIntensityIndex(const TArray<int32>& Intensities)
 	return Best;
 }
 
-FLanCueScript LanBroadcastCues::Outro(const int32 Seed, const int32 Day, const FName HighestEventId, const float Seconds)
+FLanCueScript LanBroadcastCues::Outro(const int32 Seed, const int32 Day, const FName HighestEventId, const float Seconds, const FLanVoiceLen& VoiceLen)
 {
 	FLanCueScript S;
 	const bool bJoke = !HighestEventId.IsNone();
 	const float Half = bJoke ? Seconds * 0.5f : Seconds;
+	const FName SignOff = Key(TEXT("studio.outro."), PickNoRepeat(Seed, Day, SaltOutro, 6, 0));
+	const float SignOffLen = Fit(Half, VoiceLen, SignOff, LineAir);
+	float End = SignOffLen;
 	S.Cues.Add(Studio(0.f, false));
 	S.Cues.Add(Speaker(0.f, ELanStageSpeaker::Anchor, true));
-	S.Cues.Add(Speak(0.f, Key(TEXT("studio.outro."), PickNoRepeat(Seed, Day, SaltOutro, 6, 0)), ELanStageSpeaker::Anchor, Half));
+	S.Cues.Add(Speak(0.f, SignOff, ELanStageSpeaker::Anchor, SignOffLen));
 	if (bJoke)
 	{
-		S.Cues.Add(Speak(Half, FName(*FString::Printf(TEXT("event.%s.outro"), *HighestEventId.ToString())), ELanStageSpeaker::Anchor, Half));
+		const FName Joke(*FString::Printf(TEXT("event.%s.outro"), *HighestEventId.ToString()));
+		const float JokeLen = Fit(Half, VoiceLen, Joke, LineAir);
+		S.Cues.Add(Speak(SignOffLen, Joke, ELanStageSpeaker::Anchor, JokeLen));
+		End += JokeLen;
 	}
-	S.Cues.Add(Speaker(Seconds, ELanStageSpeaker::None, false));
-	S.Duration = Seconds;
+	S.Cues.Add(Speaker(End, ELanStageSpeaker::None, false));
+	S.Duration = End;
 	return S;
 }
