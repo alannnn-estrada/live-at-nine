@@ -101,6 +101,21 @@ bool FLanWorldMotionObstacleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionWalkerTest, "LiveAtNine.World.Motion.Walker", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionWalkerTest::RunTest(const FString& Parameters)
+{
+	const TArray<LanWorldMotion::FLanObstacleCircle> Blockers =
+	{
+		{ FVector2D(0.0f, 0.0f), 50.0f }
+	};
+	const FVector2D Escaped = LanWorldMotion::PushOutOfObstacles(FVector2D(20.0f, 0.0f), 20.0f, Blockers);
+	TestTrue("blocker push-out is clear", LanWorldMotion::IsObstaclePositionClear(Escaped, 20.0f, Blockers));
+	TestEqual("reference speed is one", LanWorldMotion::WalkerPlayRate(120.0f), 1.0f);
+	TestEqual("half speed is half rate", LanWorldMotion::WalkerPlayRate(60.0f), 0.5f);
+	TestEqual("invalid reference speed stops", LanWorldMotion::WalkerPlayRate(120.0f, 0.0f), 0.0f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionPedestrianReactionTest, "LiveAtNine.World.Motion.PedestrianReaction", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FLanWorldMotionPedestrianReactionTest::RunTest(const FString& Parameters)
 {

@@ -127,6 +127,39 @@ namespace LanWorldMotion
 		return Candidate;
 	}
 
+	FVector2D PushOutOfObstacles(const FVector2D& Candidate, const float CandidateRadius,
+		const TArray<FLanObstacleCircle>& Obstacles)
+	{
+		if (!FMath::IsFinite(Candidate.X) || !FMath::IsFinite(Candidate.Y) || !FMath::IsFinite(CandidateRadius))
+		{
+			return Candidate;
+		}
+
+		FVector2D Result = Candidate;
+		const float SafeRadius = FMath::Max(CandidateRadius, 0.0f);
+		for (const FLanObstacleCircle& Obstacle : Obstacles)
+		{
+			const FVector2D Delta = Result - Obstacle.Center;
+			const float Distance = Delta.Size();
+			const float RequiredDistance = SafeRadius + FMath::Max(Obstacle.Radius, 0.0f);
+			if (Distance < RequiredDistance)
+			{
+				const FVector2D Direction = Distance > KINDA_SMALL_NUMBER ? Delta / Distance : FVector2D(1.0f, 0.0f);
+				Result = Obstacle.Center + Direction * (RequiredDistance + 0.5f);
+			}
+		}
+		return Result;
+	}
+
+	float WalkerPlayRate(const float Speed, const float ReferenceSpeed)
+	{
+		if (!FMath::IsFinite(Speed) || !FMath::IsFinite(ReferenceSpeed) || ReferenceSpeed <= 0.0f)
+		{
+			return 0.0f;
+		}
+		return FMath::Abs(Speed) / ReferenceSpeed;
+	}
+
 	ELanPedestrianReaction ChoosePedestrianReaction(const FName EventId, const float Distance, const float Radius)
 	{
 		if (!FMath::IsFinite(Distance) || Distance > FMath::Max(Radius, 0.0f))

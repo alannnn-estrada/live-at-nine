@@ -1,22 +1,37 @@
 #include "World/LanPedestrians.h"
 
+#include "Animation/AnimSequence.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/Texture.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/PlayerController.h"
 #include "Math/BoxSphereBounds.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/SoftObjectPath.h"
 #include "UI/LanUiMotion.h"
 
 namespace
 {
 	constexpr int32 MaxPeople = 80;
+#if PLATFORM_ANDROID
+	constexpr int32 MaxSkeletalWalkers = 12;
+#else
+	constexpr int32 MaxSkeletalWalkers = 24;
+#endif
 	constexpr float PedestrianDeckZ = 16.0f;
 	constexpr float AdultHeight = 190.0f;
+	constexpr float WalkerReferenceSpeed = 120.0f;
+	constexpr float SkeletalFacingYawOffset = 90.0f;
+	constexpr float WalkerVisibilityDistance = 6000.0f;
 	const FName WalkKey(TEXT("person_walk"));
 	const FName PhoneKey(TEXT("person_phone"));
 	const FName SitKey(TEXT("person_sit"));
@@ -82,6 +97,17 @@ namespace
 		}
 		return Offset;
 	}
+
+	FName SkeletalKeyForWalker(const FName PoolKey)
+	{
+		if (PoolKey == FName(TEXT("pw_woman_dress"))) return FName(TEXT("rg_woman_dress"));
+		if (PoolKey == FName(TEXT("pw_kid")) || PoolKey == FName(TEXT("pw_teen"))) return FName(TEXT("rg_kid"));
+		if (PoolKey == FName(TEXT("pw_elder"))) return FName(TEXT("rg_elder"));
+		if (PoolKey == FName(TEXT("pw_jogger"))) return FName(TEXT("rg_jogger"));
+		if (PoolKey == FName(TEXT("pw_woman_bags"))) return FName(TEXT("rg_woman_bags"));
+		if (PoolKey == FName(TEXT("pw_courier"))) return FName(TEXT("rg_courier"));
+		return FName(TEXT("rg_man"));
+	}
 }
 
 ULanPedestriansComponent::ULanPedestriansComponent()
@@ -108,6 +134,22 @@ UStaticMesh* ULanPedestriansComponent::ResolveMesh(const FName MeshKey) const
 	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s/StaticMeshes/%s.%s"), *Key, *Key, *Key);
 	TSoftObjectPtr<UStaticMesh> SoftMesh{ FSoftObjectPath(Path) };
 	return SoftMesh.LoadSynchronous();
+}
+
+USkeletalMesh* ULanPedestriansComponent::ResolveSkeletalMesh(const FName MeshKey) const
+{
+	const FString Key = MeshKey.ToString();
+	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk.%s_walk"), *Key, *Key, *Key);
+	TSoftObjectPtr<USkeletalMesh> SoftMesh{ FSoftObjectPath(Path) };
+	return SoftMesh.LoadSynchronous();
+}
+
+UAnimSequence* ULanPedestriansComponent::ResolveWalkAnimation(const FName MeshKey) const
+{
+	const FString Key = MeshKey.ToString();
+	const FString Path = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/SkeletalMeshes/%s_walk_Anim.%s_walk_Anim"), *Key, *Key, *Key);
+	TSoftObjectPtr<UAnimSequence> SoftAnimation{ FSoftObjectPath(Path) };
+	return SoftAnimation.LoadSynchronous();
 }
 
 UInstancedStaticMeshComponent* ULanPedestriansComponent::EnsurePool(const FName PoolKey)
@@ -170,6 +212,30 @@ void ULanPedestriansComponent::ApplyMeshyMaterial(UInstancedStaticMeshComponent*
 	Pool->SetMaterial(0, Material);
 }
 
+void ULanPedestriansComponent::ApplyMeshyMaterial(USkeletalMeshComponent* Walker, const FName MeshKey) const
+{
+	if (!Walker || !Walker->GetSkeletalMesh())
+	{
+		return;
+	}
+
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
+	if (!Base)
+	{
+		return;
+	}
+
+	const FString Key = MeshKey.ToString();
+	const FString TexturePath = FString::Printf(TEXT("/Game/_Game/ThirdParty/Tripo/%s_walk/Textures/T_%s_walk.T_%s_walk"), *Key, *Key, *Key);
+	UTexture* Texture = LoadObject<UTexture>(nullptr, *TexturePath);
+	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Walker);
+	if (Texture)
+	{
+		Material->SetTextureParameterValue(TEXT("Tex"), Texture);
+	}
+	Walker->SetMaterial(0, Material);
+}
+
 void ULanPedestriansComponent::BuildObstacles()
 {
 	Obstacles.Reset();
@@ -203,6 +269,7 @@ void ULanPedestriansComponent::BuildObstacles()
 			Obstacles.Add({ FVector2D(Bounds.Origin.X, Bounds.Origin.Y), static_cast<float>(FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y)) + 35.0f });
 		}
 	}
+	StaticObstacleCount = Obstacles.Num();
 }
 
 bool ULanPedestriansComponent::IsPropLocationClear(const FVector& Location, const float Radius) const
@@ -210,15 +277,108 @@ bool ULanPedestriansComponent::IsPropLocationClear(const FVector& Location, cons
 	return LanWorldMotion::IsObstaclePositionClear(FVector2D(Location.X, Location.Y), Radius, Obstacles);
 }
 
+void ULanPedestriansComponent::SetBlockers(const TArray<FVector2D>& Centers, const float Radius)
+{
+	Obstacles.SetNum(StaticObstacleCount);
+	if (!FMath::IsFinite(Radius) || Radius <= 0.0f)
+	{
+		return;
+	}
+
+	for (const FVector2D& Center : Centers)
+	{
+		if (FMath::IsFinite(Center.X) && FMath::IsFinite(Center.Y))
+		{
+			Obstacles.Add({ Center, Radius });
+		}
+	}
+
+	for (FPedestrian& Person : People)
+	{
+		const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
+			FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
+		Person.CurrentLocation.X = SafeLocation.X;
+		Person.CurrentLocation.Y = SafeLocation.Y;
+		if (!Person.bWalking)
+		{
+			Person.IdleLocation.X = SafeLocation.X;
+			Person.IdleLocation.Y = SafeLocation.Y;
+		}
+		ReanchorToRoute(Person);
+	}
+}
+
+void ULanPedestriansComponent::ClearBlockers()
+{
+	Obstacles.SetNum(StaticObstacleCount);
+}
+
+ULanPedestriansComponent* ULanPedestriansComponent::Find(const UWorld* World)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+
+	for (TActorIterator<AActor> It(const_cast<UWorld*>(World)); It; ++It)
+	{
+		if (AActor* Actor = *It)
+		{
+			if (ULanPedestriansComponent* Component = Actor->FindComponentByClass<ULanPedestriansComponent>())
+			{
+				return Component;
+			}
+		}
+	}
+	return nullptr;
+}
+
+USkeletalMeshComponent* ULanPedestriansComponent::CreateSkeletalWalker(const FName MeshKey, FPedestrian& Person)
+{
+	if (!GetOwner() || !GetOwner()->GetRootComponent())
+	{
+		return nullptr;
+	}
+
+	USkeletalMesh* Mesh = ResolveSkeletalMesh(MeshKey);
+	UAnimSequence* Animation = ResolveWalkAnimation(MeshKey);
+	if (!Mesh || !Animation)
+	{
+		return nullptr;
+	}
+
+	const FName ComponentName = *FString::Printf(TEXT("SkeletalPedestrian_%d"), People.Num());
+	USkeletalMeshComponent* Walker = NewObject<USkeletalMeshComponent>(GetOwner(), ComponentName);
+	Walker->SetSkeletalMesh(Mesh);
+	Walker->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	Walker->SetAnimation(Animation);
+	Walker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Walker->SetGenerateOverlapEvents(false);
+	Walker->SetCastShadow(false);
+	Walker->bEnableUpdateRateOptimizations = true;
+	Walker->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	Walker->RegisterComponent();
+	Walker->AttachToComponent(GetOwner()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+	ApplyMeshyMaterial(Walker, MeshKey);
+
+	Walker->SetWorldLocation(Person.CurrentLocation);
+	Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));
+	Walker->SetWorldScale3D(FVector(Person.Scale));
+	Walker->Play(true);
+	const float AnimationLength = Animation->GetPlayLength();
+	Walker->SetPosition(AnimationLength > 0.0f ? FMath::Fmod(FMath::Abs(Person.Phase), AnimationLength) : 0.0f, false);
+	Walker->SetPlayRate(LanWorldMotion::WalkerPlayRate(Person.Speed, WalkerReferenceSpeed));
+
+	Person.SkeletalComponentIndex = WalkerComponents.Add(Walker);
+	Person.bSkeletal = true;
+	Person.GroundLift = 0.0f;
+	return Walker;
+}
+
 void ULanPedestriansComponent::AddWalker(const FName PoolKey, const TArray<FVector>& BaseRoute, const float Speed,
 	const float Phase, const bool bReverse, const float LaneOffset)
 {
 	if (People.Num() >= MaxPeople || BaseRoute.Num() < 2)
-	{
-		return;
-	}
-	UInstancedStaticMeshComponent* Pool = EnsurePool(PoolKey);
-	if (!Pool)
 	{
 		return;
 	}
@@ -246,15 +406,25 @@ void ULanPedestriansComponent::AddWalker(const FName PoolKey, const TArray<FVect
 	Person.WalkHz = ModelWalkHz(PoolKey);
 	Person.Bounce = ModelBounce(PoolKey);
 	Person.bPhone = PoolKey == PhoneKey;
-	const FBoxSphereBounds Bounds = Pool->GetStaticMesh()->GetBounds();
-	const float MeshHeight = FMath::Max(Bounds.BoxExtent.Z * 2.0f, 1.0f);
-	Person.Scale = ModelHeight(PoolKey) / MeshHeight;
-	Person.GroundLift = (Bounds.BoxExtent.Z - Bounds.Origin.Z) * Person.Scale;
+	Person.Scale = 0.9f + 0.2f * FMath::Frac(FMath::Abs(Phase) * 0.37f);
 	Person.CurrentLocation = Person.Route[Person.Segment];
 	const int32 NextSegment = (Person.Segment + Person.Direction + Person.Route.Num()) % Person.Route.Num();
 	Person.Yaw = (Person.Route[NextSegment] - Person.CurrentLocation).Rotation().Yaw;
-	Person.PoolIndex = Pool->AddInstance(FTransform(FRotator(0.0f, Person.Yaw, 0.0f), Person.CurrentLocation + FVector(0.0f, 0.0f, Person.GroundLift), FVector(Person.Scale)));
-	Person.bWalking = Person.PoolIndex != INDEX_NONE;
+	CreateSkeletalWalker(SkeletalKeyForWalker(PoolKey), Person);
+	if (!Person.bSkeletal)
+	{
+		UInstancedStaticMeshComponent* Pool = EnsurePool(PoolKey);
+		if (!Pool)
+		{
+			return;
+		}
+		const FBoxSphereBounds Bounds = Pool->GetStaticMesh()->GetBounds();
+		const float MeshHeight = FMath::Max(Bounds.BoxExtent.Z * 2.0f, 1.0f);
+		Person.Scale = ModelHeight(PoolKey) / MeshHeight;
+		Person.GroundLift = (Bounds.BoxExtent.Z - Bounds.Origin.Z) * Person.Scale;
+		Person.PoolIndex = Pool->AddInstance(FTransform(FRotator(0.0f, Person.Yaw, 0.0f), Person.CurrentLocation + FVector(0.0f, 0.0f, Person.GroundLift), FVector(Person.Scale)));
+	}
+	Person.bWalking = Person.bSkeletal || Person.PoolIndex != INDEX_NONE;
 	if (Person.bWalking)
 	{
 		People.Add(MoveTemp(Person));
@@ -324,7 +494,7 @@ void ULanPedestriansComponent::BuildPeople()
 		FVector(1800.0f, -180.0f, PedestrianDeckZ), FVector(1800.0f, 180.0f, PedestrianDeckZ)
 	};
 
-	const int32 SafeWalkerCount = FMath::Clamp(WalkerCount, 0, MaxPeople);
+	const int32 SafeWalkerCount = FMath::Clamp(WalkerCount, 0, FMath::Min(MaxPeople, MaxSkeletalWalkers));
 	for (int32 Index = 0; Index < SafeWalkerCount; ++Index)
 	{
 		const bool bCrosswalk = Index % 5 == 0;
@@ -442,22 +612,45 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 {
 	TObjectPtr<UInstancedStaticMeshComponent>* Existing = Pools.Find(Person.PoolKey);
 	UInstancedStaticMeshComponent* Pool = Existing ? Existing->Get() : nullptr;
-	if (!Pool || Person.PoolIndex == INDEX_NONE || Person.Route.Num() < 2)
+	USkeletalMeshComponent* Walker = WalkerComponents.IsValidIndex(Person.SkeletalComponentIndex)
+		? WalkerComponents[Person.SkeletalComponentIndex].Get() : nullptr;
+	if ((!Pool && !Walker) || (!Walker && Person.PoolIndex == INDEX_NONE) || Person.Route.Num() < 2)
 	{
 		return;
 	}
 
-	if (Person.bObserving)
+	if (Person.bObserving || (Person.bPhone && !Person.bFleeing))
 	{
-		if (Person.bGathering)
+		if (Person.bObserving && Person.bGathering)
 		{
 			const FVector Target = EventFocus + (Person.CurrentLocation - EventFocus).GetSafeNormal2D() * 160.0f;
 			Person.CurrentLocation = FMath::VInterpConstantTo(Person.CurrentLocation, FVector(Target.X, Target.Y, Person.CurrentLocation.Z), DeltaTime, 80.0f);
+			const FVector2D SafeGatherPoint = LanWorldMotion::PushOutOfObstacles(
+				LanWorldMotion::AvoidObstacles(FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles), 32.0f, Obstacles);
+			Person.CurrentLocation.X = SafeGatherPoint.X;
+			Person.CurrentLocation.Y = SafeGatherPoint.Y;
+		}
+		if (Person.bObserving)
+		{
 			Person.Yaw = FMath::RadiansToDegrees(FMath::Atan2(EventFocus.Y - Person.CurrentLocation.Y, EventFocus.X - Person.CurrentLocation.X));
 		}
-		const float Hop = LanMotion::ReduceMotion() ? 0.0f : FMath::Max(0.0f, FMath::Sin(Elapsed * UE_TWO_PI * 1.6f + Person.Phase)) * 3.0f;
-		Pool->UpdateInstanceTransform(Person.PoolIndex,
-			FTransform(FRotator(0.0f, Person.Yaw, 0.0f), Person.CurrentLocation + FVector(0.0f, 0.0f, Person.GroundLift + Hop), FVector(Person.Scale)), false, false, true);
+		const float Hop = Person.bObserving && !LanMotion::ReduceMotion()
+			? FMath::Max(0.0f, FMath::Sin(Elapsed * UE_TWO_PI * 1.6f + Person.Phase)) * 3.0f : 0.0f;
+		if (Walker)
+		{
+			Walker->SetPlayRate(0.0f);
+			Walker->SetPosition(0.0f, false);
+			Walker->SetWorldLocation(Person.CurrentLocation + FVector(0.0f, 0.0f, Hop));
+			Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));
+			Walker->SetWorldScale3D(FVector(Person.Scale));
+			Walker->SetHiddenInGame(bHasActiveCamera
+				&& FVector::DistSquared(Person.CurrentLocation, ActiveCameraLocation) > FMath::Square(WalkerVisibilityDistance));
+		}
+		else
+		{
+			Pool->UpdateInstanceTransform(Person.PoolIndex,
+				FTransform(FRotator(0.0f, Person.Yaw, 0.0f), Person.CurrentLocation + FVector(0.0f, 0.0f, Person.GroundLift + Hop), FVector(Person.Scale)), false, false, true);
+		}
 		return;
 	}
 
@@ -488,13 +681,25 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	const FVector Start = Person.Route[Person.Segment];
 	const FVector End = Person.Route[NextSegment];
 	Person.CurrentLocation = FMath::Lerp(Start, End, Person.SegmentAlpha);
-	const FVector2D SafeLocation = LanWorldMotion::AvoidObstacles(FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
+	const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
+		LanWorldMotion::AvoidObstacles(FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles), 32.0f, Obstacles);
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
 	const float TargetYaw = (End - Start).Rotation().Yaw;
 	const float YawDelta = FMath::FindDeltaAngleDegrees(Person.Yaw, TargetYaw);
 	Person.Yaw += FMath::Clamp(YawDelta, -540.0f * DeltaTime, 540.0f * DeltaTime);
-	const float SpeedFactor = Person.bFleeing ? 2.5f : 1.0f;
+	const float SpeedFactor = Person.bFleeing ? 2.5f : (Person.Reaction == LanWorldMotion::ELanPedestrianReaction::Rain ? 1.25f : 1.0f);
+	if (Walker)
+	{
+		Walker->SetPlayRate(LanWorldMotion::WalkerPlayRate(Person.Speed * SpeedFactor, WalkerReferenceSpeed));
+		Walker->SetWorldLocation(Person.CurrentLocation);
+		Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));
+		Walker->SetWorldScale3D(FVector(Person.Scale));
+		Walker->SetHiddenInGame(bHasActiveCamera
+			&& FVector::DistSquared(Person.CurrentLocation, ActiveCameraLocation) > FMath::Square(WalkerVisibilityDistance));
+		return;
+	}
+
 	Person.Phase += DeltaTime * Person.WalkHz * SpeedFactor * UE_TWO_PI;
 	const float Gait = LanMotion::ReduceMotion() ? 0.0f : FMath::Sin(Person.Phase);
 	const float Bob = Gait * Person.Bounce * FMath::Clamp(FMath::Abs(Person.Speed) / 90.0f, 0.35f, 2.4f);
@@ -533,6 +738,18 @@ void ULanPedestriansComponent::TickComponent(const float DeltaTime, const ELevel
 	}
 
 	Elapsed += DeltaTime;
+	bHasActiveCamera = false;
+	if (UWorld* World = GetWorld())
+	{
+		if (APlayerController* PlayerController = World->GetFirstPlayerController())
+		{
+			if (APlayerCameraManager* CameraManager = PlayerController->PlayerCameraManager)
+			{
+				ActiveCameraLocation = CameraManager->GetCameraLocation();
+				bHasActiveCamera = true;
+			}
+		}
+	}
 	for (FPedestrian& Person : People)
 	{
 		if (Person.bWalking)
