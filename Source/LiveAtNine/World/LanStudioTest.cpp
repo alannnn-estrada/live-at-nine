@@ -25,7 +25,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanStudioPlacementTest, "LiveAtNine.World.Stud
 bool FLanStudioPlacementTest::RunTest(const FString& Parameters)
 {
 	TestTrue("default studio is beyond the city far-cull", LanStudioTuning::DefaultWorldX > 22000.0f + 45000.0f);
-	TestEqual("default studio uses the documented x placement", LanStudioTuning::DefaultWorldX, 60000.0f);
+	TestEqual("default studio uses the documented x placement", LanStudioTuning::DefaultWorldX, 70000.0f);
 	return true;
 }
 

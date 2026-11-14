@@ -10,6 +10,8 @@
 
 namespace
 {
+	constexpr float PedestrianScale = 1.9f; // the Tripo people are 100 uu tall; the city props are scaled x2-4, so people read at ~190 uu
+	FTransform PedXf(const FRotator& Rotation, const FVector& Location) { return FTransform(Rotation, Location, FVector(PedestrianScale)); }
 	const FName WalkKey(TEXT("person_walk"));
 	const FName PhoneKey(TEXT("person_phone"));
 	const FName SitKey(TEXT("person_sit"));
@@ -81,19 +83,27 @@ UInstancedStaticMeshComponent* ULanPedestriansComponent::EnsurePool(const FName 
 
 void ULanPedestriansComponent::ApplyPaletteTint(UInstancedStaticMeshComponent* Pool, const FName PoolKey) const
 {
-	if (!Pool || !Pool->GetMaterial(0))
+	if (!Pool || !Pool->GetStaticMesh())
 	{
 		return;
 	}
 
-	const FLinearColor Tint = PoolKey == PhoneKey
-		? FLinearColor(0.486f, 0.549f, 1.0f)
-		: (PoolKey == SitKey ? FLinearColor(0.659f, 0.835f, 0.729f) : FLinearColor(1.0f, 0.965f, 0.898f));
-	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Pool->GetMaterial(0), Pool);
-	Material->SetVectorParameterValue(TEXT("Tint"), Tint);
+	// The imported glTF material has no "used with instanced meshes" flag (renders dark): re-skin with M_MeshyTex and the mesh's own colour texture.
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_MeshyTex.M_MeshyTex"));
+	UMaterialInterface* Source = Pool->GetStaticMesh()->GetMaterial(0);
+	if (!Base || !Source)
+	{
+		return;
+	}
+	TArray<UTexture*> Textures;
+	Source->GetUsedTextures(Textures, EMaterialQualityLevel::Num, true, ERHIFeatureLevel::Num, true);
+	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Pool);
+	if (Textures.Num() > 0)
+	{
+		Material->SetTextureParameterValue(TEXT("Tex"), Textures[0]);
+	}
 	Pool->SetMaterial(0, Material);
 }
-
 void ULanPedestriansComponent::AddWalker(const FName PoolKey, const TArray<FVector>& Route, const float Speed, const float Phase, const bool bReverse)
 {
 	if (People.Num() >= MaxPeople || Route.Num() < 2)
@@ -108,18 +118,18 @@ void ULanPedestriansComponent::AddWalker(const FName PoolKey, const TArray<FVect
 
 	FPedestrian Person;
 	Person.PoolKey = PoolKey;
-	Person.PoolIndex = Pool->AddInstance(FTransform(FRotator::ZeroRotator, Route[bReverse ? Route.Num() - 1 : 0]));
+	Person.PoolIndex = Pool->AddInstance(PedXf(FRotator::ZeroRotator, Route[bReverse ? Route.Num() - 1 : 0]));
 	Person.Route = Route;
 	Person.Direction = bReverse ? -1 : 1;
 	Person.Segment = bReverse ? Route.Num() - 1 : 0;
 	Person.Speed = FMath::Clamp(Speed, 60.0f, 120.0f);
 	Person.Phase = Phase;
 	const FBoxSphereBounds MeshBounds = Pool->GetStaticMesh()->GetBounds();
-	Person.GroundLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+	Person.GroundLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f) * PedestrianScale;
 	Person.bWalking = true;
 	Person.Yaw = (Route[(Person.Segment + (bReverse ? -1 : 1) + Route.Num()) % Route.Num()] - Route[Person.Segment]).Rotation().Yaw;
 	Pool->UpdateInstanceTransform(Person.PoolIndex,
-		FTransform(FRotator(0.0f, Person.Yaw, 0.0f), Route[Person.Segment] + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
+		PedXf(FRotator(0.0f, Person.Yaw, 0.0f), Route[Person.Segment] + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
 	People.Add(MoveTemp(Person));
 }
 
@@ -137,14 +147,14 @@ void ULanPedestriansComponent::AddIdlePerson(const FName PoolKey, const FVector&
 
 	FPedestrian Person;
 	Person.PoolKey = PoolKey;
-	Person.PoolIndex = Pool->AddInstance(FTransform(FRotator(0.0f, Yaw, 0.0f), Location));
+	Person.PoolIndex = Pool->AddInstance(PedXf(FRotator(0.0f, Yaw, 0.0f), Location));
 	Person.IdleLocation = Location;
 	Person.Yaw = Yaw;
 	Person.Phase = Phase;
 	const FBoxSphereBounds MeshBounds = Pool->GetStaticMesh()->GetBounds();
-	Person.GroundLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+	Person.GroundLift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f) * PedestrianScale;
 	Pool->UpdateInstanceTransform(Person.PoolIndex,
-		FTransform(FRotator(0.0f, Yaw, 0.0f), Location + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
+		PedXf(FRotator(0.0f, Yaw, 0.0f), Location + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
 	People.Add(MoveTemp(Person));
 }
 
@@ -245,7 +255,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	const float Bob = LanMotion::ReduceMotion() ? 0.0f : FMath::Sin(Elapsed * UE_TWO_PI * 2.0f + Person.Phase) * 6.0f;
 	const float Sway = LanMotion::ReduceMotion() ? 0.0f : FMath::Sin(Elapsed * UE_TWO_PI * 0.75f + Person.Phase) * 4.0f;
 	Pool->UpdateInstanceTransform(Person.PoolIndex,
-		FTransform(FRotator(0.0f, Person.Yaw + Sway, 0.0f), Location + FVector(0.0f, 0.0f, Person.GroundLift + Bob)), false, false, true);
+		PedXf(FRotator(0.0f, Person.Yaw + Sway, 0.0f), Location + FVector(0.0f, 0.0f, Person.GroundLift + Bob)), false, false, true);
 }
 
 void ULanPedestriansComponent::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -272,7 +282,7 @@ void ULanPedestriansComponent::TickComponent(const float DeltaTime, const ELevel
 			}
 			const float Sway = FMath::Sin(Elapsed * UE_TWO_PI * 0.35f + Person.Phase) * 3.0f;
 			Pool->UpdateInstanceTransform(Person.PoolIndex,
-				FTransform(FRotator(0.0f, Person.Yaw + Sway, 0.0f), Person.IdleLocation + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
+				PedXf(FRotator(0.0f, Person.Yaw + Sway, 0.0f), Person.IdleLocation + FVector(0.0f, 0.0f, Person.GroundLift)), false, false, true);
 		}
 	}
 	for (TPair<FName, TObjectPtr<UInstancedStaticMeshComponent>>& Pair : Pools)

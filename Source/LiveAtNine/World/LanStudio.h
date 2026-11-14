@@ -12,7 +12,7 @@ class UMaterialInterface;
 
 namespace LanStudioTuning
 {
-	constexpr float DefaultWorldX = 60000.0f;
+	constexpr float DefaultWorldX = 70000.0f;
 	constexpr float GroundZ = 18.0f;
 }
 

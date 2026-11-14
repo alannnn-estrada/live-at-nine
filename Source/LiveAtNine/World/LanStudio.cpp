@@ -263,11 +263,11 @@ void ALanStudio::BuildSet()
 	AddBox(TEXT("BackdropLeft"), FVector(-1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), StudioInk, FRotator(0.0f, -8.0f, 0.0f));
 	AddBox(TEXT("BackdropCentre"), FVector(0.0f, 680.0f, 820.0f), FVector(1500.0f, 80.0f, 1640.0f), StudioInk);
 	AddBox(TEXT("BackdropRight"), FVector(1050.0f, 620.0f, 820.0f), FVector(700.0f, 80.0f, 1640.0f), StudioInk, FRotator(0.0f, 8.0f, 0.0f));
-	AddBox(TEXT("LivePanel"), FVector(0.0f, 625.0f, 1350.0f), FVector(1900.0f, 35.0f, 300.0f), StudioGlow, FRotator::ZeroRotator, true);
-	AddBox(TEXT("AnchorDeskBody"), FVector(-450.0f, -90.0f, 405.0f), FVector(1100.0f, 500.0f, 760.0f), StudioCream);
-	AddBox(TEXT("AnchorDeskStripe"), FVector(-450.0f, -350.0f, 500.0f), FVector(1100.0f, 30.0f, 100.0f), Coral);
-	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 20.0f, 280.0f), FVector(520.0f, 360.0f, 500.0f), StudioCream);
-	AddBox(TEXT("ExpertChair"), FVector(600.0f, 250.0f, 160.0f), FVector(320.0f, 280.0f, 280.0f), StudioPink);
+	AddBox(TEXT("LivePanel"), FVector(0.0f, 625.0f, 640.0f), FVector(1100.0f, 35.0f, 200.0f), StudioGlow, FRotator::ZeroRotator, true);
+	AddBox(TEXT("AnchorDeskBody"), FVector(-450.0f, -60.0f, 70.0f), FVector(900.0f, 300.0f, 104.0f), StudioCream);
+	AddBox(TEXT("AnchorDeskStripe"), FVector(-450.0f, -215.0f, 80.0f), FVector(900.0f, 14.0f, 46.0f), Coral);
+	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 40.0f, 60.0f), FVector(400.0f, 240.0f, 84.0f), StudioCream);
+	AddBox(TEXT("ExpertChair"), FVector(600.0f, 340.0f, 120.0f), FVector(360.0f, 50.0f, 220.0f), StudioPink);
 	StreetMic = AddBox(TEXT("StreetMic"), FVector::ZeroVector, FVector(110.0f, 18.0f, 18.0f), Coral);
 	SetComponents.Remove(StreetMic);
 	if (StreetMic)
@@ -360,7 +360,7 @@ void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 	bStageVisible = true;
 
 	const FVector Target = CharacterBaseLocations[SubjectIndex] + FVector(0.0f, 0.0f, 150.0f);
-	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(520.0f, -1250.0f, 300.0f) : FVector(850.0f, -1900.0f, 560.0f));
+	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(120.0f, -520.0f, 30.0f) : FVector(260.0f, -760.0f, 70.0f));
 	const FRotator CameraRotation = (Target - CameraLocation).Rotation();
 	const float StartFov = bExpertOnCamera ? 48.0f : 55.0f;
 	const float EndFov = bExpertOnCamera ? 44.0f : 48.0f;
