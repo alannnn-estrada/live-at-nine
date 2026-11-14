@@ -1,4 +1,4 @@
-"""Generate bilingual reporter/anchor voice clips with fal ElevenLabs TTS."""
+"""Generate bilingual broadcast voice clips with fal ElevenLabs TTS."""
 import argparse, csv, io, json, os, struct, sys, time, wave
 from pathlib import Path
 from urllib.error import HTTPError
@@ -24,12 +24,12 @@ def api(url, key, method="GET", payload=None):
         return json.loads(response.read().decode())
 
 def rows():
-    sources = [ROOT / "Content/_Game/Data/Text/Reporter.csv", ROOT / "Content/_Game/Data/Text/Anchor.csv", ROOT / "Content/_Game/Data/Text/Events.csv"]
+    sources = [ROOT / "Content/_Game/Data/Text/Reporter.csv", ROOT / "Content/_Game/Data/Text/Anchor.csv", ROOT / "Content/_Game/Data/Text/Studio.csv", ROOT / "Content/_Game/Data/Text/Events.csv"]
     for path in sources:
         with path.open(encoding="utf-8-sig", newline="") as handle:
             for row in csv.DictReader(handle):
                 key = row.get("Key", "")
-                if key.endswith(".name") or not row.get("en") or not row.get("es"):
+                if key.endswith((".name", ".title")) or not row.get("en") or not row.get("es"):
                     continue
                 if path.name == "Events.csv" and not key.endswith(".anchor"):
                     continue

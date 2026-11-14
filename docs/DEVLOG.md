@@ -1,5 +1,9 @@
 # Dev log: Live at Nine (working title)
 
+## Extra: Studio broadcast voices (2026-11-14)
+
+- Extended the idempotent voice generator and manifest to include every bilingual line in `Studio.csv`: anchor opens/outros, expert answers, reporter questions, and street interviews. Existing reporter/anchor voice selection, dry-run cost guard, and MP3 fallback remain unchanged.
+
 ## Day 0 (pre-jam, Nov 11)
 **Declared before the jam (Epic MegaJam rule: declare earlier prompts, scripts, assets). No game code and no game assets existed before jam start (Nov 11, 23:00 Mexico City = Nov 12, 00:00 ET).**
 - Concept brainstorm (human + Claude) and two planning documents written before the jam: `docs/JAM_PLAN.md` (process, agents, tools, schedule) and `docs/GAME_DESIGN.md` (pitch, loop, rating model, content caps).
