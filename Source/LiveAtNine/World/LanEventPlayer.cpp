@@ -55,7 +55,7 @@ namespace
 			const float Z = 35.0f + WrapPositive(Height - Travel, Height);
 			const float Wind = (Height - Z) * (bFish ? 0.10f : 0.16f);
 			const FVector Location(X + Wind, Y + Wind * 0.25f, Z);
-			const FVector Scale = bFish ? FVector(0.85f, 0.85f, 1.25f) : FVector(0.14f, 0.14f, 2.2f); // thin streaks (was 0.3 x 3.0: read as carrots up close)
+			const FVector Scale = bFish ? FVector(0.3f, 0.3f, 0.5f) : FVector(0.14f, 0.14f, 2.2f); // thin streaks (was 0.3 x 3.0: read as carrots up close)
 			const FRotator Rotation = bReduceMotion ? FRotator::ZeroRotator : FRotator(-7.0f, StableUnit(Index, 0xBEEFu) * 360.0f, -4.0f);
 			Out[Index] = FTransform(Rotation, Location, Scale);
 		}
