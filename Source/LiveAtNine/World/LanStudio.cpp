@@ -359,8 +359,17 @@ void ALanStudio::CutToStudio(const bool bExpertOnCamera)
 	SetCharacterVisible(SubjectIndex, true);
 	bStageVisible = true;
 
-	const FVector Target = CharacterBaseLocations[SubjectIndex] + FVector(0.0f, 0.0f, 150.0f);
-	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(120.0f, -520.0f, 30.0f) : FVector(260.0f, -760.0f, 70.0f));
+	// Frame head and shoulders from the real mesh bounds (the Tripo models differ in height).
+	float HeadTopZ = CharacterBaseLocations[SubjectIndex].Z + 200.0f;
+	if (CharacterBodies.IsValidIndex(SubjectIndex) && CharacterBodies[SubjectIndex])
+	{
+		const FBoxSphereBounds Bounds = CharacterBodies[SubjectIndex]->Bounds;
+		HeadTopZ = Bounds.Origin.Z + Bounds.BoxExtent.Z;
+		UE_LOG(LogTemp, Log, TEXT("Studio shot: subject=%d base=%s bounds=%s extent=%s"), SubjectIndex,
+			*CharacterBaseLocations[SubjectIndex].ToString(), *Bounds.Origin.ToString(), *Bounds.BoxExtent.ToString());
+	}
+	const FVector Target(CharacterBaseLocations[SubjectIndex].X, CharacterBaseLocations[SubjectIndex].Y, HeadTopZ - 45.0f);
+	const FVector CameraLocation = Target + (bExpertOnCamera ? FVector(60.0f, -440.0f, 10.0f) : FVector(120.0f, -520.0f, 10.0f));
 	const FRotator CameraRotation = (Target - CameraLocation).Rotation();
 	const float StartFov = bExpertOnCamera ? 48.0f : 55.0f;
 	const float EndFov = bExpertOnCamera ? 44.0f : 48.0f;
