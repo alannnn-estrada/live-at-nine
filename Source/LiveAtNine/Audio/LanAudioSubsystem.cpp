@@ -303,6 +303,7 @@ void ULanAudioSubsystem::PlayVoice(FName TextKey)
 	const ELanLanguage Lang = LanText::GetLanguage();
 	USoundWave* Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, Lang));
 	if (!Wave && Lang != ELanLanguage::English) { Wave = LoadWave(LanAudio::VoiceAssetName(TextKey, ELanLanguage::English)); }
+	UE_LOG(LogTemp, Display, TEXT("LanAudio: voice %s -> %s"), *TextKey.ToString(), Wave ? TEXT("playing") : TEXT("MISSING asset"));
 	if (!Wave) { return; }
 
 	if (IsValid(VoiceComp)) { VoiceComp->Stop(); VoiceComp->DestroyComponent(); } // never overlap
@@ -391,6 +392,7 @@ void ULanAudioSubsystem::SyncMusic()
 	constexpr float Crossfade = 0.8f;
 	C->FadeIn(Crossfade, Target);
 	if (bAlive) { Cur->FadeOut(Crossfade, 0.f); }
+	UE_LOG(LogTemp, Display, TEXT("LanAudio: music bed -> %s (volume %.2f)"), *Name.ToString(), Target);
 	Music[Next] = C;
 	MusicCur = Next;
 	MusicName = Name;
