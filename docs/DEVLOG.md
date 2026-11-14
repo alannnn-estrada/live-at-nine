@@ -119,3 +119,11 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Verified by playing the packaged exe.** A scripted run of real mouse clicks played Day 1 to Day 7 of Package #16 and reached an ending with no crash. The automation suite stays at 44 passes and 0 failures.
 - **What is still human-only.** Nobody has listened to the audio on speakers yet (levels were checked by measurement only), the APK has not run on a real phone, and the contract-won ending was verified earlier in PIE but not replayed in the package.
 - **Credits.** Voices and music are AI-generated with fal (ElevenLabs TTS, Stable Audio) and disclosed on the itch page, in `docs/THIRD_PARTY.md` and in the in-game credits.
+
+## Extra: a real newscast (Nov 14)
+- **Phone playtest feedback.** The first Android build with game data showed what the desktop runs hid: a title that did not cover a 20:9 screen, a red sky warning, no way to move the camera by touch, placeholder-looking cats and an empty street.
+- **Studio.** The broadcast now opens in a TV studio built from code (navy backdrop, glowing LIVE panel, cream anchor desk with a coral stripe, an expert desk). An anchor model nods and leans while a voiced line plays, the lower third names the speaker, then the show cuts to the street reporter, then to the beats.
+- **Expert and street.** The expert beat cuts back to a studio close-up with the expert's own voice (six experts, six voices). The crowd beat sends a reporter and a cameraman to the street and interviews three passers-by, each with a different voice.
+- **Sign-off.** After the last beat the show returns to the studio for an outro: a closing line plus a joke tied to the event that was just covered (16 event-specific lines). The studio sits at x=70000, beyond the city's far-cull distance, so it costs nothing while off camera.
+- **Generated assets.** Nine static models (cat, three kinds of pedestrian, anchor, expert, reporter, cameraman, soda can) came from Tripo; 106 new voice clips came from fal. Both are AI-generated and disclosed on the itch page and in `docs/THIRD_PARTY.md`.
+- **Touch and people.** The recon camera has virtual sticks and pinch zoom on mobile, the SkyAtmosphere actor is removed there, and the street has pedestrians that walk the sidewalks, sit on benches and chat on phones.
