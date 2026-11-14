@@ -326,3 +326,10 @@ Free plan + $50 in credits that expire 7 days after claiming. Treat it as a huma
 | 2026-11-14 | Tripo | text-to-3D (face_limit 12000): A big yellow rubber duck with an orange beak, stylized 3D game-ready diorama prop, warm colourful hand-painted textures, chunky rounded shapes, clean finish, no ground base | RawAssets\tripo\fl_duck.glb |
 | 2026-11-14 | Tripo | text-to-3D (face_limit 12000): A small red wooden rowing boat with two oars, stylized 3D game-ready diorama prop, warm colourful hand-painted textures, chunky rounded shapes, clean finish, no ground base | RawAssets\tripo\fl_boat.glb |
 | 2026-11-14 | Tripo | text-to-3D (face_limit 12000): A cute cream and coral advertising blimp airship with a small gondola and tail fins, no text, stylized 3D game-ready diorama prop, warm colourful hand-painted textures, chunky rounded shapes, clean finish, no ground base | RawAssets\tripo\mood_blimp.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_man | RawAssets/tripo/rg_man_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_woman_dress | RawAssets/tripo/rg_woman_dress_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_kid | RawAssets/tripo/rg_kid_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_elder | RawAssets/tripo/rg_elder_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_jogger | RawAssets/tripo/rg_jogger_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_woman_bags | RawAssets/tripo/rg_woman_bags_walk.glb |
+| 2026-11-14 | Tripo | text-to-3D A-pose + animate_rig + animate_retarget preset:walk (55 credits): rg_courier | RawAssets/tripo/rg_courier_walk.glb |
