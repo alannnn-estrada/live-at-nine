@@ -639,8 +639,9 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 		{
 			const FVector Target = EventFocus + (Person.CurrentLocation - EventFocus).GetSafeNormal2D() * 160.0f;
 			Person.CurrentLocation = FMath::VInterpConstantTo(Person.CurrentLocation, FVector(Target.X, Target.Y, Person.CurrentLocation.Z), DeltaTime, 80.0f);
+			// PushOut is continuous; AvoidObstacles searches in 70 uu rings, so using it per frame made people jump.
 			const FVector2D SafeGatherPoint = LanWorldMotion::PushOutOfObstacles(
-				LanWorldMotion::AvoidObstacles(FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles), 32.0f, Obstacles);
+				FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
 			Person.CurrentLocation.X = SafeGatherPoint.X;
 			Person.CurrentLocation.Y = SafeGatherPoint.Y;
 		}
@@ -696,7 +697,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	const FVector End = Person.Route[NextSegment];
 	Person.CurrentLocation = FMath::Lerp(Start, End, Person.SegmentAlpha);
 	const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
-		LanWorldMotion::AvoidObstacles(FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles), 32.0f, Obstacles);
+		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
 	const float TargetYaw = (End - Start).Rotation().Yaw;
