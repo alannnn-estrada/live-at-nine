@@ -272,8 +272,12 @@ protected:
 	static constexpr float Overscan = 640.f;
 	static FMargin Bleed() { return FMargin(-Overscan); }
 
-	/** Backdrop + centred content (+ optional Menu button top-right that opens Settings). */
-	UWidget* ScreenFrame(UWidget* Inner, float BackdropAlpha = 0.9f, bool bMenuButton = false);
+	/**
+	 * Backdrop + centred content (+ optional Menu button top-right that opens Settings).
+	 * bFitDown: Inner is wrapped in a down-only ScaleBox (fills the screen, content centred), so a tall screen on a low-height
+	 * viewport (phone 20:9 / 16:9) shrinks uniformly instead of being clipped by the top/bottom edge. Never scales up.
+	 */
+	UWidget* ScreenFrame(UWidget* Inner, float BackdropAlpha = 0.9f, bool bMenuButton = false, bool bFitDown = false);
 
 	ILanRunView* View = nullptr;
 
