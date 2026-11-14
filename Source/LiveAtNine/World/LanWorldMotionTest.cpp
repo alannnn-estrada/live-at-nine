@@ -134,4 +134,25 @@ bool FLanWorldMotionPedestrianReactionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLanWorldMotionSteadyPushOutTest, "LiveAtNine.World.Motion.SteadyPushOut", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FLanWorldMotionSteadyPushOutTest::RunTest(const FString& Parameters)
+{
+	// A walker crossing a crew blocker must slide round it: no frame may move it much further than it walks.
+	const TArray<LanWorldMotion::FLanObstacleCircle> Obstacles = { { FVector2D(0.0f, 0.0f), 170.0f } };
+	const float Speed = 120.0f;
+	const float Step = 1.0f / 60.0f;
+	FVector2D Previous = LanWorldMotion::PushOutOfObstacles(FVector2D(-600.0f, 10.0f), 32.0f, Obstacles);
+	float MaxJump = 0.0f;
+	for (float X = -600.0f; X <= 600.0f; X += Speed * Step)
+	{
+		const FVector2D Point = LanWorldMotion::PushOutOfObstacles(FVector2D(X, 10.0f), 32.0f, Obstacles);
+		MaxJump = FMath::Max(MaxJump, FVector2D::Distance(Previous, Point));
+		TestTrue("never inside the blocker", FVector2D::Distance(Point, FVector2D::ZeroVector) >= 170.0f + 32.0f - 0.5f);
+		Previous = Point;
+	}
+	// The path flips side once when the centre line is crossed; a ring search would jump 70 uu or more every time.
+	TestTrue("steady slide, no ring jumps", MaxJump < 70.0f);
+	return true;
+}
+
 #endif
