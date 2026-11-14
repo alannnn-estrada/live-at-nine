@@ -47,9 +47,7 @@ ALanCityMood::ALanCityMood()
 	RootComponent = SceneRoot;
 	Pedestrians = CreateDefaultSubobject<ULanPedestriansComponent>(TEXT("Pedestrians"));
 
-	// Kept as an editor override for existing maps; the default path below is deterministic.
-	SignAnchors.Add(FVector(-300.0f, 0.0f, 120.0f));
-	SignAnchors.Add(FVector(300.0f, 0.0f, 120.0f));
+	// No default trust signs: the old stand-in cubes sat in the middle of the street. SignAnchors stays an editor-only override.
 }
 
 void ALanCityMood::EndPlay(const EEndPlayReason::Type EndPlayReason)
