@@ -127,3 +127,11 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Sign-off.** After the last beat the show returns to the studio for an outro: a closing line plus a joke tied to the event that was just covered (16 event-specific lines). The studio sits at x=70000, beyond the city's far-cull distance, so it costs nothing while off camera.
 - **Generated assets.** Nine static models (cat, three kinds of pedestrian, anchor, expert, reporter, cameraman, soda can) came from Tripo; 106 new voice clips came from fal. Both are AI-generated and disclosed on the itch page and in `docs/THIRD_PARTY.md`.
 - **Touch and people.** The recon camera has virtual sticks and pinch zoom on mobile, the SkyAtmosphere actor is removed there, and the street has pedestrians that walk the sidewalks, sit on benches and chat on phones.
+
+## Extra: a living street (Nov 14)
+- **Second playtest.** Phone screenshots showed a beige reporter intro, a clipped tutorial, pedestrians frozen mid-road, one grey cat head sticking out of the asphalt, and props that were obviously painted cubes.
+- **People.** Eight Tripo pedestrians (woman in a dress, suited man, kid, elder with a cane, jogger, woman with bags, teen, courier) each carry their own texture. They walk the sidewalks with a procedural gait, route around lamp posts and props, and react to the event on screen (run away, stare). Imported glTF materials rendered grey on instanced meshes, so every Tripo model is skinned with one shared textured material.
+- **Props.** Flying objects are six kinds (crates, armchairs, bicycles, umbrellas, cones, bins), the flood carries ducks and boats, the crowd event is six different people, and the cat and the blimp are real models. The cat is a four-legged walker, grounded on the roof.
+- **Interviews.** The street reporter now stands on a free sidewalk spot with the cameraman beside, and the camera shoots along the street axis from the lowest spot with a clear line of sight, so the passers-by are framed against the city, not a wall.
+- **Phone.** The tutorial is an in-flow strip that wraps its text and the cards stay tappable (minimum 56 px height).
+- **Credits.** 17 more Tripo models were generated (logged in `docs/TOOLS.md`, listed in `docs/THIRD_PARTY.md`).
