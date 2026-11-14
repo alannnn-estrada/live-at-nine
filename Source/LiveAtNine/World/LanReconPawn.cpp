@@ -7,9 +7,36 @@
 #include "UI/LanUiMotion.h"
 #include "World/LanWorldMotion.h"
 
+#if PLATFORM_ANDROID || PLATFORM_IOS
+#include "Engine/SkyAtmosphere.h"
+#include "EngineUtils.h"
+#endif
+
 namespace
 {
 	bool bReconMappingsRegistered = false;
+}
+
+namespace LanReconCameraInput
+{
+	float ApplyDeadZone(const float Value)
+	{
+		return FMath::Abs(Value) < StickDeadZone ? 0.0f : Value;
+	}
+
+	FVector2D StickToPanDelta(const FVector2D& Stick, const float Sensitivity, const float DeltaSeconds)
+	{
+		const float FrameScale = FMath::Max(DeltaSeconds, 0.0f) * StickReferenceHz;
+		return FVector2D(ApplyDeadZone(static_cast<float>(Stick.X)), ApplyDeadZone(static_cast<float>(Stick.Y))) * Sensitivity * FrameScale;
+	}
+
+	FVector2D StickToOrbitDelta(const FVector2D& Stick, const float Sensitivity, const float DeltaSeconds)
+	{
+		const float FrameScale = FMath::Max(DeltaSeconds, 0.0f) * StickReferenceHz;
+		return FVector2D(
+			ApplyDeadZone(static_cast<float>(Stick.X)),
+			-ApplyDeadZone(static_cast<float>(Stick.Y))) * Sensitivity * FrameScale;
+	}
 }
 
 ALanReconPawn::ALanReconPawn()
@@ -47,11 +74,23 @@ void ALanReconPawn::RegisterInputMappings()
 	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconMouseX"), EKeys::MouseX, 1.0f));
 	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconMouseY"), EKeys::MouseY, 1.0f));
 	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconZoom"), EKeys::MouseWheelAxis, 1.0f));
+	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconTouchPanX"), EKeys::Gamepad_LeftX, 1.0f));
+	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconTouchPanY"), EKeys::Gamepad_LeftY, 1.0f));
+	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconTouchOrbitX"), EKeys::Gamepad_RightX, 1.0f));
+	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconTouchOrbitY"), EKeys::Gamepad_RightY, 1.0f));
+	UPlayerInput::AddEngineDefinedAxisMapping(FInputAxisKeyMapping(TEXT("ReconZoom"), EKeys::Gesture_Pinch, 1.0f));
 }
 
 void ALanReconPawn::BeginPlay()
 {
 	Super::BeginPlay();
+
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
+#endif
 
 	TargetFocusPoint = FocusPoint;
 	CurrentFocusPoint = FocusPoint;
@@ -61,6 +100,8 @@ void ALanReconPawn::BeginPlay()
 	DistanceVelocity = 0.0f;
 	YawVelocity = 0.0f;
 	PitchVelocity = 0.0f;
+	LeftStickInput = FVector2D::ZeroVector;
+	RightStickInput = FVector2D::ZeroVector;
 	SetActorLocation(CurrentFocusPoint);
 	Camera->SetRelativeLocation(FRotator(-CurrentPitch, CurrentYaw, 0.0f).Vector() * -CurrentDistance);
 	Camera->SetRelativeRotation(FRotator(-CurrentPitch, CurrentYaw, 0.0f));
@@ -75,6 +116,8 @@ void ALanReconPawn::SetActive(const bool bInActive)
 		bRmbDown = false;
 		bMmbDown = false;
 		bShiftDown = false;
+		LeftStickInput = FVector2D::ZeroVector;
+		RightStickInput = FVector2D::ZeroVector;
 	}
 
 	UpdateTickEnabled();
@@ -120,6 +163,8 @@ void ALanReconPawn::BeginBroadcastFocus(const FVector& Point, const float InDist
 	bRmbDown = false;
 	bMmbDown = false;
 	bShiftDown = false;
+	LeftStickInput = FVector2D::ZeroVector;
+	RightStickInput = FVector2D::ZeroVector;
 	SetActorTickEnabled(true);
 }
 
@@ -183,6 +228,33 @@ void ALanReconPawn::Tick(const float DeltaSeconds)
 		else
 		{
 			TargetYaw = BroadcastBaseYaw;
+		}
+	}
+
+	if (bActive && !bBroadcastFocused)
+	{
+		const FVector2D PanDelta = LanReconCameraInput::StickToPanDelta(LeftStickInput, PanSensitivity, DeltaSeconds);
+		if (!PanDelta.IsNearlyZero())
+		{
+			const FVector Right = FRotationMatrix(FRotator(0.0f, TargetYaw, 0.0f)).GetUnitAxis(EAxis::Y);
+			TargetFocusPoint -= Right * PanDelta.X;
+			TargetFocusPoint.Z += PanDelta.Y;
+			ClampFocus();
+		}
+
+		const FVector2D OrbitDelta = LanReconCameraInput::StickToOrbitDelta(RightStickInput, OrbitSensitivity, DeltaSeconds);
+		if (!OrbitDelta.IsNearlyZero())
+		{
+			TargetYaw += OrbitDelta.X;
+			if (LeftStickInput.IsNearlyZero())
+			{
+				TargetPitch = FMath::Clamp(TargetPitch + OrbitDelta.Y, 20.0f, 80.0f);
+			}
+		}
+		if (!LeftStickInput.IsNearlyZero() && !RightStickInput.IsNearlyZero() && !FMath::IsNearlyZero(RightStickInput.Y))
+		{
+			// The virtual joystick has no buttons: with both sticks held, right-stick vertical is the touch zoom fallback.
+			TargetDistance = FMath::Clamp(TargetDistance - RightStickInput.Y * ZoomStep * DeltaSeconds * LanReconCameraInput::StickReferenceHz, 600.0f, 4000.0f);
 		}
 	}
 
@@ -253,6 +325,10 @@ void ALanReconPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	PlayerInputComponent->BindAction(TEXT("ReconShift"), IE_Released, this, &ALanReconPawn::EndShift);
 	PlayerInputComponent->BindAxis(TEXT("ReconMouseX"), this, &ALanReconPawn::OrbitX);
 	PlayerInputComponent->BindAxis(TEXT("ReconMouseY"), this, &ALanReconPawn::OrbitY);
+	PlayerInputComponent->BindAxis(TEXT("ReconTouchPanX"), this, &ALanReconPawn::TouchPanX);
+	PlayerInputComponent->BindAxis(TEXT("ReconTouchPanY"), this, &ALanReconPawn::TouchPanY);
+	PlayerInputComponent->BindAxis(TEXT("ReconTouchOrbitX"), this, &ALanReconPawn::TouchOrbitX);
+	PlayerInputComponent->BindAxis(TEXT("ReconTouchOrbitY"), this, &ALanReconPawn::TouchOrbitY);
 	PlayerInputComponent->BindAxis(TEXT("ReconZoom"), this, &ALanReconPawn::Zoom);
 }
 
@@ -348,6 +424,50 @@ void ALanReconPawn::OrbitY(const float Value)
 	}
 }
 
+void ALanReconPawn::TouchPanX(const float Value)
+{
+	if (!bActive || bBroadcastFocused)
+	{
+		return;
+	}
+
+	LeftStickInput.X = LanReconCameraInput::ApplyDeadZone(Value);
+	UpdateTickEnabled();
+}
+
+void ALanReconPawn::TouchPanY(const float Value)
+{
+	if (!bActive || bBroadcastFocused)
+	{
+		return;
+	}
+
+	LeftStickInput.Y = LanReconCameraInput::ApplyDeadZone(Value);
+	UpdateTickEnabled();
+}
+
+void ALanReconPawn::TouchOrbitX(const float Value)
+{
+	if (!bActive || bBroadcastFocused)
+	{
+		return;
+	}
+
+	RightStickInput.X = LanReconCameraInput::ApplyDeadZone(Value);
+	UpdateTickEnabled();
+}
+
+void ALanReconPawn::TouchOrbitY(const float Value)
+{
+	if (!bActive || bBroadcastFocused)
+	{
+		return;
+	}
+
+	RightStickInput.Y = LanReconCameraInput::ApplyDeadZone(Value);
+	UpdateTickEnabled();
+}
+
 void ALanReconPawn::Zoom(const float Value)
 {
 	if (bActive && !bBroadcastFocused && !FMath::IsNearlyZero(Value))
@@ -376,7 +496,7 @@ bool ALanReconPawn::IsSmoothingActive() const
 
 void ALanReconPawn::UpdateTickEnabled()
 {
-	SetActorTickEnabled(bBroadcastFocused || bBroadcastReturning || (bActive && (bRmbDown || bMmbDown || bShiftDown || IsSmoothingActive())));
+	SetActorTickEnabled(bBroadcastFocused || bBroadcastReturning || (bActive && (bRmbDown || bMmbDown || bShiftDown || !LeftStickInput.IsNearlyZero() || !RightStickInput.IsNearlyZero() || IsSmoothingActive())));
 }
 
 void ALanReconPlayerController::BeginPlay()

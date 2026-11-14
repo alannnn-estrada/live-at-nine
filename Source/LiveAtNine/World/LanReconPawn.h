@@ -13,6 +13,16 @@ namespace LanReconCameraTuning
 	constexpr float SprawlPanRadiusUU = 18000.0f; // Retuned from 1200 uu to 0.6 * the 30000 uu sprawl extent.
 }
 
+namespace LanReconCameraInput
+{
+	constexpr float StickDeadZone = 0.1f;
+	constexpr float StickReferenceHz = 60.0f;
+
+	LIVEATNINE_API float ApplyDeadZone(float Value);
+	LIVEATNINE_API FVector2D StickToPanDelta(const FVector2D& Stick, float Sensitivity, float DeltaSeconds);
+	LIVEATNINE_API FVector2D StickToOrbitDelta(const FVector2D& Stick, float Sensitivity, float DeltaSeconds);
+}
+
 UCLASS()
 class LIVEATNINE_API ALanReconPawn : public APawn
 {
@@ -97,6 +107,8 @@ private:
 	float DistanceVelocity = 0.0f;
 	float YawVelocity = 0.0f;
 	float PitchVelocity = 0.0f;
+	FVector2D LeftStickInput = FVector2D::ZeroVector;
+	FVector2D RightStickInput = FVector2D::ZeroVector;
 	bool bRmbDown = false;
 	bool bMmbDown = false;
 	bool bShiftDown = false;
@@ -126,6 +138,10 @@ private:
 	void EndShift();
 	void OrbitX(float Value);
 	void OrbitY(float Value);
+	void TouchPanX(float Value);
+	void TouchPanY(float Value);
+	void TouchOrbitX(float Value);
+	void TouchOrbitY(float Value);
 	void Zoom(float Value);
 	void ClampFocus();
 	void UpdateTickEnabled();
