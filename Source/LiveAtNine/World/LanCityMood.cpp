@@ -20,6 +20,7 @@
 namespace
 {
 	constexpr int32 MaxCats = 60;
+	constexpr float BaseCatLength = 130.0f; // a roof cat at scale 1; CatScale grows it up to 2.5x
 	// Tripo mood_blimp is 100 uu long; this makes it read as a blimp over the city.
 	constexpr float BlimpBaseScale = 8.0f;
 	constexpr float MoodInterpSpeed = 3.0f;
@@ -332,12 +333,21 @@ void ALanCityMood::BuildCatTransforms()
 		FVector(0.0f, 0.0f, 12.0f),
 		FVector(2400.0f, 0.0f, 12.0f)
 	};
+	TArray<FVector> RoofCats;
+	if (CatAnchors.Num() == 0)
+	{
+		BuildRoofCatAnchors(RoofCats);
+	}
 	for (int32 Index = 0; Index < MaxCats; ++Index)
 	{
 		FVector Location;
 		if (CatAnchors.IsValidIndex(Index))
 		{
 			Location = CatAnchors[Index];
+		}
+		else if (RoofCats.IsValidIndex(Index))
+		{
+			Location = RoofCats[Index];
 		}
 		else
 		{
@@ -353,6 +363,72 @@ void ALanCityMood::BuildCatTransforms()
 		CatHopCooldowns[Index] = MotionRandom.FRandRange(1.5f, 4.0f);
 		CatHopDurations[Index] = MotionRandom.FRandRange(0.28f, 0.42f);
 		CatHopPhases[Index] = MotionRandom.FRandRange(0.0f, UE_TWO_PI);
+	}
+}
+
+// Cats live on the roofs of the diorama buildings (actors tagged DioramaGen). The old fallback ring sat at deck level, so the
+// cats stood inside the street and the buildings.
+void ALanCityMood::BuildRoofCatAnchors(TArray<FVector>& OutAnchors) const
+{
+	OutAnchors.Reset();
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	// Flat or gabled roofs only (actor names are StaticMeshActor_N, so match the Meshy mesh): no trees, lamps, spires or the container stack.
+	static const TCHAR* const RoofMeshes[] = { TEXT("city_apartment"), TEXT("city_office1"), TEXT("city_office2"), TEXT("city_hq"),
+		TEXT("city_warehouse"), TEXT("city_shop"), TEXT("city_cafe"), TEXT("city_school"), TEXT("city_house") };
+
+	struct FRoof { FVector Center; FVector2D Half; float TopZ; };
+	TArray<FRoof> Roofs;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!IsValid(Actor) || Actor == this || !Actor->ActorHasTag(TEXT("DioramaGen")))
+		{
+			continue;
+		}
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(Actor);
+		for (const UStaticMeshComponent* Mesh : Meshes)
+		{
+			if (!Mesh || !Mesh->GetStaticMesh())
+			{
+				continue;
+			}
+			const FString MeshName = Mesh->GetStaticMesh()->GetName();
+			bool bRoofMesh = false;
+			for (const TCHAR* Word : RoofMeshes)
+			{
+				bRoofMesh |= MeshName.Equals(Word, ESearchCase::IgnoreCase);
+			}
+			if (!bRoofMesh)
+			{
+				continue;
+			}
+			const FBoxSphereBounds& B = Mesh->Bounds;
+			const float Top = B.Origin.Z + B.BoxExtent.Z;
+			if (Top > 250.0f && B.BoxExtent.X > 120.0f && B.BoxExtent.Y > 120.0f && B.BoxExtent.X < 900.0f && B.BoxExtent.Y < 900.0f)
+			{
+				Roofs.Add({ FVector(B.Origin.X, B.Origin.Y, Top), FVector2D(B.BoxExtent.X, B.BoxExtent.Y), Top });
+			}
+		}
+	}
+	if (Roofs.Num() == 0)
+	{
+		return;
+	}
+
+	// Stable order, nearest the street first, so the first cats spread over different buildings.
+	Roofs.Sort([](const FRoof& A, const FRoof& B) { return A.Center.SizeSquared2D() < B.Center.SizeSquared2D(); });
+	for (int32 Index = 0; Index < MaxCats; ++Index)
+	{
+		const FRoof& Roof = Roofs[Index % Roofs.Num()];
+		const int32 Slot = Index / Roofs.Num();
+		const float Angle = Slot * 2.399963f + Index; // golden angle keeps neighbours apart
+		const float Reach = Slot == 0 ? 0.0f : 0.40f;
+		OutAnchors.Add(FVector(Roof.Center.X + FMath::Cos(Angle) * Roof.Half.X * Reach, Roof.Center.Y + FMath::Sin(Angle) * Roof.Half.Y * Reach, Roof.TopZ));
 	}
 }
 
@@ -510,6 +586,16 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 	{
 		UInstancedStaticMeshComponent* Pool = Existing->Get();
 		bool bAnyCatVisible = false;
+		// The Tripo cat is not centred on its feet and has no fixed size: lift it onto the surface and give it a known length.
+		float CatNormalize = 1.0f;
+		float CatPivotLift = 0.0f;
+		if (const UStaticMesh* CatMesh = Pool->GetStaticMesh())
+		{
+			const FBoxSphereBounds MeshBounds = CatMesh->GetBounds();
+			const float CatLength = FMath::Max(MeshBounds.BoxExtent.X, MeshBounds.BoxExtent.Y) * 2.0f;
+			CatNormalize = CatLength > 1.0f ? BaseCatLength / CatLength : 1.0f;
+			CatPivotLift = MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z;
+		}
 		for (int32 Index = 0; Index < CatScales.Num(); ++Index)
 		{
 			const float Target = Index < TargetCatCount ? TargetCatScale : 0.0f;
@@ -549,8 +635,9 @@ void ALanCityMood::UpdateAnimatedPools(const float DeltaSeconds)
 				CatHopElapsed[Index] = -1.0f;
 			}
 			FTransform Transform = CatTransforms[Index];
-			Transform.AddToTranslation(FVector(0.0f, 0.0f, bReduceMotion ? 0.0f : CatHopHeight(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
-			Transform.SetScale3D(FVector(CatScales[Index]) * (bReduceMotion ? FVector::OneVector : CatHopScale(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])));
+			const FVector CatSize = FVector(CatScales[Index] * CatNormalize) * (bReduceMotion ? FVector::OneVector : CatHopScale(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index]));
+			Transform.AddToTranslation(FVector(0.0f, 0.0f, (bReduceMotion ? 0.0f : CatHopHeight(CatHopElapsed[Index], CatHopPhases[Index], CatHopDurations[Index])) + CatPivotLift * CatSize.Z));
+			Transform.SetScale3D(CatSize);
 			Pool->UpdateInstanceTransform(Index, Transform, false, false, true);
 		}
 		Pool->MarkRenderStateDirty();

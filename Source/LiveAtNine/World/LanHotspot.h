@@ -87,6 +87,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hotspot")
 	void SetFilmed(bool bInFilmed);
 
+	/** Click/tap entry point shared by the mouse path and the touch picker; ignores a second activation within 0.4 s. */
+	void Activate();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

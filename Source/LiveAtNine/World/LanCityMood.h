@@ -51,6 +51,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "City Mood")
 	void Apply(const FLanStats& Stats);
 
+	void BuildRoofCatAnchors(TArray<FVector>& OutAnchors) const;
+
 	UFUNCTION(BlueprintPure, Category = "City Mood")
 	static int32 CatsOnRoofs(const FLanStats& Stats);
 

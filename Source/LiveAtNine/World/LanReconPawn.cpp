@@ -5,12 +5,17 @@
 #include "GameFramework/PlayerInput.h"
 #include "InputCoreTypes.h"
 #include "UI/LanUiMotion.h"
+#include "World/LanHotspot.h"
 #include "World/LanWorldMotion.h"
-
-#if PLATFORM_ANDROID || PLATFORM_IOS
 #include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
-#endif
+#include "Materials/MaterialInterface.h"
 
 namespace
 {
@@ -85,12 +90,42 @@ void ALanReconPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-#if PLATFORM_ANDROID || PLATFORM_IOS
-	for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It)
+	// Mobile renderer (phones, or the desktop ES31 preview): no SkyAtmosphere, so give the sky light a plain gradient dome to capture.
+	if (GetWorld() && GetWorld()->GetFeatureLevel() == ERHIFeatureLevel::ES3_1)
 	{
-		It->Destroy();
+		for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It)
+		{
+			It->Destroy();
+		}
+
+		UStaticMesh* DomeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UMaterialInterface* DomeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/_Game/Core/Materials/M_SkyGradient.M_SkyGradient"));
+		if (DomeMesh && DomeMaterial)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (AStaticMeshActor* Dome = GetWorld()->SpawnActor<AStaticMeshActor>(FVector::ZeroVector, FRotator::ZeroRotator, Params))
+			{
+				UStaticMeshComponent* DomeComponent = Dome->GetStaticMeshComponent();
+				DomeComponent->SetMobility(EComponentMobility::Movable);
+				DomeComponent->SetStaticMesh(DomeMesh);
+				DomeComponent->SetMaterial(0, DomeMaterial);
+				DomeComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				DomeComponent->SetCastShadow(false);
+				Dome->SetActorScale3D(FVector(400.0f));
+			}
+		}
+
+		// Real-time capture needs a SkyAtmosphere (it prints a red error every frame otherwise): capture the dome once instead.
+		for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It)
+		{
+			if (USkyLightComponent* SkyLight = It->GetLightComponent())
+			{
+				SkyLight->SetRealTimeCapture(false);
+				SkyLight->RecaptureSky();
+			}
+		}
 	}
-#endif
 
 	TargetFocusPoint = FocusPoint;
 	CurrentFocusPoint = FocusPoint;
@@ -612,4 +647,68 @@ void ALanReconPlayerController::BeginPlay()
 	FInputModeGameAndUI InputMode;
 	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);
+}
+
+void ALanReconPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+	if (InputComponent)
+	{
+		InputComponent->BindTouch(IE_Pressed, this, &ALanReconPlayerController::HandleTouchPressed);
+		InputComponent->BindTouch(IE_Released, this, &ALanReconPlayerController::HandleTouchReleased);
+	}
+}
+
+void ALanReconPlayerController::HandleTouchPressed(const ETouchIndex::Type FingerIndex, const FVector Location)
+{
+	if (FingerIndex == ETouchIndex::Touch1)
+	{
+		TouchStart = FVector2D(Location.X, Location.Y);
+		TouchStartSeconds = FPlatformTime::Seconds();
+		bTouchTracking = true;
+	}
+}
+
+// Phone taps: the actor click events are unreliable behind the virtual sticks and the targets are tiny, so a short tap
+// picks the nearest un-filmed hotspot on screen instead.
+void ALanReconPlayerController::HandleTouchReleased(const ETouchIndex::Type FingerIndex, const FVector Location)
+{
+	if (FingerIndex != ETouchIndex::Touch1 || !bTouchTracking)
+	{
+		return;
+	}
+	bTouchTracking = false;
+
+	const FVector2D End(Location.X, Location.Y);
+	int32 ViewportX = 0;
+	int32 ViewportY = 0;
+	GetViewportSize(ViewportX, ViewportY);
+	const float Reach = FMath::Max(70.0f, ViewportY * 0.09f);
+	if (FVector2D::Distance(TouchStart, End) > Reach * 0.5f || FPlatformTime::Seconds() - TouchStartSeconds > 0.8)
+	{
+		return; // a drag or a long press
+	}
+
+	ALanHotspot* Best = nullptr;
+	float BestDistance = Reach;
+	for (TActorIterator<ALanHotspot> It(GetWorld()); It; ++It)
+	{
+		ALanHotspot* Hotspot = *It;
+		FVector2D Screen;
+		if (!IsValid(Hotspot) || Hotspot->IsHidden() || Hotspot->bFilmed
+			|| !ProjectWorldLocationToScreen(Hotspot->GetActorLocation(), Screen, false))
+		{
+			continue;
+		}
+		const float Distance = FVector2D::Distance(Screen, End);
+		if (Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Best = Hotspot;
+		}
+	}
+	if (Best)
+	{
+		Best->Activate();
+	}
 }

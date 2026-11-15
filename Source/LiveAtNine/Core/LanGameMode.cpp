@@ -5,6 +5,7 @@
 #include "Core/LanBroadcastStage.h"
 #include "World/LanStudio.h"
 #include "Core/LanRunSubsystem.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
@@ -52,6 +53,12 @@ void ALanGameMode::StartPlay()
 	if (ULanAudioSubsystem* Audio = GI->GetSubsystem<ULanAudioSubsystem>())
 	{
 		Audio->PlaySfx(ELanSfx::JingleTitle);
+	}
+
+	// Engine warnings (e.g. the mobile sky light notice) are drawn over the game in Development builds; players must never see them.
+	if (GEngine)
+	{
+		GEngine->bEnableOnScreenDebugMessages = false;
 	}
 
 	if (APlayerController* PC = World->GetFirstPlayerController())
@@ -214,6 +221,14 @@ void ALanGameMode::HandlePhaseChanged(const EDayPhase NewPhase)
 		if (IsValid(Hotspot))
 		{
 			Hotspot->SetActorHiddenInGame(NewPhase != EDayPhase::Recon);
+		}
+	}
+	// The phone camera sticks only matter while scouting; elsewhere they cover the newscast.
+	if (UWorld* World = GetWorld())
+	{
+		if (APlayerController* PC = World->GetFirstPlayerController())
+		{
+			PC->SetVirtualJoystickVisibility(NewPhase == EDayPhase::Recon);
 		}
 	}
 	if (NewPhase != EDayPhase::Broadcast)

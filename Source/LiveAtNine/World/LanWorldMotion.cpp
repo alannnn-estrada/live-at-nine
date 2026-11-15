@@ -163,7 +163,7 @@ namespace LanWorldMotion
 	int32 CrowdWalkerCount(const int32 PieceCount)
 	{
 #if PLATFORM_ANDROID
-		constexpr int32 MaxCrowdWalkers = 6;
+		constexpr int32 MaxCrowdWalkers = 10;
 #else
 		constexpr int32 MaxCrowdWalkers = 12;
 #endif

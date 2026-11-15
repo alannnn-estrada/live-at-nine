@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Phone fixes</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: phone fixes, roof cats, mobile sky (Nov 15)</h2>
+<ul><li>
+<strong>Fifth playtest (phone).</strong> The phone showed red engine text, the glowing clip spots could not be tapped, shadows were pitch black, people still looked like sliding statues, and cats stood inside the street.
+</li><li>
+<strong>Red text and black shadows.</strong> The phone renderer has no SkyAtmosphere, so the sky light captured nothing: it printed a warning every frame and lit shadows with black. The phone build now adds a plain gradient sky dome, captures it once, and hides the engine's on-screen messages.
+</li><li>
+<strong>Taps.</strong> Mouse click events are unreliable behind the virtual sticks and the targets are small, so a short tap now picks the nearest un-filmed spot on screen. The sticks are hidden after Recon.
+</li><li>
+<strong>Cats.</strong> The mood cats used a ring on the ground; they now sit on the roofs of the city buildings, resting on their feet and at one fixed size.
+</li><li>
+<strong>Walkers.</strong> Phones now run up to 20 animated walkers and 10 in a crowd, with no animation frame skipping.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59) and a desktop run with the phone renderer shows the sky, softer shadows and cats on roofs. Taps and leg motion are still unverified on a real phone.
+</li></ul></main></body></html>

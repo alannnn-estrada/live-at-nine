@@ -23,7 +23,7 @@ namespace
 {
 	constexpr int32 MaxPeople = 80;
 #if PLATFORM_ANDROID
-	constexpr int32 MaxSkeletalWalkers = 12;
+	constexpr int32 MaxSkeletalWalkers = 20;
 #else
 	constexpr int32 MaxSkeletalWalkers = 24;
 #endif
@@ -352,7 +352,12 @@ bool ULanPedestriansComponent::ConfigureWalker(USkeletalMeshComponent* Walker, c
 	Walker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Walker->SetGenerateOverlapEvents(false);
 	Walker->SetCastShadow(false);
+#if PLATFORM_ANDROID
+	// Small on-screen walkers let the update-rate optimisation hold a pose for many frames, so the legs looked frozen on the phone.
+	Walker->bEnableUpdateRateOptimizations = false;
+#else
 	Walker->bEnableUpdateRateOptimizations = true;
+#endif
 	Walker->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	ApplyWalkerMaterial(Walker, MeshKey);
 	Walker->Play(true);

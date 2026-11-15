@@ -148,4 +148,13 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Upright crew.** The reporter, cameraman and interviewee were rotated to look at a camera 260 to 900 units above them, which tilted the models onto their backs. Characters now use the yaw only.
 - **The box.** It was the coral microphone stand-in. The reporter model already holds a microphone, so the box component is removed from the code.
 - **Walkers.** The obstacle code searched for a free spot in 70-unit rings every frame, so a walker touching the crew circle could jump sideways and back. It now pushes out of the obstacle continuously.
-- **Checked.** The suite passes (58 of 58) and a 16-shot unpackaged playthrough shows the upright reporter and clean interviews. The walking fix is checked only by the tests, not yet by eye on a phone.
+- **Checked (see the phone entry below for the next round).** The suite passes (58 of 58) and a 16-shot unpackaged playthrough shows the upright reporter and clean interviews. The walking fix is checked only by the tests, not yet by eye on a phone.
+
+
+## Extra: phone fixes, roof cats, mobile sky (Nov 15)
+- **Fifth playtest (phone).** The phone showed red engine text, the glowing clip spots could not be tapped, shadows were pitch black, people still looked like sliding statues, and cats stood inside the street.
+- **Red text and black shadows.** The phone renderer has no SkyAtmosphere, so the sky light captured nothing: it printed a warning every frame and lit shadows with black. The phone build now adds a plain gradient sky dome, captures it once, and hides the engine's on-screen messages.
+- **Taps.** Mouse click events are unreliable behind the virtual sticks and the targets are small, so a short tap now picks the nearest un-filmed spot on screen. The sticks are hidden after Recon.
+- **Cats.** The mood cats used a ring on the ground; they now sit on the roofs of the city buildings, resting on their feet and at one fixed size.
+- **Walkers.** Phones now run up to 20 animated walkers and 10 in a crowd, with no animation frame skipping.
+- **Checked.** The suite passes (59 of 59) and a desktop run with the phone renderer shows the sky, softer shadows and cats on roofs. Taps and leg motion are still unverified on a real phone.

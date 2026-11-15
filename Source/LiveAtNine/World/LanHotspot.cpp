@@ -171,11 +171,23 @@ void ALanHotspot::Tick(const float DeltaSeconds)
 
 void ALanHotspot::HandleActorClicked(AActor* TouchedActor, FKey ButtonPressed)
 {
-	if (TouchedActor != this || bFilmed)
+	if (TouchedActor == this)
+	{
+		Activate();
+	}
+}
+
+void ALanHotspot::Activate()
+{
+	// A phone tap can arrive twice (emulated mouse click plus the touch picker); the second one must not film again.
+	static double LastActivateSeconds = -10.0;
+	const double Now = FPlatformTime::Seconds();
+	if (bFilmed || Now - LastActivateSeconds < 0.4)
 	{
 		return;
 	}
 
+	LastActivateSeconds = Now;
 	OnHotspotClicked.ExecuteIfBound(EventId);
 }
 

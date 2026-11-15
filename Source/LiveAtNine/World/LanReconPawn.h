@@ -182,4 +182,13 @@ class LIVEATNINE_API ALanReconPlayerController : public APlayerController
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
+
+private:
+	void HandleTouchPressed(ETouchIndex::Type FingerIndex, FVector Location);
+	void HandleTouchReleased(ETouchIndex::Type FingerIndex, FVector Location);
+
+	FVector2D TouchStart = FVector2D::ZeroVector;
+	double TouchStartSeconds = 0.0;
+	bool bTouchTracking = false;
 };

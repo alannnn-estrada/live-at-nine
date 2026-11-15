@@ -115,7 +115,7 @@ bool FLanWorldMotionWalkerTest::RunTest(const FString& Parameters)
 	TestEqual("invalid reference speed stops", LanWorldMotion::WalkerPlayRate(120.0f, 0.0f), 0.0f);
 	TestEqual("crowd walker platform cap", LanWorldMotion::CrowdWalkerCount(99),
 #if PLATFORM_ANDROID
-		6
+		10
 #else
 		12
 #endif
