@@ -1156,6 +1156,26 @@ void ALanEventPlayer::UpdatePattern()
 				Car.SetScale3D(FVector::ZeroVector);
 			}
 		}
+#if !UE_BUILD_SHIPPING
+		{
+			// QA probe (-LanWalkProbe): how many of the cars survive the clearance filter, and where they are.
+			static const bool bProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
+			static double LastProbe = 0.0;
+			if (bProbe && FPlatformTime::Seconds() - LastProbe > 1.0)
+			{
+				LastProbe = FPlatformTime::Seconds();
+				int32 Shown = 0;
+				int32 Clear0 = 0, Clear20 = 0;
+				for (const FTransform& Car : FrameTransforms)
+				{
+					Shown += Car.GetScale3D().IsNearlyZero() ? 0 : 1;
+					Clear0 += IsPropLocationClear(ActiveCenter + Car.GetLocation(), 1.0f) ? 1 : 0;
+					Clear20 += IsPropLocationClear(ActiveCenter + Car.GetLocation(), 20.0f) ? 1 : 0;
+				}
+				UE_LOG(LogTemp, Warning, TEXT("TrafficProbe shown=%d/%d clear@1=%d clear@20=%d first=%s"), Shown, FrameTransforms.Num(), Clear0, Clear20, FrameTransforms.Num() > 0 ? *(ActiveCenter + FrameTransforms[0].GetLocation()).ToString() : TEXT("-"));
+			}
+		}
+#endif
 	}
 	else if (ActiveRow.Id == CatBeatId)
 	{
