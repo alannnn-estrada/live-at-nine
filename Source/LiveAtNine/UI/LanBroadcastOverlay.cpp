@@ -122,7 +122,114 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	LowerThird->SetVisibility(Data.Headline.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	TickerClip->SetVisibility(Data.Ticker.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	ApplyIntroLook();
+	if (!bClapperPlayed && View && View->GetPhase() == EDayPhase::Broadcast)
+	{
+		BuildClapper(O);
+	}
 	return O;
+}
+
+void ULanBroadcastOverlay::BuildClapper(UOverlay* Parent)
+{
+	bClapperPlayed = true;
+	bClapperSnapped = false;
+
+	// Clap stick: alternating bars, hinged at its bottom-left corner.
+	UHorizontalBox* Stripes = W<UHorizontalBox>();
+	for (int32 i = 0; i < 8; ++i)
+	{
+		AddH(Stripes, Sized(Backdrop(nullptr, (i & 1) ? Cream() : Shadow()), 57.5f, 38.f), FMargin(0.f));
+	}
+	UBorder* Stick = Panel(Stripes, Cream(), 6.f, 3.f, FMargin(0.f));
+	Stick->SetRenderTransformPivot(FVector2D(0.f, 1.f));
+
+	// Board: the three beats of this cut, numbered.
+	UVerticalBox* Body = W<UVerticalBox>();
+	AddV(Body, Spacer(420.f, 1.f));
+	AddV(Body, Txt(T(TEXT("ui.clapper.title")), 30, Cream(), true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 6.f));
+	AddV(Body, Row2(Txt(T(TEXT("ui.clapper.director")), 18, Key(), true),
+		Txt(FText::Format(T(TEXT("ui.clapper.take")), Num(View->GetDayIndex())), 18, Key(), true)), FMargin(0.f, 0.f, 0.f, 8.f));
+	static const TCHAR* const SlotKeys[3] = { TEXT("ui.edit.slot.open"), TEXT("ui.edit.slot.middle"), TEXT("ui.edit.slot.close") };
+	for (int32 BeatIdx = 0; BeatIdx < LanConst::NumBeats; ++BeatIdx)
+	{
+		const FBeatPick Pick = View->GetSlot(BeatIdx);
+		if (Pick.EventId.IsNone())
+		{
+			continue;
+		}
+		AddV(Body, Txt(FText::Format(T(TEXT("ui.clapper.beat")), Num(BeatIdx + 1), T(SlotKeys[BeatIdx]), View->GetEventRow(Pick.EventId).Name, ToneName(Pick.Tone)),
+			20, Cream(), false, ETextJustify::Left, true), FMargin(0.f, 2.f));
+	}
+
+	UVerticalBox* Board = W<UVerticalBox>();
+	AddV(Board, Stick, FMargin(0.f, 0.f, 0.f, 4.f));
+	AddV(Board, Panel(Body, Ink(), 10.f, 3.f, FMargin(20.f, 12.f)));
+
+	UOverlay* Layer = W<UOverlay>();
+	Layer->SetVisibility(ESlateVisibility::HitTestInvisible);
+	UBorder* Dim = Backdrop(nullptr, WithAlpha(Ink(), 0.5f));
+	AddO(Layer, Dim, HAlign_Fill, VAlign_Fill);
+	UWidget* Sizedboard = Sized(Board, 460.f);
+	AddO(Layer, Sizedboard, HAlign_Center, VAlign_Center);
+	AddO(Parent, Layer, HAlign_Fill, VAlign_Fill);
+
+	const bool bReduce = LanMotion::ReduceMotion();
+	Sizedboard->SetRenderOpacity(bReduce ? 1.f : 0.f);
+	if (!bReduce)
+	{
+		Stick->SetRenderTransformAngle(-26.f);
+	}
+
+	// In: the board pops up and the stick is open.
+	Track(FName("clap.in"), 1.f, 0.3f, 0.f, [](float T) { return LanMotion::EaseOutBack(T, 1.3f); },
+		[Weak = TWeakObjectPtr<UWidget>(Sizedboard)](float E) -> bool
+		{
+			UWidget* B = Weak.Get();
+			if (!B)
+			{
+				return false;
+			}
+			LanMotion::SetXform(B, FVector2D::ZeroVector, 0.7f + 0.3f * E, 0.f);
+			B->SetRenderOpacity(FMath::Clamp(E * 4.f, 0.f, 1.f));
+			return true;
+		}, 0.f);
+	// Snap: the stick falls shut, the board shakes once, the stamp thud plays.
+	Track(FName("clap.snap"), 1.f, 0.1f, 0.5f, nullptr,
+		[this, WeakStick = TWeakObjectPtr<UBorder>(Stick), WeakBoard = TWeakObjectPtr<UWidget>(Sizedboard)](float E) -> bool
+		{
+			UBorder* S = WeakStick.Get();
+			UWidget* B = WeakBoard.Get();
+			if (!S || !B)
+			{
+				return false;
+			}
+			if (!LanMotion::ReduceMotion())
+			{
+				S->SetRenderTransformAngle(-26.f * (1.f - E));
+			}
+			if (E >= 1.f && !bClapperSnapped)
+			{
+				bClapperSnapped = true;
+				Feedback(FName("ui.stamp"));
+			}
+			return true;
+		}, 0.f);
+	// Out: fade and remove.
+	Track(FName("clap.out"), 1.f, 0.3f, bReduce ? 1.2f : 1.7f, nullptr,
+		[WeakLayer = TWeakObjectPtr<UOverlay>(Layer)](float E) -> bool
+		{
+			UOverlay* L = WeakLayer.Get();
+			if (!L)
+			{
+				return false;
+			}
+			L->SetRenderOpacity(1.f - E);
+			if (E >= 1.f)
+			{
+				L->SetVisibility(ESlateVisibility::Collapsed);
+			}
+			return true;
+		}, 0.f);
 }
 
 void ULanBroadcastOverlay::ApplyIntroLook()

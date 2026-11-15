@@ -9,6 +9,7 @@
 class UTextBlock;
 class UVerticalBox;
 class UBorder;
+class UOverlay;
 
 /** Speed button on the Broadcast overlay: Multiplier is 1 or 2. Main binds it to time dilation. */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnLanUiSpeed, int32 /*Multiplier*/);
@@ -72,6 +73,8 @@ private:
 	/** bPop: the bubble pops in (scale + fade, overshoot). */
 	void AddChatBubble(const FLanChatLine& Line, bool bPop);
 	void RequestSkipBroadcast();
+	/** The clapperboard that opens the broadcast: your three beats, numbered, then a snap. Plays once per overlay. */
+	void BuildClapper(UOverlay* Parent);
 	/** Writes the shown meter value (Data.Meter) to the widgets; text only when the rounded number changes. */
 	void ApplyMeter(float Value);
 	/** Syncs badge visibility, name and headline font size with Data.bIntro (widgets may not exist yet). */
@@ -92,6 +95,8 @@ private:
 	/** Seconds spent on this Broadcast presentation (reset when the overlay rebuilds). */
 	float BroadcastElapsed = 0.f;
 	bool bSkipRequested = false;
+	bool bClapperPlayed = false;
+	bool bClapperSnapped = false;
 
 	/** Clips the ticker; the text slides inside it. */
 	UPROPERTY()

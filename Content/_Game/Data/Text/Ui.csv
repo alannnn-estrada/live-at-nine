@@ -106,3 +106,7 @@ ui.news.rank,Rank: {0},Rango: {0}
 ui.news.empty,Nothing aired.,Nada salió al aire.
 ui.news.pass,PASSED,CUMPLIDA
 ui.news.miss,MISSED,FALLIDA
+ui.clapper.title,LIVE AT NINE,LIVE AT NINE
+ui.clapper.director,DIRECTOR: YOU,DIRECTOR: TU
+ui.clapper.take,TAKE {0},TOMA {0}
+ui.clapper.beat,{0}. {1}: {2} ({3}),{0}. {1}: {2} ({3})
