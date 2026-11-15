@@ -1,0 +1,325 @@
+<h1>Dev log: Live at Nine (working title)</h1>
+<h2>Extra: Studio broadcast voices (2026-11-14)</h2>
+<ul><li>
+Extended the idempotent voice generator and manifest to include every bilingual line in <code>Studio.csv</code>: anchor opens/outros, expert answers, reporter questions, and street interviews. Existing reporter/anchor voice selection, dry-run cost guard, and MP3 fallback remain unchanged.
+</li></ul>
+<h2>Day 0 (pre-jam, Nov 11)</h2>
+<p><strong>Declared before the jam (Epic MegaJam rule: declare earlier prompts, scripts, assets). No game code and no game assets existed before jam start (Nov 11, 23:00 Mexico City = Nov 12, 00:00 ET).</strong></p>
+<ul><li>
+Concept brainstorm (human + Claude) and two planning documents written before the jam: <code>docs/JAM_PLAN.md</code> (process, agents, tools, schedule) and <code>docs/GAME_DESIGN.md</code> (pitch, loop, rating model, content caps).
+</li><li>
+Agent scaffolding reused from earlier work: <code>AGENTS.md</code>, <code>agents.json</code>, <code>agents/*.md</code>, hub scripts <code>dispatch.ps1</code>, <code>main.ps1</code>, <code>new-project.ps1</code>, <code>jam-setup.ps1</code>, <code>devlog2html.py</code>. Generic, not game-specific.
+</li><li>
+Prototype project(s): a generic tycoon/incremental test, not reused as game content. Its helper scripts (MCP client, screenshot, Sketchfab pipeline, packager) are not on disk any more, so they are rewritten from scratch during the jam.
+</li><li>
+Empty Unreal Engine 5.8 C++ project <code>LiveAtNine</code> created from the Blank template; Unreal MCP plugins enabled. Nothing game-specific.
+</li></ul>
+<h2>Day 1 (Nov 12)</h2>
+<h3>23:00-00:15 Kickoff and first parallel wave</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new; D1-D6 from the pre-jam plan were applied. D7/D8 (tools rewritten from scratch, cursor as last fallback) were main's calls.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude Sonnet 5.5) wrote DECISIONS, CONTRACTS v1, art bible sections 1-3, agent roster and 6 task briefs, then dispatched four workers in parallel in separate git worktrees: <code>gameplay</code> (Claude Sonnet, rating core + text registry + CSV data + tests), <code>ui</code> (Claude Sonnet, 10 code-built UMG screens), <code>world</code> (Codex, hotspot / orbit camera / event player / city mood), <code>tools</code> (Codex, Meshy + fal + credits scripts), later <code>content</code> (Codex, text keys). All five reported back within minutes.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) Unreal rewrote our <code>.uproject</code> on first open and silently dropped 5 MCP toolset plugins, so the MCP server answered but exposed only one toolset; fixed by restoring the plugin list and a full editor restart. (2) Claude Code's own MCP connection failed because the session started before the editor was listening; we wrote a 70-line stdlib MCP client (<code>Tools/mcp.py</code>) and drove the editor with it. (3) The MCP toolsets have no "create level"/"save level" tool and <code>AssetTools.duplicate</code> of an engine map reported success while creating nothing, so a human had to click File &gt; New Level once. (4) The prototype helper scripts promised by the plan no longer existed on disk.
+</li><li>
+<strong>Numbers:</strong> 4 branches merged, ~5.4k lines of C++ written by agents, 0 lines compiled at the time of the merge (compile check in progress).
+</li><li>
+<strong>Screens:</strong> gray-box diorama <code>docs/art/2026-11-12/graybox_v1.png</code> (3 districts, studio desk, hotspot spheres, built by <code>main</code> through MCP calls).
+</li><li>
+Added dependency-free Meshy and fal asset-generation helpers with dry-run modes, plus a credits generator that creates the third-party catalogue on first use. No network requests or credits were used during implementation.
+</li><li>
+<strong>T9 asset importer:</strong> added <code>Tools/import_assets.py</code> driven by <code>docs/ASSETS.csv</code> (name,source,license,url,target_path). Stdlib <code>--dry-run</code> validates every source file, prints deterministic IMPORT plan + CREDIT add/skip lines (dedupe by name, URL, or stem against <code>docs/THIRD_PARTY.md</code>), and never writes. Real import path uses <code>unreal.AssetImportTask</code> with <code>replace_existing=False</code> and skips existing destination assets; outside the Unreal Python runtime it exits with a clear error (main owns editor imports). <code>--self-test</code> covers malformed columns, empty fields, duplicate names, and credit planning. Current manifest: Bungee-Regular + Nunito-Regular TTFs under <code>RawAssets/fonts/</code> → <code>/Game/_Game/UI/Fonts</code>. Learned: prototype <code>ue_import_glb.py</code>/<code>sfpipe.py</code> are gone; one AssetImportTask wrapper replaces them. Font <code>.ttf</code> factory class name is report-only — editor must confirm Font Face import via AssetImportTask or manual Font Editor.
+</li><li>
+<strong>P1 package helper:</strong> rewrote <code>Tools/package.ps1</code> from scratch (prototype packager gone, D7). Win64 Shipping <code>BuildCookRun</code> wrapper: cook/build/stage/pak/archive → <code>&lt;TeamName&gt;_LiveAtNine.zip</code>, refuse overwrite, reject &gt;1 GB, then verify D9 loose CSVs in the zip (<code>Content/_Game/Data/Events.csv</code>, <code>Days.csv</code>, <code>Text/Ui.csv</code>). <code>-TeamName</code> required (never guessed); <code>-EngineDir</code> or env <code>UE_ENGINE_DIR</code> required for a real run (no silent default; DryRun can hint <code>C:\Program Files\Epic Games\UE_5.8</code> when RunUAT.bat is there). <code>-DryRun</code> prints the exact UAT command and paths without cooking. Real cook deferred until G1. Learned: NonUFS staging is already in <code>DefaultGame.ini</code>; the packager's job is to fail the zip if those loose files did not land in the archive.
+</li></ul>
+<h3>12:00 First full playable day (gate G1 in sight)</h3>
+<ul><li>
+<strong>What worked:</strong> one complete day now runs in the editor: Title, contract pick, Brief, Recon (film 3 clips by clicking hotspots), Edit (cards into Open/Middle/Close, tone per slot, live predicted rating), Broadcast (events play on the diorama), Debrief with stats and the boss line. Screens: <code>docs/art/2026-11-12/recon_glow.png</code>, <code>edit_phase.png</code>, <code>broadcast2.png</code>.
+</li><li>
+<strong>What failed first (honest list):</strong> (1) every glyph rendered as boxes: a <code>UFontFace</code> cannot be handed to <code>FSlateFontInfo</code> directly, it has to be wrapped in a composite font. (2) The recon camera looked up from under the floor: in Unreal a positive pitch looks up, so the orbit camera needs a negated pitch. (3) Clicking a hotspot "did nothing". We instrumented the click path with logs and found the hotspot, game mode and <code>FilmClip</code> all worked; the HUD counter read the card hand, which is empty during Recon. One line in <code>GetHand()</code> fixed it. Lesson: log each hop before suspecting the engine.
+</li><li>
+<strong>Still rough:</strong> the day-1 quota (30) was missed by a natural hand (rating 23), so tuning is next; the broadcast lower-third is empty; hotspots and events are placeholder spheres until the art pass.
+</li></ul>
+<h3>T16 Generated asset batch 1 (2026-11-12)</h3>
+<ul><li>
+Updated <code>Tools/gen3d.py</code> to use Meshy preview GLBs only; the refine step is intentionally skipped for this low-poly batch.
+</li><li>
+Ran dry-runs for all six planned toy models with the locked warm cream/navy/red-orange/pink prompt prefix and a 3,000-triangle target.
+</li><li>
+The first real request (<code>toy_tower_a</code>) stopped immediately with <code>WinError 10013</code> because this environment does not permit the outbound socket. No Meshy task was created, no credits were reported, and no files were produced. The remaining five generations were not attempted.
+</li></ul>
+<h3>06:00-08:00 Balance, broadcast feed, first art pass</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new this block.
+</li><li>
+<strong>AI agents:</strong> <code>gameplay</code> (Claude Sonnet) wrote a brute-force balance test and re-tuned quotas (day 1: 30 to 23; finale 60 to 85) after our own first playthrough missed day 1; <code>ui</code> (Claude Sonnet) built the broadcast feed (templated headlines, ticker, segment chat bubbles, animated rating meter) that was blank in the first full run; a Codex <code>reviewer</code> flagged four issues (we fixed the Recon clip counter bug it found). <code>main</code> merged, wired the feed to the beat event, and did the editor work.
+</li><li>
+<strong>Art pass v1 (by <code>main</code> through MCP):</strong> one master toy material <code>M_Toy</code> (colour + tone tint parameters) with eight palette instances taken straight from <code>docs/ART.md</code>, districts re-tinted, a warm key light, cool sky light and an unbound post volume. Result: <code>docs/art/2026-11-12/recon_palette.png</code>, <code>broadcast_toy_v1.png</code>.
+</li><li>
+<strong>Generated assets:</strong> six Meshy text-to-3D toys (cat, figurine, taxi, UFO, house, tower). The cat, figurine and taxi are good (1.5-2k triangles for cat/figurine); the tower came out noisy at 10k triangles so we kept grey boxes there. Meshy returns untextured previews, which is perfect for us: we tint them with the palette materials. 16 fal event icons were also generated, but every image drew a city backdrop, so they are unusable as small card icons (kept as possible marketing art).
+</li><li>
+<strong>What failed or surprised us:</strong> (1) the Codex worker sandbox blocks outbound sockets (<code>WinError 10013</code>), so image/3D generation had to run from <code>main</code>. (2) The first Shipping package was killed by the OS for low memory (13.8 GB RAM, several agent sessions running); it will be re-run with other sessions closed. (3) Imported materials looked dark brown inside the instanced-mesh pools until the master material was flagged "used with instanced static meshes".
+</li><li>
+<strong>Numbers:</strong> 32 automation tests passing; day-1 natural hand now rates 35-37 against quota 23.
+</li></ul>
+<h3>08:00-10:00 Outline, decor, sound, card icons</h3>
+<ul><li>
+<strong>Humans decided:</strong> nothing new this block.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) added a depth-edge outline post-process (<code>M_Outline</code> on the post volume) and placed three generated toys (cat, figurine, taxi) on open ground between the islands; <code>gameplay</code> (Claude Sonnet) wrote a procedural sound-effect synth (no audio files: sine/square/noise with envelopes, bound to game events) and extended the balance test with the locked-tone and rival-clip rules; <code>ui</code> (Claude Sonnet) made the feed reset on phase changes and drew code-built card icons (shapes only); <code>world</code> (Codex) gave filmed hotspots a clear "done" look (small dark ink sphere, no pulse).
+</li><li>
+<strong>What worked:</strong> the outline gives the diorama its toy-box look at no asset cost (<code>docs/art/2026-11-12/recon_outline.png</code>, <code>deco_v2.png</code>); icons from plain shapes read better than the generated images did (<code>edit_icons.png</code>). 33 automation tests pass.
+</li><li>
+<strong>What failed or surprised us:</strong> the generated house mesh sat tilted on the ground, so we cut it rather than spend credits on a re-roll. We cannot hear the synthesized sounds from the build tool, so they still need a human listen.
+</li></ul>
+<h3>15:00-15:35 First Shipping package</h3>
+<ul><li>
+<strong>Humans decided:</strong> gave the go for the first Shipping package and closed the editor for it.
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) closed the editor, then ran <code>Tools/package.ps1</code> (UE 5.8 BuildCookRun, Win64 Shipping). Build, cook, stage and pak took 5 min 45 s; the zip is 392 MB and the script confirmed the three loose CSV files (events, days, UI text) are inside it.
+</li><li>
+<strong>What worked:</strong> the packaged <code>LiveAtNine.exe</code> starts on the dev laptop; Title, contract pick and the Day 1 brief render, including the lit 3D diorama behind the UI (<code>docs/art/2026-11-12/ship_contract.png</code>, <code>ship_brief.png</code>).
+</li><li>
+<strong>What failed or surprised us:</strong> the first attempt on this day had been killed by low memory because the editor and two agent sessions were open at once; with the editor closed it ran without trouble. One card description (ZoomPop) clips at the card's lower edge in the smaller window. We have not yet played a full day, or measured fps, in the Shipping build.
+</li></ul>
+<h3>16:00-16:45 Day 2 groundwork and second Shipping package</h3>
+<ul><li>
+<strong>Humans decided:</strong> asked for the card overflow to be fixed and for package #2 for their own playtest; asked an honest read on fun and on the look of the 3D diorama.
+</li><li>
+<strong>AI agents:</strong> <code>ui</code> (Claude Sonnet) shipped the Day-1 tutorial, then two layout passes (tutorial placement, measured card text fit, stat labels that can no longer overlap their pips). <code>main</code> (Claude) played Day 2-5 by scripted real clicks and found that hotspots stayed filmed after Day 1, so Day 2 recon was unplayable; fixed in the game mode.
+</li><li>
+<strong>What worked:</strong> Humor unlocks on Day 2 with new cards; the Pink Slip ending and Back to Title work; 33/33 headless automation tests; package #2 built and launches.
+</li><li>
+<strong>What failed or surprised us:</strong> the Day 2 blocker slipped through every earlier test because tests never played a second day with the real level. Package #2 was killed once by low memory and succeeded when run in the foreground with other apps closed.
+</li><li>
+<strong>Honest status:</strong> nobody has won a full 7-day run by hand yet, and the 3D diorama still reads as generic blocks; the next art round targets the broadcast camera and a visibly changing city.
+</li></ul>
+<h3>17:00-19:00 Art round 3: make the world the star</h3>
+<ul><li>
+<strong>Humans decided:</strong> after reading our honest assessment ("it reads as generic blocks; the pitch is only half delivered") they approved four fixes: a broadcast camera that pushes in on each event, three landmark buildings, windows plus a better composition, and a city that visibly changes with what is aired. The last one is an experiment, kept on its own branch.
+</li><li>
+<strong>AI agents:</strong> <code>world</code> (Codex) wrote the camera director (<code>BeginBroadcastFocus</code> / <code>EndBroadcastFocus</code>, slow yaw drift); <code>main</code> (Claude) wired it to the broadcast beats, generated three landmarks with Meshy (TV tower, school, harbor lighthouse with crane), imported them with the manifest tool run headless, tinted them with the palette materials and added a world-space window grid to the master toy material through the editor MCP. <code>world</code> is now building the experimental "city changes with your stats" system (cats that multiply and grow, fog and vignette that darken with Fear).
+</li><li>
+<strong>What worked:</strong> a wide perspective capture showed the landmarks give each district an identity; the camera push-in made rain/cat beats feel like events in a place, not numbers.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) the Meshy GLBs could not go through the generic mesh import tool (FBX/OBJ only); the Editor Python import task is what works. (2) The first push-in was too close (event props are small), so we widened it. (3) A sky dome still does not work with our lighting; we left the sky flat. (4) The district centres in the level (x = -2400 / 0 / 2400) differed from the code defaults (+-900), which would have pointed the camera at empty ground if we had trusted the code.
+</li></ul>
+<h2>Day 2 (Nov 13)</h2>
+<h3>00:30-02:30 Art round 4: from blocks to a toy city diorama</h3>
+<ul><li>
+<strong>Humans decided:</strong> the user compared an in-engine pass (made by another AI session) against the original concept image and judged it far from the idea: houses were still boxes, the street was not visible and a car floated off the ground. They asked us to rebuild the city to match the concept (branch <code>exp/diorama-city</code>).
+</li><li>
+<strong>AI agents:</strong> <code>main</code> (Claude) cropped the concept image into reference pieces and ran Meshy image-to-3D (HQ building, cafe, shop, TV tower, van, two trees, bench), then Meshy text-to-3D for a second kit (office towers, apartment, house, warehouse, lamp, school, lighthouse). <code>Tools/build_diorama.py</code> rebuilds the level from code: stone plinth, asphalt streets with crosswalks and dashed lines, lawns, 20+ placed buildings and props, a periwinkle backdrop. Hotspots moved onto streets and plazas.
+</li><li>
+<strong>What worked:</strong> real generated buildings with windows, awnings and rooftop gear read as a place from the Broadcast camera (docs/art/2026-11-12/diorama_v2_broadcast.png); the van and trees came out especially well. Putting the whole city on one plinth with real streets fixed the "floating islands" feeling. Suite still 34/34.
+</li><li>
+<strong>What failed or surprised us:</strong> (1) Meshy ignored our polygon target until <code>should_remesh</code> was set: the first 3 models were 0.6-2.2M triangles (wasted credits, rejected). (2) Image-to-3D from a single crop invents the hidden sides, so buildings are best seen from the front. (3) Meshy balance is 350, not the 1000 the plan assumed, so generation stopped after this kit.
+</li><li>
+<strong>Fear mood boost (Day 2, later):</strong> the max-Fear look was too subtle next to the new city, so fog density, vignette and desaturation were pushed (0.014-&gt;0.022, 0.75-&gt;0.95, saturation 0.6-&gt;0.35). At Fear 100 the whole toy town goes grey-mauve (docs/art/2026-11-12/diorama_fear100.png vs diorama_fear0.png); the automation suite still passes 34/34.
+</li><li>
+<strong>Android attempt (Day 2, later):</strong> asked to build for Android. The SDK/NDK are installed, but UAT stops at once with "Missing files required to build Android targets" because the engine install lacks the Android target platform component; needs a Launcher change by the human. Android runtime settings (arm64, Vulkan, landscape) and touch-as-mouse are already committed. Open risk: the project is set up for desktop rendering (Lumen/Substrate), so the mobile look is untested.
+</li><li>
+<strong>Sky gradient + bigger event props (Day 2, later):</strong> the backdrop floor now uses <code>M_FloorGradient</code> (periwinkle <code>#7C8CFF</code> fading to pink <code>#FF8FB7</code> along world +X, i.e. towards the top of the Recon view), so the horizon reads as a toy-box sunset instead of a flat colour (docs/art/2026-11-12/diorama_sky_gradient.png). Event props got a <code>PropScale</code> of 2.2 on the event player; the Broadcast look of the bigger props is not re-verified yet.
+</li><li>
+<strong>Sound and motion pass (Day 2, later):</strong> 24 new sound effects were generated with fal (ElevenLabs sound-effects v2, WAV) and two 32 s music beds with fal Stable Audio 2.5, imported as SoundWaves; the audio subsystem now plays them (pitch variation, crowd and rain beds, a meow when Catness jumps, stamp + bell + applause at Debrief) and keeps the old code synth as fallback. Three workers ran in parallel: gameplay (audio playback), ui (screen transitions, button springs, card pop-in, count-ups, stamp-in, Reduce Motion setting) and world (hotspot bob and pop, tree sway, van bob, cat hops, eased camera, event props scale in/out). A myinstants.com download was considered and rejected: meme clips with unknown rights do not fit the jam credit list. A worker's old experimental commits rode along in its branch and had to be checked; the compile error in the new motion helper (double vs float vectors) was fixed by main. Suite 38/38.
+</li><li>
+<strong>Still open:</strong> the flat sidewalk colour (palette has no grey) and performance on the iGPU is not measured yet (about 90 static meshes plus ~20 Meshy models of ~12k triangles each).
+</li></ul>
+<h2>Extra: Android build and a full seven-day run (2026-11-13)</h2>
+<ul><li>
+Android: the reinstalled engine finally had the Android component. UAT then needed NDK 27.2 and JAVA_HOME. First compile failed on a clang-only error (a <code>/*</code> inside a doc comment in <code>LanTables.h</code>); fixed. Result: a 117 MB arm64 APK (Vulkan, ASTC, Android 10+). Not tested on a device yet.
+</li><li>
+Review loop: Codex reviewed the audio/motion code and found three issues (cats stopped hopping because the actor ticked off, Reduce Motion ignored by the ticker/meter, widgets ticking idle). Reduce Motion now also covers the world (camera sway, hotspot bob, trees, cat hops, event props).
+</li><li>
+Full week: a scripted real-click PIE run played Day 1 to Day 7 and reached an ending with no crash (docs/art/2026-11-12/g3_full_week_pie.png). The contract ending shown was the failure one; a winning run is still to be played by hand.
+</li><li>
+Packaged: Windows Shipping package #5 (444 MB) launches to the title screen.
+</li><li>
+Audio levelling: analysing the fal audio showed a 30 dB spread between sounds and some hard clipping, so a small script normalises everything to a common loudness with a peak cap before import. Done by measurement; a human listen is still pending.
+</li><li>
+Added idempotent fal generation helpers for bilingual reporter/anchor voices and three music beds. Dry-run safety reports filenames, character count, and estimated cost before any API call; the voice manifest checks missing clips and the eight-second reporter intro window. The fal TTS endpoint currently returns MP3, so the script preserves MP3 output and reports the required external conversion when a WAV response is unavailable.
+</li></ul>
+<h2>Extra: reporters, music and a bigger city (Nov 13)</h2>
+<p>Feedback after a playtest: the music vanished during Recon, the tornado did not read as a tornado, the city looked like a tabletop model, and the news broadcast felt silent.</p>
+<ul><li>
+<strong>Music everywhere.</strong> A small music director now crossfades one bed per situation (menu, recon, edit, news, debrief) and keeps the crowd and rain ambience on top. Three new Stable Audio beds: bed_menu, bed_recon, bed_news.
+</li><li>
+<strong>A reporter every day.</strong> Each broadcast opens with a different reporter (seven fictional names, English and Spanish) who presents the day's story for eight seconds, then the studio anchor reads the line of every event. Voices are ElevenLabs text-to-speech through fal; the text is ours. 58 short clips, about 4,000 characters in total.
+</li><li>
+<strong>A real tornado.</strong> The hurricane is now a tapered funnel of stacked rotating wisps with debris and a dust ring, grey whatever the tone. Rain, flood, pigeons, marches, sinkhole, UFO and the giant cat got their own layouts as well.
+</li><li>
+<strong>Not a maquette.</strong> The plinth wall is gone. A runtime city sprawl (instanced streets, detailed buildings next to the board, flat-coloured skyline towers further out) continues to the horizon and the recon camera tilts lower to show it.
+</li><li>
+UI: the debrief stamp only appears once the numbers finished counting, the contract cards enter staggered with more air, and the title screen lost its small footer.
+</li></ul>
+<h2>Extra: the city joins the board, events that look like events (Nov 14)</h2>
+<p>Playtest notes: the surroundings did not feel like part of the city, some events looked like placeholder shapes ("a pigeon swarm" was a ring of spheres), and on day 1 the tutorial could cover the hand cards.</p>
+<ul><li>
+<strong>One continuous city.</strong> The board edge and the sprawl grid now line up (800 uu blocks + 400 uu streets, the first row of blocks starts flush with the deck), so there is no empty moat. Next to the board the same low-rise Meshy kit continues; further out the skyline boxes got a procedural window facade (world-space window grid, ~1 in 5 lit, palette tints) instead of flat colour. The dark blobs the detailed meshes used to turn into were a missing "instanced meshes" usage flag on the imported materials; the sprawl now re-skins them with its own material.
+</li><li>
+<strong>Events built from parts.</strong> Pigeons are real birds in a flock (body, head, elliptical flapping wings, tail; a figure-eight flight path with banking). Fish have a body and a wagging tail fin. Flying objects are tumbling crates, planks and barrels. The UFO hovers above the roofs with a ring-cone beam and a glow on the street (it used to be squashed into a flat disc). The sinkhole is a dark pit on a hazard-orange rim, the flood is blue whatever the tone, rain is many fine streaks, the tornado is a granular grey funnel with a tan dust ring, the giant cat is actually giant and the cat parade is bigger. Events play over their own district (the district centres were 900 uu instead of the real 2400 uu).
+</li><li>
+<strong>Tutorial.</strong> The Day-1 tutorial is a column under the spice area instead of an overlay, so it can never sit on top of the cards, whatever the hand size or language.
+</li></ul>
+<h2>Extra: one street grid, a tornado that picks things up (Nov 14)</h2>
+<p>More playtest notes: events still looked low quality (and some clipped into houses or sank below the map), a tree stood on the avenue, a shop sat across the street, and the generated city did not match the streets of the board.</p>
+<ul><li>
+<strong>One street grid for board and city.</strong> The avenue (y = 0), two side streets (y = +-1500) and the cross streets (x = +-1500, then every 3000) are the same lines in the hand-built board and in the generated sprawl, at the same heights, so every road runs on past the board edge. The board is now six blocks of three lots each, buildings square to the grid (no random yaw), trees and benches on the sidewalks, hotspots in front of lot centres. <code>Tools/build_diorama.py</code> rebuilds it, <code>World/LanCitySprawl.h</code> holds the numbers; a new automation test checks that the grid matches.
+</li><li>
+<strong>Tornado with consequences.</strong> The funnel is darker and finer, hangs from a storm-cloud deck and drifts down the avenue. Benches, lamps, trees, the news van and the small buildings (tagged <code>Liftable</code>) are grabbed as it passes, spiral up around it, tumble and are dropped back where they stood.
+</li><li>
+<strong>Real birds and fish.</strong> Two new Meshy models replace the primitive shapes: a pigeon (flock flies back and forth inside the avenue canyon, wings beat by scaling the span) and a fish (tumbles and wriggles while falling).
+</li><li>
+<strong>Nothing underground, nothing on a roof.</strong> Toy meshes have a centred pivot and were half sunk into the deck: marching toys (traffic, crowd, cat parade, giant cat) now stand on the road and are scaled to the width of the avenue; the cat sits on the Suburb shop roof; the UFO hovers inside the avenue canyon, above the lamps, with an additive glowing beam instead of stacked grey discs.
+</li></ul>
+<h2>Extra: polish, packages and a full verified week (Nov 14)</h2>
+<ul><li>
+<strong>Tornado and UFO.</strong> The funnel lumps are now flat discs stacked along the cone, so the storm reads as cloud layers instead of a caterpillar of balls. The UFO beam is 24 overlapping additive rings plus a ground glow, which blends into a near-solid light column.
+</li><li>
+<strong>Packages.</strong> Windows Shipping packages #15 and #16 (388 MB zip, under the 1 GB limit) and an arm64 APK (117 MB, Vulkan, ASTC). The Shipping build needs unique file-scope names because of unity builds; one clash was found and fixed earlier in the day.
+</li><li>
+<strong>Verified by playing the packaged exe.</strong> A scripted run of real mouse clicks played Day 1 to Day 7 of Package #16 and reached an ending with no crash. The automation suite stays at 44 passes and 0 failures.
+</li><li>
+<strong>What is still human-only.</strong> Nobody has listened to the audio on speakers yet (levels were checked by measurement only), the APK has not run on a real phone, and the contract-won ending was verified earlier in PIE but not replayed in the package.
+</li><li>
+<strong>Credits.</strong> Voices and music are AI-generated with fal (ElevenLabs TTS, Stable Audio) and disclosed on the itch page, in <code>docs/THIRD_PARTY.md</code> and in the in-game credits.
+</li></ul>
+<h2>Extra: a real newscast (Nov 14)</h2>
+<ul><li>
+<strong>Phone playtest feedback.</strong> The first Android build with game data showed what the desktop runs hid: a title that did not cover a 20:9 screen, a red sky warning, no way to move the camera by touch, placeholder-looking cats and an empty street.
+</li><li>
+<strong>Studio.</strong> The broadcast now opens in a TV studio built from code (navy backdrop, glowing LIVE panel, cream anchor desk with a coral stripe, an expert desk). An anchor model nods and leans while a voiced line plays, the lower third names the speaker, then the show cuts to the street reporter, then to the beats.
+</li><li>
+<strong>Expert and street.</strong> The expert beat cuts back to a studio close-up with the expert's own voice (six experts, six voices). The crowd beat sends a reporter and a cameraman to the street and interviews three passers-by, each with a different voice.
+</li><li>
+<strong>Sign-off.</strong> After the last beat the show returns to the studio for an outro: a closing line plus a joke tied to the event that was just covered (16 event-specific lines). The studio sits at x=70000, beyond the city's far-cull distance, so it costs nothing while off camera.
+</li><li>
+<strong>Generated assets.</strong> Nine static models (cat, three kinds of pedestrian, anchor, expert, reporter, cameraman, soda can) came from Tripo; 106 new voice clips came from fal. Both are AI-generated and disclosed on the itch page and in <code>docs/THIRD_PARTY.md</code>.
+</li><li>
+<strong>Touch and people.</strong> The recon camera has virtual sticks and pinch zoom on mobile, the SkyAtmosphere actor is removed there, and the street has pedestrians that walk the sidewalks, sit on benches and chat on phones.
+</li></ul>
+<h2>Extra: a living street (Nov 14)</h2>
+<ul><li>
+<strong>Second playtest.</strong> Phone screenshots showed a beige reporter intro, a clipped tutorial, pedestrians frozen mid-road, one grey cat head sticking out of the asphalt, and props that were obviously painted cubes.
+</li><li>
+<strong>People.</strong> Eight Tripo pedestrians (woman in a dress, suited man, kid, elder with a cane, jogger, woman with bags, teen, courier) each carry their own texture. They walk the sidewalks with a procedural gait, route around lamp posts and props, and react to the event on screen (run away, stare). Imported glTF materials rendered grey on instanced meshes, so every Tripo model is skinned with one shared textured material.
+</li><li>
+<strong>Props.</strong> Flying objects are six kinds (crates, armchairs, bicycles, umbrellas, cones, bins), the flood carries ducks and boats, the crowd event is six different people, and the cat and the blimp are real models. The cat is a four-legged walker, grounded on the roof.
+</li><li>
+<strong>Interviews.</strong> The street reporter now stands on a free sidewalk spot with the cameraman beside, and the camera shoots along the street axis from the lowest spot with a clear line of sight, so the passers-by are framed against the city, not a wall.
+</li><li>
+<strong>Phone.</strong> The tutorial is an in-flow strip that wraps its text and the cards stay tappable (minimum 56 px height).
+</li><li>
+<strong>Credits.</strong> 17 more Tripo models were generated (logged in <code>docs/TOOLS.md</code>, listed in <code>docs/THIRD_PARTY.md</code>).
+</li></ul>
+<h2>Extra: real walking, clean interviews (Nov 14)</h2>
+<ul><li>
+<strong>Third playtest.</strong> People still slid along the street like objects, walked through the reporter and the cameraman, and some voice lines were cut off.
+</li><li>
+<strong>Walk cycles.</strong> Tripo can rig a character and retarget a walk preset, so seven pedestrians were regenerated in an A-pose, rigged and animated (about 55 credits each). They are skeletal meshes with a looping walk whose play rate follows their speed, at most 24 on desktop and 12 on phones.
+</li><li>
+<strong>Crew clearance.</strong> Pedestrians now treat the reporter, the cameraman, the interviewee and the walk-in path as obstacles, the crew stands 700 units from the event focus, and the event props are hidden while the street or studio camera is on, so a marching crowd cannot walk through the interview.
+</li><li>
+<strong>Voices.</strong> Cue timing used fixed seconds while the clips had their own lengths. Each cue now lasts its clip plus a pause, and the anchor line plays in full before the expert or the interviews start.
+</li><li>
+<strong>Leftovers.</strong> Two grey stand-in cubes in the street (trust signs) and a coral box (a microphone stand-in) are gone.
+</li></ul>
+<h2>Extra: standing reporters, no box, steadier walkers (Nov 14)</h2>
+<ul><li>
+<strong>Fourth playtest.</strong> The street reporter looked like he was lying down, the walkers seemed to glitch while walking, and an orange box sat in the road.
+</li><li>
+<strong>Upright crew.</strong> The reporter, cameraman and interviewee were rotated to look at a camera 260 to 900 units above them, which tilted the models onto their backs. Characters now use the yaw only.
+</li><li>
+<strong>The box.</strong> It was the coral microphone stand-in. The reporter model already holds a microphone, so the box component is removed from the code.
+</li><li>
+<strong>Walkers.</strong> The obstacle code searched for a free spot in 70-unit rings every frame, so a walker touching the crew circle could jump sideways and back. It now pushes out of the obstacle continuously.
+</li><li>
+<strong>Checked (see the phone entry below for the next round).</strong> The suite passes (58 of 58) and a 16-shot unpackaged playthrough shows the upright reporter and clean interviews. The walking fix is checked only by the tests, not yet by eye on a phone.
+</li></ul>
+<h2>Extra: phone fixes, roof cats, mobile sky (Nov 15)</h2>
+<ul><li>
+<strong>Fifth playtest (phone).</strong> The phone showed red engine text, the glowing clip spots could not be tapped, shadows were pitch black, people still looked like sliding statues, and cats stood inside the street.
+</li><li>
+<strong>Red text and black shadows.</strong> The phone renderer has no SkyAtmosphere, so the sky light captured nothing: it printed a warning every frame and lit shadows with black. The phone build now adds a plain gradient sky dome, captures it once, and hides the engine's on-screen messages.
+</li><li>
+<strong>Taps.</strong> Mouse click events are unreliable behind the virtual sticks and the targets are small, so a short tap now picks the nearest un-filmed spot on screen. The sticks are hidden after Recon.
+</li><li>
+<strong>Cats.</strong> The mood cats used a ring on the ground; they now sit on the roofs of the city buildings, resting on their feet and at one fixed size.
+</li><li>
+<strong>Walkers.</strong> Phones now run up to 20 animated walkers and 10 in a crowd, with no animation frame skipping.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59) and a desktop run with the phone renderer shows the sky, softer shadows and cats on roofs. Taps and leg motion are still unverified on a real phone.
+</li></ul>
+<h2>Extra: every event on camera, no more teleporting (Nov 15)</h2>
+<ul><li>
+<strong>Sixth playtest and a new QA tour.</strong> The phone report said walkers still did not move their legs, walked oddly and cats lay flat. To see every event we added a development-only command line, <code>-LanTour=rain,cat,...</code>, that plays events one after another, and a probe flag, <code>-LanWalkProbe</code>, that logs animation time, bone positions and any frame where something jumps. All 16 events were captured on the desktop renderer, and the cat events on the phone renderer.
+</li><li>
+<strong>Legs.</strong> The probe shows the walk clip really plays (clip time advances and a limb bone swings about 50 units in 1.5 s). The cause of the frozen legs was an ordering bug: walkers were configured before they were registered, and a single-node animation does nothing until the component is registered.
+</li><li>
+<strong>Teleporting.</strong> The probe found 51 jumps in a 90 s run, up to 8205 units in one frame, at the start and end of every event. People walking backwards were re-anchored on the wrong route segment, the flee turn-around flipped direction without mirroring the segment, and the push-out around an obstacle flipped sides. All three are fixed and the same run now shows zero jumps.
+</li><li>
+<strong>Road paint was an obstacle.</strong> Every small static mesh counted as an obstacle, including the dashes of the centre line and the crosswalk stripes, so walkers swerved around paint and six of eight traffic cars were hidden. Flat geometry is now walkable and six to eight of the eight cars drive the avenue.
+</li><li>
+<strong>Traffic flicker.</strong> Both lanes shared one occupancy list and a blocked car was pushed 380 units ahead every frame (418 jumps in three events). Each lane now has its own list and a car blocked by the van waits hidden.
+</li><li>
+<strong>Crowd.</strong> The marchers wrapped from one end of their line to the other, a 1000 unit teleport. They now shrink to nothing near the ends, and they stay hidden until their first placement.
+</li><li>
+<strong>Cats.</strong> The event cats were the profile walking model and read as flat. They now use the upright seated cat, tinted tabby, like the roof cats.
+</li><li>
+<strong>Blackout.</strong> The event had no visual at all. It now flickers the sun and sky light and restores them afterwards.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59). Everything above was verified on the desktop with screenshots or probe logs; taps, leg motion and the new cats are still unverified on a real phone.
+</li></ul>
+<h2>Extra: calmer walking, plate-free cats (Nov 15)</h2>
+<ul><li>
+<strong>Seventh playtest.</strong> The phone showed six things to fix: the seated cat stood on a round base plate, the cat parade still read as horizontal, some cars looked like they drove in reverse, walkers seemed to circle, one Spanish button stuck out of the settings panel, and a pink rectangle sat behind the commentator.
+</li><li>
+<strong>Cats.</strong> The Meshy cat came with a disc under it. We cut the disc triangles out of the model file and re-imported it, then shrank the roof and event cats. The parade keeps the upright seated cat and only waddles left and right.
+</li><li>
+<strong>Cars.</strong> The taxi model has its nose along local -X (its cabin sits towards +X), so the traffic yaw was inverted and every car drove rear first. The yaw is flipped; the cars are tinted blobs in the broadcast framing, so this one is checked from the model geometry only.
+</li><li>
+<strong>Walking.</strong> A new probe measures heading change per distance walked. Straight sidewalks gave about 32 degrees per 100 units and three walkers stood stacked on the same spot. Obstacles were single bounding circles, so a long building swallowed its whole sidewalk and every lamp post was a slalom gate. Obstacles are now rows of small circles, lamp posts are ignored, walkers side-step early and ease back, headings are smoothed, and walkers that share a route start spread along it. The average fell to 14 degrees per 100 units with zero jumps.
+</li><li>
+<strong>UI and studio.</strong> The Spanish settings panel is wider so "Reiniciar partida" fits, and the pink chair box behind the expert is gone.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59). Phone behaviour of all of this is still unverified.
+</li></ul>
+<h2>Extra: roof cats on real roofs, the teammate's house (Nov 15)</h2>
+<ul><li>
+<strong>Roof cats.</strong> Cats were put at the top of each building's bounding box, so a building with an antenna or spire left its cat floating next to the mast. We exported every city mesh to OBJ, sampled its surface into a height grid, dropped the highest 6% of cells (spires, chimneys, antennas) and kept flat spots on the real roof level. The cats now use those measured spots, one per building first and then the next spot of each building.
+</li><li>
+<strong>Walking.</strong> The probe says walkers move at their full speed (speed ratio 1.03 to 1.14) and never jump, so the "stuck" look was the animation: the engine's update-rate optimisation can hold a pose for several frames. It was already off on the phone; now it is off everywhere (only 20 to 24 walkers exist).
+</li><li>
+<strong>The teammate's house.</strong> A cafe house with a striped awning, left in <code>objetosreferencia/</code> by the other member, is now a city kit piece (<code>city_dev2cafe</code>) and appears in the first ring of the generated city. It uses the same textured material as the rest of the kit.
+</li><li>
+<strong>Floating blocks.</strong> While checking, the far city showed shops and cafes floating over their own shadow, because the generator lifted every building by a fixed 95 units. It now lifts each kind by its real height.
+</li></ul>
+<h2>Extra: the theme on screen, a front page, a reason for every number (Nov 15)</h2>
+<ul><li>
+<strong>Theme.</strong> "Director's Cut" never appeared in the game. The title now carries a "A DIRECTOR'S CUT" tag under the logo and the daily report is titled "Director's Cut: Day N".
+</li><li>
+<strong>Debrief reasons.</strong> The rating calculator now also records, for each audience segment, the tone it liked most and least among the beats you aired, and whether the average Truth was below the neutral line. The Debrief prints one line per segment from that ("Families loved the Cute.", "Skeptics were split on the Fear.", "Skeptics smelled the spin."). A new test checks the numbers by hand.
+</li><li>
+<strong>Front page.</strong> The ending is now a newspaper, THE FERNWICK DAILY: your rank as the banner, the ending text, the headline of the strongest beat of each day you aired (built by the same headline generator as the broadcast, so it reads like what the city saw), a PASSED/MISSED tag per day, and the final city stats. The run keeps one small record per aired day to feed it.
+</li><li>
+<strong>Small fix.</strong> English headlines ended with "!!" because the template and the reaction both added one. The template no longer does.
+</li><li>
+<strong>QA.</strong> Development builds accept <code>-LanPreview=&lt;screen number&gt;</code> to open any screen with canned data, which is how the Debrief and the front page were checked on screen.
+</li><li>
+<strong>Clapperboard.</strong> When the broadcast starts, a clapperboard pops up: "LIVE AT NINE, DIRECTOR: YOU, TAKE N" and your three beats numbered with their tone ("1. OPEN: Heavy Rain (Fear)"). The stick snaps shut with the stamp thud, then the board fades after about 1.7 s. It plays once per broadcast and with Reduce Motion it just appears and fades.
+</li></ul>
+<h2>Extra: main menu, saved progress, straighter walkers (Nov 15)</h2>
+<ul><li>
+<strong>Main menu.</strong> The pause menu now has MAIN MENU next to Resume and Restart. It stops the day and goes back to the title.
+</li><li>
+<strong>Saved progress.</strong> Every day starts from a small local save (contract, seed, day, pink slips, city stats, aired-day records). The title shows CONTINUE: DAY N when a save exists; finishing a run deletes it. The pause screen and the Debrief, Brief and Settings panels now scale down to fit short phone screens, which also fixes the cut-off titles at the bottom of the day-end card.
+</li><li>
+<strong>Walkers.</strong> People used to swerve round every tree and lamp, which looked like zig-zagging. Routes are still planned around everything, but the per-frame steering now only reacts to building-sized solids and event blockers, so walkers keep to their straight lane and never walk through buildings.
+</li><li>
+<strong>Test.</strong> A new automation test saves, restarts and continues a run on a scratch file (the player's save is never touched by tests).
+</li></ul>
+<h2>Extra: the ghost border and the tree detours (Nov 15)</h2>
+<p>Two bugs the testers kept pointing at, both with one-line causes.</p>
+<p><strong>Ghost borders.</strong> Every card, panel and button is a rounded box with a thick ink outline. When a screen faded out, or a used card dimmed, the fill went transparent but the outline stayed solid, so empty frames lingered on the Edit screen, the day-end modal and Settings. Slate does not fade a rounded-box outline with the widget unless the brush asks it to (<code>bUseBrushTransparency</code>); Unreal's own default styles set it for exactly this reason. We set it in the one function that builds every box.</p>
+<p><strong>Zig-zag walkers.</strong> We had assumed the steering code was the problem and kept tuning it. A probe that logs the nearest obstacle at every detour showed the real cause: street trees. Their mesh bounds are the canopy (about 160 uu across), and the pedestrian code treated that as a solid building, so people swung 100 uu round every tree. People walk under canopies; only the trunk counts now. Measured with the in-game probe: average turning dropped from 12 to 6.6 degrees per 100 uu, where a route with nothing in its way scores 5.6.</p>
