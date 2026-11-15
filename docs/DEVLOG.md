@@ -158,3 +158,15 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Cats.** The mood cats used a ring on the ground; they now sit on the roofs of the city buildings, resting on their feet and at one fixed size.
 - **Walkers.** Phones now run up to 20 animated walkers and 10 in a crowd, with no animation frame skipping.
 - **Checked.** The suite passes (59 of 59) and a desktop run with the phone renderer shows the sky, softer shadows and cats on roofs. Taps and leg motion are still unverified on a real phone.
+
+
+## Extra: every event on camera, no more teleporting (Nov 15)
+- **Sixth playtest and a new QA tour.** The phone report said walkers still did not move their legs, walked oddly and cats lay flat. To see every event we added a development-only command line, `-LanTour=rain,cat,...`, that plays events one after another, and a probe flag, `-LanWalkProbe`, that logs animation time, bone positions and any frame where something jumps. All 16 events were captured on the desktop renderer, and the cat events on the phone renderer.
+- **Legs.** The probe shows the walk clip really plays (clip time advances and a limb bone swings about 50 units in 1.5 s). The cause of the frozen legs was an ordering bug: walkers were configured before they were registered, and a single-node animation does nothing until the component is registered.
+- **Teleporting.** The probe found 51 jumps in a 90 s run, up to 8205 units in one frame, at the start and end of every event. People walking backwards were re-anchored on the wrong route segment, the flee turn-around flipped direction without mirroring the segment, and the push-out around an obstacle flipped sides. All three are fixed and the same run now shows zero jumps.
+- **Road paint was an obstacle.** Every small static mesh counted as an obstacle, including the dashes of the centre line and the crosswalk stripes, so walkers swerved around paint and six of eight traffic cars were hidden. Flat geometry is now walkable and six to eight of the eight cars drive the avenue.
+- **Traffic flicker.** Both lanes shared one occupancy list and a blocked car was pushed 380 units ahead every frame (418 jumps in three events). Each lane now has its own list and a car blocked by the van waits hidden.
+- **Crowd.** The marchers wrapped from one end of their line to the other, a 1000 unit teleport. They now shrink to nothing near the ends, and they stay hidden until their first placement.
+- **Cats.** The event cats were the profile walking model and read as flat. They now use the upright seated cat, tinted tabby, like the roof cats.
+- **Blackout.** The event had no visual at all. It now flickers the sun and sky light and restores them afterwards.
+- **Checked.** The suite passes (59 of 59). Everything above was verified on the desktop with screenshots or probe logs; taps, leg motion and the new cats are still unverified on a real phone.
