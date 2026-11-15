@@ -219,6 +219,7 @@ namespace
 		Out.SetNumUninitialized(FMath::Max(Count, 0));
 		OccupiedX.Reset();
 		OccupiedX.Reserve(FMath::Max(Count, 0));
+		TArray<float> OtherLaneX;
 		const float Spacing = 380.0f;
 		const float LineLength = FMath::Max(FMath::Max(Radius * 2.0f, 760.0f), (Count - 1) * Spacing + Spacing);
 		const float MotionTime = bReduceMotion ? 0.0f : Elapsed;
@@ -228,24 +229,16 @@ namespace
 			const float Direction = Lane < 0.0f ? 1.0f : -1.0f;
 			const float Base = -LineLength * 0.5f + Index * Spacing;
 			float Candidate = WrapPositive(Base + Direction * MotionTime * FMath::Max(Speed, 0.1f) * 110.0f + LineLength * 0.5f, LineLength) - LineLength * 0.5f;
-			bool bPlaced = false;
-			for (int32 Attempt = 0; Attempt <= Count + 1; ++Attempt)
-			{
-				if (LanWorldMotion::IsTrafficPositionClear(Candidate, Spacing, OccupiedX))
-				{
-					bPlaced = true;
-					break;
-				}
-				Candidate += Direction * Spacing;
-			}
-
-			if (!bPlaced)
+			// Each lane keeps its own occupancy (opposite directions pass each other freely). A blocked car (the parked van) is
+			// hidden until clear instead of being pushed 380 uu ahead, which made it flicker back and forth every frame.
+			TArray<float>& LaneOccupied = (Index & 1) == 0 ? OccupiedX : OtherLaneX;
+			if (!LanWorldMotion::IsTrafficPositionClear(Candidate, Spacing, LaneOccupied))
 			{
 				Out[Index] = FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector);
 				continue;
 			}
 
-			OccupiedX.Add(Candidate);
+			LaneOccupied.Add(Candidate);
 			const float Bob = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 4.0f + Index * 0.8f) * 4.0f;
 			// The line wraps end to end: shrink to nothing near the ends so the wrap is not a visible teleport.
 			const float EdgeDistance = LineLength * 0.5f - FMath::Abs(Candidate);
@@ -1167,6 +1160,31 @@ void ALanEventPlayer::UpdatePattern()
 			}
 		}
 #if !UE_BUILD_SHIPPING
+		{
+			// QA probe (-LanWalkProbe): a car that is visible both frames but moved more than a drive step is a teleport.
+			static const bool bCarJumpProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
+			static TArray<FVector> PreviousCars;
+			if (bCarJumpProbe)
+			{
+				if (PreviousCars.Num() == FrameTransforms.Num())
+				{
+					for (int32 Car = 0; Car < FrameTransforms.Num(); ++Car)
+					{
+						const FVector Now = FrameTransforms[Car].GetLocation();
+						const float CarScale = FrameTransforms[Car].GetScale3D().X;
+						if (CarScale > 0.1f && PreviousCars[Car].Z > -9000.0f && FVector::Dist2D(PreviousCars[Car], Now) > 200.0f)
+						{
+							UE_LOG(LogTemp, Warning, TEXT("CarJump car=%d step=%.0f scale=%.3f"), Car, FVector::Dist2D(PreviousCars[Car], Now), CarScale);
+						}
+					}
+				}
+				PreviousCars.SetNum(FrameTransforms.Num());
+				for (int32 Car = 0; Car < FrameTransforms.Num(); ++Car)
+				{
+					PreviousCars[Car] = FrameTransforms[Car].GetScale3D().X > 0.1f ? FrameTransforms[Car].GetLocation() : FVector(0.0f, 0.0f, -10000.0f);
+				}
+			}
+		}
 		{
 			// QA probe (-LanWalkProbe): how many of the cars survive the clearance filter, and where they are.
 			static const bool bProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
