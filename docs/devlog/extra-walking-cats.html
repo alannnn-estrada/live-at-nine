@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - Calmer walking, plate-free cats</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: calmer walking, plate-free cats (Nov 15)</h2>
+<ul><li>
+<strong>Seventh playtest.</strong> The phone showed six things to fix: the seated cat stood on a round base plate, the cat parade still read as horizontal, some cars looked like they drove in reverse, walkers seemed to circle, one Spanish button stuck out of the settings panel, and a pink rectangle sat behind the commentator.
+</li><li>
+<strong>Cats.</strong> The Meshy cat came with a disc under it. We cut the disc triangles out of the model file and re-imported it, then shrank the roof and event cats. The parade keeps the upright seated cat and only waddles left and right.
+</li><li>
+<strong>Cars.</strong> The taxi model has its nose along local -X (its cabin sits towards +X), so the traffic yaw was inverted and every car drove rear first. The yaw is flipped; the cars are tinted blobs in the broadcast framing, so this one is checked from the model geometry only.
+</li><li>
+<strong>Walking.</strong> A new probe measures heading change per distance walked. Straight sidewalks gave about 32 degrees per 100 units and three walkers stood stacked on the same spot. Obstacles were single bounding circles, so a long building swallowed its whole sidewalk and every lamp post was a slalom gate. Obstacles are now rows of small circles, lamp posts are ignored, walkers side-step early and ease back, headings are smoothed, and walkers that share a route start spread along it. The average fell to 14 degrees per 100 units with zero jumps.
+</li><li>
+<strong>UI and studio.</strong> The Spanish settings panel is wider so "Reiniciar partida" fits, and the pink chair box behind the expert is gone.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59). Phone behaviour of all of this is still unverified.
+</li></ul></main></body></html>

@@ -278,4 +278,18 @@ UI: the debrief stamp only appears once the numbers finished counting, the contr
 <strong>Blackout.</strong> The event had no visual at all. It now flickers the sun and sky light and restores them afterwards.
 </li><li>
 <strong>Checked.</strong> The suite passes (59 of 59). Everything above was verified on the desktop with screenshots or probe logs; taps, leg motion and the new cats are still unverified on a real phone.
+</li></ul>
+<h2>Extra: calmer walking, plate-free cats (Nov 15)</h2>
+<ul><li>
+<strong>Seventh playtest.</strong> The phone showed six things to fix: the seated cat stood on a round base plate, the cat parade still read as horizontal, some cars looked like they drove in reverse, walkers seemed to circle, one Spanish button stuck out of the settings panel, and a pink rectangle sat behind the commentator.
+</li><li>
+<strong>Cats.</strong> The Meshy cat came with a disc under it. We cut the disc triangles out of the model file and re-imported it, then shrank the roof and event cats. The parade keeps the upright seated cat and only waddles left and right.
+</li><li>
+<strong>Cars.</strong> The taxi model has its nose along local -X (its cabin sits towards +X), so the traffic yaw was inverted and every car drove rear first. The yaw is flipped; the cars are tinted blobs in the broadcast framing, so this one is checked from the model geometry only.
+</li><li>
+<strong>Walking.</strong> A new probe measures heading change per distance walked. Straight sidewalks gave about 32 degrees per 100 units and three walkers stood stacked on the same spot. Obstacles were single bounding circles, so a long building swallowed its whole sidewalk and every lamp post was a slalom gate. Obstacles are now rows of small circles, lamp posts are ignored, walkers side-step early and ease back, headings are smoothed, and walkers that share a route start spread along it. The average fell to 14 degrees per 100 units with zero jumps.
+</li><li>
+<strong>UI and studio.</strong> The Spanish settings panel is wider so "Reiniciar partida" fits, and the pink chair box behind the expert is gone.
+</li><li>
+<strong>Checked.</strong> The suite passes (59 of 59). Phone behaviour of all of this is still unverified.
 </li></ul></main></body></html>
