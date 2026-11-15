@@ -199,3 +199,11 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Saved progress.** Every day starts from a small local save (contract, seed, day, pink slips, city stats, aired-day records). The title shows CONTINUE: DAY N when a save exists; finishing a run deletes it. The pause screen and the Debrief, Brief and Settings panels now scale down to fit short phone screens, which also fixes the cut-off titles at the bottom of the day-end card.
 - **Walkers.** People used to swerve round every tree and lamp, which looked like zig-zagging. Routes are still planned around everything, but the per-frame steering now only reacts to building-sized solids and event blockers, so walkers keep to their straight lane and never walk through buildings.
 - **Test.** A new automation test saves, restarts and continues a run on a scratch file (the player's save is never touched by tests).
+
+## Extra: the ghost border and the tree detours (Nov 15)
+
+Two bugs the testers kept pointing at, both with one-line causes.
+
+**Ghost borders.** Every card, panel and button is a rounded box with a thick ink outline. When a screen faded out, or a used card dimmed, the fill went transparent but the outline stayed solid, so empty frames lingered on the Edit screen, the day-end modal and Settings. Slate does not fade a rounded-box outline with the widget unless the brush asks it to (`bUseBrushTransparency`); Unreal's own default styles set it for exactly this reason. We set it in the one function that builds every box.
+
+**Zig-zag walkers.** We had assumed the steering code was the problem and kept tuning it. A probe that logs the nearest obstacle at every detour showed the real cause: street trees. Their mesh bounds are the canopy (about 160 uu across), and the pedestrian code treated that as a solid building, so people swung 100 uu round every tree. People walk under canopies; only the trunk counts now. Measured with the in-game probe: average turning dropped from 12 to 6.6 degrees per 100 uu, where a route with nothing in its way scores 5.6.

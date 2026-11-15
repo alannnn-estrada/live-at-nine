@@ -326,4 +326,8 @@ UI: the debrief stamp only appears once the numbers finished counting, the contr
 <strong>Walkers.</strong> People used to swerve round every tree and lamp, which looked like zig-zagging. Routes are still planned around everything, but the per-frame steering now only reacts to building-sized solids and event blockers, so walkers keep to their straight lane and never walk through buildings.
 </li><li>
 <strong>Test.</strong> A new automation test saves, restarts and continues a run on a scratch file (the player's save is never touched by tests).
-</li></ul></main></body></html>
+</li></ul>
+<h2>Extra: the ghost border and the tree detours (Nov 15)</h2>
+<p>Two bugs the testers kept pointing at, both with one-line causes.</p>
+<p><strong>Ghost borders.</strong> Every card, panel and button is a rounded box with a thick ink outline. When a screen faded out, or a used card dimmed, the fill went transparent but the outline stayed solid, so empty frames lingered on the Edit screen, the day-end modal and Settings. Slate does not fade a rounded-box outline with the widget unless the brush asks it to (<code>bUseBrushTransparency</code>); Unreal's own default styles set it for exactly this reason. We set it in the one function that builds every box.</p>
+<p><strong>Zig-zag walkers.</strong> We had assumed the steering code was the problem and kept tuning it. A probe that logs the nearest obstacle at every detour showed the real cause: street trees. Their mesh bounds are the canopy (about 160 uu across), and the pedestrian code treated that as a solid building, so people swung 100 uu round every tree. People walk under canopies; only the trunk counts now. Measured with the in-game probe: average turning dropped from 12 to 6.6 degrees per 100 uu, where a route with nothing in its way scores 5.6.</p></main></body></html>

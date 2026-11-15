@@ -280,12 +280,22 @@ void ULanPedestriansComponent::BuildObstacles()
 			// Clearance for the walker itself is added by the callers.
 			const float HalfX = static_cast<float>(Bounds.BoxExtent.X);
 			const float HalfY = static_cast<float>(Bounds.BoxExtent.Y);
-			const float Short = FMath::Min(HalfX, HalfY);
-			const float Long = FMath::Max(HalfX, HalfY);
-			const float Radius = Short * 0.9f + 8.0f;
+			// Trees: the bounds are the canopy (radius ~160 uu), but people walk under it. Only the trunk is an obstacle; the canopy made walkers
+			// swing 100 uu round every tree ("zig-zag").
+			const bool bTree = Component->GetStaticMesh()->GetName().Contains(TEXT("tree"));
+			const float Short = bTree ? 0.0f : FMath::Min(HalfX, HalfY);
+			const float Long = bTree ? 0.0f : FMath::Max(HalfX, HalfY);
+			const float Radius = bTree ? 26.0f : Short * 0.9f + 8.0f;
 			const int32 Circles = FMath::Clamp(FMath::CeilToInt((Long - Short) / FMath::Max(Radius, 1.0f)) + 1, 1, 8);
 			const bool bAlongX = HalfX >= HalfY;
-			const bool bSolid = Long >= 100.0f; // a building-sized footprint; trees, lamps and bins are smaller
+			const bool bSolid = !bTree && Long >= 100.0f; // a building-sized footprint; trees (trunk only), lamps and bins are smaller
+#if !UE_BUILD_SHIPPING
+			if (bSolid && FMath::Abs(Bounds.Origin.Y) < 450.0f && FParse::Param(FCommandLine::Get(), TEXT("LanWalkObstacles")))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("WalkSolid actor=%s mesh=%s at=(%.0f,%.0f,%.0f) half=(%.0f,%.0f,%.0f)"), *Actor->GetName(),
+					*Component->GetStaticMesh()->GetName(), Bounds.Origin.X, Bounds.Origin.Y, Bounds.Origin.Z, Bounds.BoxExtent.X, Bounds.BoxExtent.Y, Bounds.BoxExtent.Z);
+			}
+#endif
 			for (int32 Index = 0; Index < Circles; ++Index)
 			{
 				const float Along = Circles > 1 ? FMath::Lerp(-(Long - Short), Long - Short, static_cast<float>(Index) / (Circles - 1)) : 0.0f;
@@ -838,8 +848,18 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	{
 		const FVector2D RouteNow(Person.CurrentLocation.X, Person.CurrentLocation.Y);
 		const FVector2D RouteDir = FVector2D((End - Start).GetSafeNormal2D());
-		const FVector2D AheadPoint = RouteNow + RouteDir * 110.0f;
-		const FVector2D Push = LanWorldMotion::PushOutOfObstacles(AheadPoint, WalkerClearance, SolidObstacles) - AheadPoint;
+		// Three samples down the route; the strongest push wins, so the side-step starts early and eases in (a single late sample
+		// made a quick swerve per tree).
+		FVector2D Push = FVector2D::ZeroVector;
+		for (const float AheadDistance : { 70.0f, 140.0f, 220.0f })
+		{
+			const FVector2D AheadPoint = RouteNow + RouteDir * AheadDistance;
+			const FVector2D SamplePush = LanWorldMotion::PushOutOfObstacles(AheadPoint, WalkerClearance, SolidObstacles) - AheadPoint;
+			if (SamplePush.SizeSquared() > Push.SizeSquared())
+			{
+				Push = SamplePush;
+			}
+		}
 		// Side-step only (never slow down or back up): the part of the push that points along the route is turned into a sideways step
 		// towards the side the obstacle is already pushing to (or a fixed side per walker when it is dead ahead).
 		const FVector2D RoutePerp(-RouteDir.Y, RouteDir.X);
@@ -847,12 +867,39 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 		const float Along = FMath::Abs(FVector2D::DotProduct(Push, RouteDir));
 		const float Side = FMath::Abs(Lateral) > 1.0f ? FMath::Sign(Lateral) : ((GetTypeHash(Person.PoolKey) & 1u) ? 1.0f : -1.0f);
 		const FVector2D WantedDetour = RoutePerp * (Side * FMath::Max(FMath::Abs(Lateral), Along * 0.8f));
-		Person.Detour = FMath::Vector2DInterpTo(Person.Detour, WantedDetour, DeltaTime, 1.6f);
+		Person.Detour = FMath::Vector2DInterpTo(Person.Detour, WantedDetour, DeltaTime, 1.1f);
+#if !UE_BUILD_SHIPPING
+		static const bool bNoSteer = FParse::Param(FCommandLine::Get(), TEXT("LanWalkNoSteer"));
+		if (bNoSteer) { Person.Detour = FVector2D::ZeroVector; }
+#endif
 		Person.CurrentLocation.X += Person.Detour.X;
 		Person.CurrentLocation.Y += Person.Detour.Y;
+#if !UE_BUILD_SHIPPING
+		static const bool bDetourLog = FParse::Param(FCommandLine::Get(), TEXT("LanWalkDetour"));
+		static int32 DetourLogs = 0;
+		if (bDetourLog && Person.Detour.Size() > 25.0f && Elapsed > 15.0f && DetourLogs++ < 400 && (DetourLogs % 7) == 0)
+		{
+			float Best = 1e9f;
+			LanWorldMotion::FLanObstacleCircle Near{ FVector2D::ZeroVector, 0.0f };
+			for (const LanWorldMotion::FLanObstacleCircle& Circle : SolidObstacles)
+			{
+				const float D = FVector2D::Distance(Circle.Center, RouteNow) - Circle.Radius;
+				if (D < Best) { Best = D; Near = Circle; }
+			}
+			UE_LOG(LogTemp, Warning, TEXT("WalkDetour %s at=(%.0f,%.0f) dir=(%.2f,%.2f) detour=(%.0f,%.0f) nearSolid=(%.0f,%.0f r=%.0f gap=%.0f) static=%d"),
+				*Person.PoolKey.ToString(), RouteNow.X, RouteNow.Y, RouteDir.X, RouteDir.Y, Person.Detour.X, Person.Detour.Y,
+				Near.Center.X, Near.Center.Y, Near.Radius, Best, SolidObstacles.Num() <= StaticSolidCount ? 1 : 0);
+		}
+#endif
 	}
+#if !UE_BUILD_SHIPPING
+	static const bool bNoPush = FParse::Param(FCommandLine::Get(), TEXT("LanWalkNoSteer"));
+	const FVector2D SafeLocation = bNoPush ? FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y) : LanWorldMotion::PushOutOfObstacles(
+		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, SolidObstacles);
+#else
 	const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
 		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, SolidObstacles);
+#endif
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
 	// A route that crosses the centre of an obstacle makes the radial push-out flip sides (40-130 uu in one frame = a teleport).
@@ -888,7 +935,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	{
 		// Smooth the heading (about 0.15 s) instead of snapping to each frame's step: no twitching, and a turn at a route end is a visible arc.
 		const FVector2D StepDir = FVector2D(Moved.X, Moved.Y).GetSafeNormal();
-		Person.Heading = Person.Heading.IsNearlyZero() ? StepDir : (Person.Heading + (StepDir - Person.Heading) * FMath::Clamp(DeltaTime * 7.0f, 0.0f, 1.0f)).GetSafeNormal();
+		Person.Heading = Person.Heading.IsNearlyZero() ? StepDir : (Person.Heading + (StepDir - Person.Heading) * FMath::Clamp(DeltaTime * 4.0f, 0.0f, 1.0f)).GetSafeNormal();
 		if (!Person.Heading.IsNearlyZero())
 		{
 			TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Person.Heading.Y, Person.Heading.X));

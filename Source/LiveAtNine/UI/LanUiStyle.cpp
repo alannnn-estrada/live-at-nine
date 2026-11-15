@@ -131,7 +131,10 @@ namespace LanUi
 
 	FSlateBrush Box(const FLinearColor& Fill, float Radius, float OutlineWidth, const FLinearColor* Outline)
 	{
-		return FSlateRoundedBoxBrush(Fill, Radius, Outline ? *Outline : Ink(), OutlineWidth);
+		FSlateBrush Brush = FSlateRoundedBoxBrush(Fill, Radius, Outline ? *Outline : Ink(), OutlineWidth);
+		// Without this the outline ignores RenderOpacity / tint alpha, so every fade (screens, used cards, dismissed panels) leaves a solid ghost border.
+		Brush.OutlineSettings.bUseBrushTransparency = true;
+		return Brush;
 	}
 
 	namespace
