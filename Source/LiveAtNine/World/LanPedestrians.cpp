@@ -597,6 +597,13 @@ void ULanPedestriansComponent::ReanchorToRoute(FPedestrian& Person)
 	}
 	Person.Segment = BestSegment;
 	Person.SegmentAlpha = BestAlpha;
+	if (Person.Direction < 0)
+	{
+		// The search above measured the point on [Segment -> Segment + 1]; a walker going backwards stands on [Segment -> Segment - 1].
+		// Same point, mirrored segment: without this every backwards walker teleported along the route whenever an event began or ended.
+		Person.Segment = (BestSegment + 1) % Person.Route.Num();
+		Person.SegmentAlpha = 1.0f - BestAlpha;
+	}
 }
 
 void ULanPedestriansComponent::SetEventFocus(const FVector& Focus, const FName EventId, const bool bActive)
@@ -628,6 +635,9 @@ void ULanPedestriansComponent::SetEventFocus(const FVector& Focus, const FName E
 			const FVector Away = (Person.CurrentLocation - Focus).GetSafeNormal2D();
 			if (FVector::DotProduct(Tangent, Away) < 0.0f)
 			{
+				// Turn around in place: the same point seen from the neighbouring segment (flipping only the sign teleported them).
+				Person.Segment = Next;
+				Person.SegmentAlpha = 1.0f - Person.SegmentAlpha;
 				Person.Direction *= -1;
 			}
 		}
@@ -719,10 +729,35 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
+	// A route that crosses the centre of an obstacle makes the radial push-out flip sides (40-130 uu in one frame = a teleport).
+	// Cap the move to what the walker's speed allows; it slides round the obstacle and catches up with the route afterwards.
+	if (!PreviousLocation.IsNearlyZero())
+	{
+		const FVector2D Wanted(Person.CurrentLocation.X - PreviousLocation.X, Person.CurrentLocation.Y - PreviousLocation.Y);
+		const float Allowed = FMath::Abs(Person.Speed) * (Person.bFleeing ? 2.5f : 1.25f) * DeltaTime * 1.6f + 1.5f;
+		if (Wanted.Size() > Allowed)
+		{
+			const FVector2D Limited = FVector2D(PreviousLocation.X, PreviousLocation.Y) + Wanted.GetSafeNormal() * Allowed;
+			Person.CurrentLocation.X = Limited.X;
+			Person.CurrentLocation.Y = Limited.Y;
+		}
+	}
 	float TargetYaw = (End - Start).Rotation().Yaw;
 	// When the push-out slides someone around an obstacle, face the way they really move (not the route): no sideways crab-walk arcs.
 	const FVector Moved = Person.CurrentLocation - PreviousLocation;
 	const float MaxStep = FMath::Abs(Person.Speed) * (Person.bFleeing ? 2.5f : 1.25f) * DeltaTime * 3.0f + 4.0f;
+#if !UE_BUILD_SHIPPING
+	{
+		// QA probe (-LanWalkProbe): report every frame where a walker moves much farther than its speed allows (a "teleport").
+		static const bool bJumpProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
+		if (bJumpProbe && Moved.Size2D() > MaxStep * 2.0f + 20.0f)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("WalkJump step=%.0f max=%.0f dt=%.3f seg=%d/%d alpha=%.2f dir=%d fleeing=%d gather=%d from=%s to=%s"),
+				Moved.Size2D(), MaxStep, DeltaTime, Person.Segment, Person.Route.Num(), Person.SegmentAlpha, Person.Direction,
+				Person.bFleeing ? 1 : 0, Person.bGathering ? 1 : 0, *PreviousLocation.ToString(), *Person.CurrentLocation.ToString());
+		}
+	}
+#endif
 	if (Moved.SizeSquared2D() > 0.25f && Moved.Size2D() < MaxStep)
 	{
 		TargetYaw = Moved.Rotation().Yaw;
