@@ -13,7 +13,9 @@ All content is fictional. No real brands, people or places.
 1. Pick a contract on Day 1.
 2. Recon: orbit the diorama (right mouse), pan (middle mouse), zoom (wheel) and click hotspots to film clips.
 3. Edit: fill OPEN, MIDDLE and CLOSE with cards, set a tone on each, watch the predicted rating.
-4. Go live. Beat the quota, keep your pink slips, finish the week.
+4. Go live. A clapperboard shows your three beats, then the broadcast runs: watch the rating, the chat and the city react.
+5. Debrief: every audience tells you why it liked or hated your cut. Beat the quota, keep your pink slips, finish the week.
+6. The run ends on a newspaper front page (The Fernwick Daily) with your rank, a headline for each day and the state of the city.
 
 Controls: mouse only (touch works on the Android build). Windows 64-bit; an experimental Android APK exists but is not part of the submission.
 
