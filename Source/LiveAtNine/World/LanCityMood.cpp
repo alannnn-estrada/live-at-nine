@@ -20,7 +20,7 @@
 namespace
 {
 	constexpr int32 MaxCats = 60;
-	constexpr float BaseCatLength = 100.0f; // a roof cat at scale 1; CatScale grows it up to 2.5x
+	constexpr float BaseCatLength = 62.0f; // a roof cat at scale 1; CatScale grows it up to 2.5x
 	// Tripo mood_blimp is 100 uu long; this makes it read as a blimp over the city.
 	constexpr float BlimpBaseScale = 8.0f;
 	constexpr float MoodInterpSpeed = 3.0f;

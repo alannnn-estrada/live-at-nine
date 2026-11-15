@@ -482,7 +482,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			// not flagged imported: it takes the tone material so the colour can be set below
 			bCatSit = true;
 			const FBoxSphereBounds SitBounds = CatSit->GetBounds();
-			ActiveMeshNormalize = 0.8f * 190.0f / FMath::Max(SitBounds.BoxExtent.GetMax() * 2.0f, 1.0f); // 0.8: smaller now the base plate is gone; keeps the 190 uu footprint the walking cat was tuned for
+			ActiveMeshNormalize = 0.5f * 190.0f / FMath::Max(SitBounds.BoxExtent.GetMax() * 2.0f, 1.0f); // 0.8: smaller now the base plate is gone; keeps the 190 uu footprint the walking cat was tuned for
 			if (Row.Id == GiantCatId) { ActiveMeshNormalize *= 0.6f; } // the seated model is taller than the walking one: keep the giant inside the frame
 		}
 		else if (UStaticMesh* CatWalk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/cat_walk/StaticMeshes/cat_walk.cat_walk")))
@@ -521,7 +521,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 		if (Row.Id == CatBeatId)
 		{
 			const float CatLength = FMath::Max(MeshBounds.BoxExtent.X * 2.0f, MeshBounds.BoxExtent.Y * 2.0f);
-			ActiveShapeScale = 70.0f / FMath::Max(CatLength * PropScale, 1.0f);
+			ActiveShapeScale = 46.0f / FMath::Max(CatLength * PropScale, 1.0f);
 		}
 		if (Row.Id == ZoomPopBeatId)
 		{
@@ -566,6 +566,10 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	else if (Row.Id == RainId)
 	{
 		SetPoolTint(ActivePool, FLinearColor(0.60f, 0.78f, 0.96f, 1.0f));
+	}
+	else if (Row.Id == UfoId)
+	{
+		SetPoolTint(ActivePool, FLinearColor(0.16f, 0.78f, 0.90f, 1.0f)); // a bright teal saucer whatever the tone: it was a flat salmon blob
 	}
 	else if (Row.Id == FloodId)
 	{

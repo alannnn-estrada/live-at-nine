@@ -18,6 +18,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/SoftObjectPath.h"
 #include "UI/LanUiMotion.h"
+#include "World/LanHotspot.h"
 
 namespace
 {
@@ -247,7 +248,8 @@ void ULanPedestriansComponent::BuildObstacles()
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		AActor* Actor = *It;
-		if (!Actor || Actor == GetOwner())
+		// The cream hotspot discs are only markers: people walk through them. Everything else is solid.
+		if (!Actor || Actor == GetOwner() || Actor->IsA<ALanHotspot>())
 		{
 			continue;
 		}
@@ -280,10 +282,6 @@ void ULanPedestriansComponent::BuildObstacles()
 			const float Short = FMath::Min(HalfX, HalfY);
 			const float Long = FMath::Max(HalfX, HalfY);
 			const float Radius = Short * 0.9f + 8.0f;
-			if (Radius < 50.0f)
-			{
-				continue; // lamp posts, bins and hydrants: thin enough to walk past (the slalom round every lamp was the winding the user saw)
-			}
 			const int32 Circles = FMath::Clamp(FMath::CeilToInt((Long - Short) / FMath::Max(Radius, 1.0f)) + 1, 1, 8);
 			const bool bAlongX = HalfX >= HalfY;
 			for (int32 Index = 0; Index < Circles; ++Index)
