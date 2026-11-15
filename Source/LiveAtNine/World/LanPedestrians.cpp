@@ -727,6 +727,20 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	if (Walker)
 	{
 		Walker->SetPlayRate(LanWorldMotion::WalkerPlayRate(Person.Speed * SpeedFactor, WalkerReferenceSpeed));
+#if !UE_BUILD_SHIPPING
+		{
+			// QA probe (-LanWalkProbe): proves the walk clip really plays, by logging the clip time and a bone's moving position.
+			static const bool bProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
+			static double LastProbe = 0.0;
+			if (bProbe && FPlatformTime::Seconds() - LastProbe > 0.25)
+			{
+				LastProbe = FPlatformTime::Seconds();
+				const int32 Bones = Walker->GetNumBones();
+				const FVector Bone = Bones > 0 ? Walker->GetBoneLocation(Walker->GetBoneName(Bones - 1), EBoneSpaces::ComponentSpace) : FVector::ZeroVector;
+				UE_LOG(LogTemp, Warning, TEXT("WalkProbe playing=%d pos=%.3f rate=%.2f bones=%d lastBone=%s"), Walker->IsPlaying() ? 1 : 0, Walker->GetPosition(), Walker->GetPlayRate(), Bones, *Bone.ToString());
+			}
+		}
+#endif
 		Walker->SetWorldLocation(Person.CurrentLocation);
 		Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));
 		Walker->SetWorldScale3D(FVector(Person.Scale));
