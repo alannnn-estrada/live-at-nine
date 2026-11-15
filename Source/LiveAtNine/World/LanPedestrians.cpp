@@ -375,13 +375,15 @@ USkeletalMeshComponent* ULanPedestriansComponent::CreateSkeletalWalker(const FNa
 
 	const FName ComponentName = *FString::Printf(TEXT("SkeletalPedestrian_%d"), People.Num());
 	USkeletalMeshComponent* Walker = NewObject<USkeletalMeshComponent>(GetOwner(), ComponentName);
-	if (!ConfigureWalker(Walker, MeshKey, Person.Phase))
-	{
-		return nullptr;
-	}
-
+	// Register first: the single-node animation instance only exists after registration, so Play/SetPosition on an
+	// unregistered component do nothing and the walker stays frozen in its bind pose (arms out, no leg motion).
 	Walker->RegisterComponent();
 	Walker->AttachToComponent(GetOwner()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+	if (!ConfigureWalker(Walker, MeshKey, Person.Phase))
+	{
+		Walker->DestroyComponent();
+		return nullptr;
+	}
 
 	Walker->SetWorldLocation(Person.CurrentLocation);
 	Walker->SetWorldRotation(FRotator(0.0f, Person.Yaw + SkeletalFacingYawOffset, 0.0f));

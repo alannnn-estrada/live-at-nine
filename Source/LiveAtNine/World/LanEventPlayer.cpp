@@ -369,6 +369,8 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	ActiveFizzCount = 0;
 	ActiveFizzAltCount = 0;
 	ActiveShapeScale = 1.0f;
+	ActiveMeshNormalize = 1.0f;
+	bool bCatSit = false;
 	ActiveFizzAltPool = nullptr;
 	if (Row.Id == PigeonsId)
 	{
@@ -464,7 +466,18 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	}
 	else if (Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId)
 	{
-		if (UStaticMesh* CatWalk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/cat_walk/StaticMeshes/cat_walk.cat_walk")))
+		// Upright sitting cat (same model as the roof cats): the Tripo walking cat reads as a flat, horizontal animal from the high camera.
+		if (UStaticMesh* CatSit = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Meshy/toy_cat_sit/StaticMeshes/toy_cat_sit.toy_cat_sit")))
+		{
+			Mesh = CatSit;
+			PoolKey = FName(TEXT("__toy_cat_sit"));
+			// not flagged imported: it takes the tone material so the colour can be set below
+			bCatSit = true;
+			const FBoxSphereBounds SitBounds = CatSit->GetBounds();
+			ActiveMeshNormalize = 190.0f / FMath::Max(SitBounds.BoxExtent.GetMax() * 2.0f, 1.0f); // keeps the 190 uu footprint the walking cat was tuned for
+			if (Row.Id == GiantCatId) { ActiveMeshNormalize *= 0.6f; } // the seated model is taller than the walking one: keep the giant inside the frame
+		}
+		else if (UStaticMesh* CatWalk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/cat_walk/StaticMeshes/cat_walk.cat_walk")))
 		{
 			Mesh = CatWalk;
 			PoolKey = FName(TEXT("__tripo_cat_walk"));
@@ -558,9 +571,17 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 	{
 		SetPoolTint(ActivePool, FLinearColor(1.0f, 0.56f, 0.72f, 1.0f));
 	}
-	if (Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId)
+	if (Row.Id == CatBeatId)
+	{
+		ActiveMeshNormalize = 1.0f; // the single cat is sized from the mesh bounds above
+	}
+	if ((Row.Id == CatBeatId || Row.Id == CatParadeId || Row.Id == GiantCatId) && !bCatSit)
 	{
 		ApplyTripoMaterial(ActivePool, TEXT("cat_walk"));
+	}
+	else if (bCatSit)
+	{
+		SetPoolTint(ActivePool, FLinearColor(0.62f, 0.30f, 0.09f, 1.0f)); // tabby brown, like the roof cats
 	}
 	else if (Row.Id == ZoomPopBeatId && bImportedEventMesh)
 	{
@@ -956,7 +977,7 @@ void ALanEventPlayer::ApplyTransforms(UInstancedStaticMeshComponent* Pool, const
 	{
 		FTransform Transform = Transforms[Index];
 		Transform.SetTranslation(Transform.GetTranslation() + ActiveCenter);
-		Transform.SetScale3D(Transform.GetScale3D() * (PropScale * EventScale));
+		Transform.SetScale3D(Transform.GetScale3D() * (PropScale * EventScale * ActiveMeshNormalize));
 		if (bApplyMeshLift && !FMath::IsNearlyZero(ActiveMeshLift))
 		{
 			Transform.AddToTranslation(FVector(0.0f, 0.0f, ActiveGroundZ + ActiveMeshLift * Transform.GetScale3D().Z));

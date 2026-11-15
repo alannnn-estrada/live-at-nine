@@ -72,6 +72,17 @@ void ALanGameMode::StartPlay()
 	}
 
 	WireWorld(RunSubsystem);
+
+#if !UE_BUILD_SHIPPING
+	// Screenshot tours for QA: `-LanTour=rain,cat,... -LanTourSeconds=12` plays those events one after another.
+	FString TourArg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("LanTour="), TourArg, false))
+	{
+		float TourSeconds = 12.0f;
+		FParse::Value(FCommandLine::Get(), TEXT("LanTourSeconds="), TourSeconds);
+		LanEventTour(TourArg, TourSeconds);
+	}
+#endif
 }
 
 void ALanGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -263,6 +274,66 @@ void ALanGameMode::LanMood(const float Fear, const float Trust, const float Catn
 	Stats.Buzz = Buzz;
 	HandleStatsChanged(Stats);
 #endif
+}
+
+void ALanGameMode::LanEvent(const FName Id)
+{
+#if !UE_BUILD_SHIPPING
+	if (!IsValid(RunSubsystem) || !IsValid(EventPlayer))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LanEvent %s: not wired"), *Id.ToString());
+		return;
+	}
+	const FLanEventRow* FoundRow = RunSubsystem->GetTables().FindEvent(Id);
+	UE_LOG(LogTemp, Warning, TEXT("LanEvent %s: row %s"), *Id.ToString(), FoundRow ? TEXT("found") : TEXT("MISSING"));
+	if (const FLanEventRow* Row = FoundRow)
+	{
+		ClearCues();
+		ResetStage();
+		if (IsValid(UiManager))
+		{
+			UiManager->HideAll();
+		}
+		StartBeat(1, *Row, ETone::Fear);
+	}
+#endif
+}
+
+void ALanGameMode::LanEventTour(const FString& CommaSeparatedIds, const float SecondsEach)
+{
+#if !UE_BUILD_SHIPPING
+	TArray<FString> Parts;
+	CommaSeparatedIds.ParseIntoArray(Parts, TEXT(","), true);
+	TourIds.Reset();
+	for (const FString& Part : Parts)
+	{
+		TourIds.Add(FName(*Part.TrimStartAndEnd()));
+	}
+	TourIndex = 0;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(TourTimer, this, &ALanGameMode::TourStep, FMath::Max(SecondsEach, 3.0f), true, 4.0f);
+	}
+#endif
+}
+
+void ALanGameMode::TourStep()
+{
+	UE_LOG(LogTemp, Warning, TEXT("LanTour tick idx=%d ids=%d player=%d run=%d"), TourIndex, TourIds.Num(), IsValid(EventPlayer) ? 1 : 0, IsValid(RunSubsystem) ? 1 : 0);
+	if (!TourIds.IsValidIndex(TourIndex))
+	{
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(TourTimer);
+		}
+		return;
+	}
+	if (!IsValid(EventPlayer) || !IsValid(RunSubsystem))
+	{
+		return; // the world is not wired yet: try again on the next tick of the timer
+	}
+	UE_LOG(LogTemp, Warning, TEXT("LanTour step %d"), TourIndex);
+	LanEvent(TourIds[TourIndex++]);
 }
 
 void ALanGameMode::HandleStatsChanged(const FLanStats& Stats)
@@ -516,6 +587,9 @@ void ALanGameMode::StartBeat(const int32 BeatIndex, const FLanEventRow& Row, con
 
 void ALanGameMode::HandleBeatFinished(const int32 BeatIndex)
 {
+#if !UE_BUILD_SHIPPING
+	if (TourIds.Num() > 0) { return; } // QA tour: the run flow must not advance on tour events
+#endif
 	if (bOutroRunning)
 	{
 		return;

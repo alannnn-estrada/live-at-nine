@@ -40,6 +40,14 @@ public:
 	UFUNCTION(Exec)
 	void LanMood(float Fear, float Trust, float Catness, float Buzz);
 
+	/** Dev cheat (console: LanEvent <Id>): plays one event beat in the wide city view, without the run flow. */
+	UFUNCTION(Exec)
+	void LanEvent(FName Id);
+
+	/** Dev cheat (console: LanEventTour rain,cat,... Seconds): plays the listed events one after another for screenshots. */
+	UFUNCTION(Exec)
+	void LanEventTour(const FString& CommaSeparatedIds, float SecondsEach);
+
 private:
 	class ALanReconPawn* GetReconPawn() const;
 	void HandleStatsChanged(const FLanStats& Stats);
@@ -56,6 +64,11 @@ private:
 	void ClearCues();
 	void ResetStage();
 	void FinishBeat(int32 BeatIndex);
+
+	void TourStep();
+	TArray<FName> TourIds;
+	int32 TourIndex = 0;
+	FTimerHandle TourTimer;
 
 	FTimerHandle IntroTimer;
 	FTimerHandle OutroTimer;

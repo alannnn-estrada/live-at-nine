@@ -76,6 +76,8 @@ private:
 	float ActiveMeshLift = 0.0f;
 	float ActiveGroundZ = 16.0f; // top of the road deck, or the roof top for the cat
 	float ActiveShapeScale = 1.0f;
+	/** Multiplies every instance: cat events swap in a model whose size differs from the one the sizes were tuned for. */
+	float ActiveMeshNormalize = 1.0f;
 	bool bBeatActive = false;
 
 	/** A real city actor the tornado picks up (tag "Liftable"); it spirals around the funnel and is put back at the end of the beat. */
