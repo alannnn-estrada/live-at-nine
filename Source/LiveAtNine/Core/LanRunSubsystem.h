@@ -60,6 +60,7 @@ public:
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return EndingId; }
 	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
+	virtual TArray<FLanDayRecord> GetHistory() const override { return History; }
 	virtual int32 GetLockedSlot() const override { return LockedSlot; }
 	virtual FName GetStolenClip() const override { return StolenClip; }
 	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const override;
@@ -97,6 +98,7 @@ private:
 	int32 RunSeed = 0;
 	int32 CatBeatsSoFar = 0;
 	bool bPerfectWeek = true;
+	TArray<FLanDayRecord> History;
 	bool bRunActive = false;
 	int32 PhaseNotifyDepth = 0;
 

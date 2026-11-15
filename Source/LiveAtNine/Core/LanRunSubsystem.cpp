@@ -191,6 +191,7 @@ void ULanRunSubsystem::StartRunSeeded(FName InContractId, int32 Seed)
 	Strikes = FMath::RoundToInt(Tables.StartStrikes);
 	Stats = Tables.StartStats;
 	CatBeatsSoFar = 0;
+	History.Reset();
 	bPerfectWeek = true;
 	bRunActive = true;
 	EndingId = NAME_None;
@@ -421,6 +422,25 @@ void ULanRunSubsystem::EnterDebrief()
 	{
 		Strikes = FMath::Max(0, Strikes - 1);
 		bPerfectWeek = false;
+	}
+	// Front-page ending: keep the beat that earned the most rating today.
+	{
+		int32 BestBeat = INDEX_NONE;
+		for (int32 i = 0; i < LanConst::NumBeats; ++i)
+		{
+			if (!Slots[i].EventId.IsNone() && (BestBeat == INDEX_NONE || LastResult.BeatRating[i] > LastResult.BeatRating[BestBeat])) { BestBeat = i; }
+		}
+		FLanDayRecord Record;
+		Record.Day = Day;
+		Record.Rating = LastResult.Rating;
+		Record.bPassed = LastResult.bPassedQuota;
+		if (BestBeat != INDEX_NONE)
+		{
+			Record.EventId = Slots[BestBeat].EventId;
+			Record.Tone = Slots[BestBeat].Tone;
+			Record.Beat = BestBeat;
+		}
+		History.Add(Record);
 	}
 	for (const FBeatPick& Pick : Slots) // cat decay counts beats aired in earlier days
 	{

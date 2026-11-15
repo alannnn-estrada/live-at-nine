@@ -1,5 +1,7 @@
 #include "UI/LanScreens.h"
 
+#include "UI/LanUiManager.h"
+
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
@@ -27,6 +29,25 @@ namespace
 	constexpr float ShakeDur = 0.15f;
 	constexpr float ShakePx = 4.f;
 
+	/** One line of "why": which tone the segment liked or hated (or that the spin was noticed). Empty when nothing was aired. */
+	FText WhyLine(const int32 Seg, const FBroadcastResult& R)
+	{
+		if (!R.bToneKnown[Seg])
+		{
+			return FText::GetEmpty();
+		}
+		const float Score = R.SegmentRating[Seg];
+		if (Seg == LanSegment::Skeptics && R.bSpun && Score < 60.f)
+		{
+			return LanText::T(FName(TEXT("ui.debrief.why.spin")));
+		}
+		if (Score >= 60.f)
+		{
+			return FText::Format(LanText::T(FName(TEXT("ui.debrief.why.love"))), SegmentName(Seg), ToneName(R.BestTone[Seg]));
+		}
+		return FText::Format(LanText::T(FName(Score <= 35.f ? TEXT("ui.debrief.why.hate") : TEXT("ui.debrief.why.mixed"))), SegmentName(Seg), ToneName(R.WorstTone[Seg]));
+	}
+
 	float StampStart()
 	{
 		const float LastSeg = DebriefSegDelay + DebriefRowStep * 2.f;
@@ -44,7 +65,9 @@ UWidget* ULanTitleScreen::BuildContent()
 	AddV(V, Panel(Txt(T(TEXT("ui.common.live")), 22, Cream(), true, ETextJustify::Center), Accent(), 10.f, 3.f, FMargin(14.f, 4.f)), FMargin(0.f, 0.f, 0.f, 12.f), false, HAlign_Center);
 	UTextBlock* Logo = Txt(T(TEXT("ui.title.name")), 96, Cream(), true, ETextJustify::Center);
 	AddV(V, Logo, FMargin(0.f), false, HAlign_Center);
-	AddV(V, Txt(T(TEXT("ui.title.tagline")), 26, Key(), false, ETextJustify::Center, true), FMargin(0.f, 8.f, 0.f, 40.f), false, HAlign_Center);
+	// The jam theme, on screen from the first frame.
+	AddV(V, Panel(Txt(T(TEXT("ui.title.theme")), 20, Key(), true, ETextJustify::Center), Ink(), 10.f, 3.f, FMargin(14.f, 3.f)), FMargin(0.f, 4.f, 0.f, 0.f), false, HAlign_Center);
+	AddV(V, Sized(Txt(T(TEXT("ui.title.tagline")), 26, Key(), false, ETextJustify::Center, true), 760.f), FMargin(0.f, 8.f, 0.f, 40.f), false, HAlign_Center);
 	// Logo bobs 2 px (sin); only a render translation, no layout.
 	AddLoop(FName("title.bob"), [Weak = TWeakObjectPtr<UTextBlock>(Logo)](float Time) -> bool
 	{
@@ -286,7 +309,8 @@ UWidget* ULanDebriefScreen::BuildContent()
 		UTextBlock* SegValue = InkTxt(FText::GetEmpty(), 20, true);
 		CountText(SegValue, FName(*FString::Printf(TEXT("debrief.seg.%d"), s)), R.SegmentRating[s], 0.f, 0, false, FText::GetEmpty(), DebriefSegDelay + DebriefRowStep * s);
 		AddH(Vals, SegValue);
-		AddV(Segs, Row2(InkTxt(SegmentName(s), 22), Vals), FMargin(0.f, 4.f));
+		AddV(Segs, Row2(InkTxt(SegmentName(s), 22), Vals), FMargin(0.f, 4.f, 0.f, 0.f));
+		AddV(Segs, InkTxt(WhyLine(s, R), 15, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 0.f, 4.f));
 	}
 	AddH(Top, Segs, FMargin(0.f), true);
 	AddV(V, Top, FMargin(0.f, 0.f, 0.f, 16.f));
@@ -401,23 +425,58 @@ UWidget* ULanDebriefScreen::BuildContent()
 // ---------------------------------------------------------------------------------------------
 UWidget* ULanEndingScreen::BuildContent()
 {
+	// The ending is a newspaper front page: masthead, the ending as the banner headline, the headlines of the days you aired,
+	// the city you leave behind and your rank.
 	const FString Id = View ? View->GetEndingId().ToString() : FString();
 	const FLanStats Now = View ? View->GetStats() : FLanStats();
+	const TArray<FLanDayRecord> History = View ? View->GetHistory() : TArray<FLanDayRecord>();
 
 	UVerticalBox* V = W<UVerticalBox>();
-	AddV(V, InkTxt(T(FString::Printf(TEXT("ending.%s.title"), *Id)), 46, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 14.f));
-	AddV(V, InkTxt(T(FString::Printf(TEXT("ending.%s.text"), *Id)), 24, false, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 20.f));
+	AddV(V, InkTxt(T(TEXT("ui.news.masthead")), 50, true, ETextJustify::Center), FMargin(0.f), false, HAlign_Center);
+	AddV(V, InkTxt(T(TEXT("ui.news.edition")), 16, false, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 4.f), false, HAlign_Center);
+	AddV(V, Panel(Spacer(1.f, 1.f), Ink(), 0.f, 0.f, FMargin(0.f, 1.5f)), FMargin(0.f, 0.f, 0.f, 10.f));
+	// Banner: your rank (the ending title).
+	AddV(V, InkTxt(FText::Format(T(TEXT("ui.news.rank")), T(FString::Printf(TEXT("ending.%s.title"), *Id))), 38, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 4.f));
+	AddV(V, InkTxt(T(FString::Printf(TEXT("ending.%s.text"), *Id)), 18, false, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 8.f));
 	if (View && View->IsPerfectWeek())
 	{
-		AddV(V, InkTxt(T(TEXT("ending.perfect.line")), 20, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 20.f));
+		AddV(V, InkTxt(T(TEXT("ending.perfect.line")), 18, true, ETextJustify::Center, true), FMargin(0.f, 0.f, 0.f, 10.f));
 	}
+
+	// Left: the week in headlines. Each day shows the headline of its strongest beat.
+	UVerticalBox* Week = W<UVerticalBox>();
+	AddV(Week, InkTxt(T(TEXT("ui.news.week")), 18, true), FMargin(0.f, 0.f, 0.f, 6.f));
+	for (const FLanDayRecord& Record : History)
+	{
+		FText Headline = T(TEXT("ui.news.empty"));
+		if (View && !Record.EventId.IsNone())
+		{
+			FRandomStream Rng(ULanUiManager::HeadlineSeed(Record.EventId, Record.Beat, Record.Tone, Record.Day));
+			Headline = ULanUiManager::BuildHeadline(View->GetEventRow(Record.EventId), Record.Tone, Rng);
+		}
+		UHorizontalBox* Line = W<UHorizontalBox>();
+		AddH(Line, Sized(InkTxt(FText::Format(T(TEXT("ui.common.day")), Num(Record.Day)), 16, true), 70.f), FMargin(0.f, 2.f, 10.f, 0.f), false, VAlign_Top);
+		AddH(Line, InkTxt(Headline, 17, false, ETextJustify::Left, true), FMargin(0.f, 0.f, 8.f, 0.f), true, VAlign_Top);
+		AddH(Line, Panel(InkTxt(T(Record.bPassed ? TEXT("ui.news.pass") : TEXT("ui.news.miss")), 12, true), Record.bPassed ? Ground() : Pink(), 6.f, 2.f, FMargin(6.f, 1.f)), FMargin(0.f), false, VAlign_Top);
+		AddV(Week, Line, FMargin(0.f, 3.f));
+	}
+
+	// Right: the city after your cut.
+	UVerticalBox* City = W<UVerticalBox>();
+	AddV(City, InkTxt(T(TEXT("ui.news.city")), 18, true), FMargin(0.f, 0.f, 0.f, 6.f));
 	for (const ELanUiStat Stat : { ELanUiStat::Fear, ELanUiStat::Trust, ELanUiStat::Catness, ELanUiStat::Buzz })
 	{
-		AddV(V, Row2(InkTxt(StatName(Stat), 22), InkTxt(Num(StatValue(Now, Stat), 0), 22, true)), FMargin(0.f, 2.f));
+		AddV(City, Row2(InkTxt(StatName(Stat), 20), InkTxt(Num(StatValue(Now, Stat), 0), 20, true)), FMargin(0.f, 2.f));
 	}
-	AddV(V, InkTxt(T(TEXT("ui.ending.mittens")), 18, false, ETextJustify::Center), FMargin(0.f, 18.f, 0.f, 18.f), false, HAlign_Center);
-	AddV(V, Button(T(TEXT("ui.ending.back")), [this]() { Navigate(ELanUiScreen::Title); }, Key(), 28), FMargin(0.f), false, HAlign_Center);
-	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(36.f)), 760.f), 0.8f);
+
+	UHorizontalBox* Cols = W<UHorizontalBox>();
+	AddH(Cols, Week, FMargin(0.f, 0.f, 26.f, 0.f), true, VAlign_Top);
+	AddH(Cols, Sized(Panel(City, Key(), 12.f, 3.f, FMargin(14.f, 10.f)), 280.f), FMargin(0.f), false, VAlign_Top);
+	AddV(V, Cols, FMargin(0.f, 4.f, 0.f, 0.f));
+
+	AddV(V, InkTxt(T(TEXT("ui.ending.mittens")), 16, false, ETextJustify::Center), FMargin(0.f, 8.f, 0.f, 6.f), false, HAlign_Center);
+	AddV(V, Button(T(TEXT("ui.ending.back")), [this]() { Navigate(ELanUiScreen::Title); }, Key(), 24), FMargin(0.f), false, HAlign_Center);
+	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(26.f, 18.f)), 1020.f), 0.8f, false, true);
 }
 
 // ---------------------------------------------------------------------------------------------

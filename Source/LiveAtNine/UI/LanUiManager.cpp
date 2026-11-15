@@ -371,6 +371,37 @@ namespace
 	}
 }
 
+int32 ULanUiManager::HeadlineSeed(FName EventId, int32 BeatIndex, ETone Tone, int32 DayIndex)
+{
+	return GetTypeHash(EventId) + BeatIndex * 7919 + static_cast<int32>(Tone) * 104729 + DayIndex * 15485863;
+}
+
+FText ULanUiManager::BuildHeadline(const FLanEventRow& Row, ETone Tone, FRandomStream& Rng)
+{
+	const int32 ToneIdx = static_cast<int32>(Tone);
+	if (ToneIdx < 0 || ToneIdx >= LanConst::NumTones)
+	{
+		return Row.Name; // no tone: plain headline, no reaction template
+	}
+	FName DistrictKey;
+	const FString D = Row.District.ToString().ToLower();
+	if (D == TEXT("downtown") || D == TEXT("harbor") || D == TEXT("suburb"))
+	{
+		DistrictKey = FName(*(FString(TEXT("district.")) + D));
+	}
+	else // Any / unset: stable pick
+	{
+		DistrictKey = FName(*(FString(TEXT("district.")) + DistrictIds[Rng.RandHelper(UE_ARRAY_COUNT(DistrictIds))]));
+	}
+	const FName TemplateKey = NumberedKey(TEXT("headline.tpl"), Rng.RandRange(1, NumHeadlineTemplates));
+	const FName ReactionKey = NumberedKey(*FString::Printf(TEXT("reaction.%s"), ToneIds[ToneIdx]), Rng.RandRange(1, NumReactions));
+	FFormatNamedArguments Args;
+	Args.Add(TEXT("Event"), Row.Name);
+	Args.Add(TEXT("District"), LanText::T(DistrictKey));
+	Args.Add(TEXT("Reaction"), LanText::T(ReactionKey));
+	return FText::Format(LanText::T(TemplateKey), Args);
+}
+
 void ULanUiManager::EndIntro()
 {
 	if (!Pending.bIntro)
@@ -463,34 +494,10 @@ void ULanUiManager::PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone 
 		ClearChat();
 	}
 
-	FRandomStream Rng(GetTypeHash(Row.Id) + BeatIndex * 7919 + static_cast<int32>(Tone) * 104729 + (View ? View->GetDayIndex() * 15485863 : 0));
+	FRandomStream Rng(HeadlineSeed(Row.Id, BeatIndex, Tone, View ? View->GetDayIndex() : 0));
 
 	// Headline
-	const int32 ToneIdx = static_cast<int32>(Tone);
-	if (ToneIdx >= 0 && ToneIdx < LanConst::NumTones)
-	{
-		FName DistrictKey;
-		const FString D = Row.District.ToString().ToLower();
-		if (D == TEXT("downtown") || D == TEXT("harbor") || D == TEXT("suburb"))
-		{
-			DistrictKey = FName(*(FString(TEXT("district.")) + D));
-		}
-		else // Any / unset: stable pick
-		{
-			DistrictKey = FName(*(FString(TEXT("district.")) + DistrictIds[Rng.RandHelper(UE_ARRAY_COUNT(DistrictIds))]));
-		}
-		const FName TemplateKey = NumberedKey(TEXT("headline.tpl"), Rng.RandRange(1, NumHeadlineTemplates));
-		const FName ReactionKey = NumberedKey(*FString::Printf(TEXT("reaction.%s"), ToneIds[ToneIdx]), Rng.RandRange(1, NumReactions));
-		FFormatNamedArguments Args;
-		Args.Add(TEXT("Event"), Row.Name);
-		Args.Add(TEXT("District"), LanText::T(DistrictKey));
-		Args.Add(TEXT("Reaction"), LanText::T(ReactionKey));
-		SetHeadline(FText::Format(LanText::T(TemplateKey), Args));
-	}
-	else
-	{
-		SetHeadline(Row.Name); // no tone: plain headline, no reaction template
-	}
+	SetHeadline(BuildHeadline(Row, Tone, Rng));
 
 	// Ticker: the event's own anchor line, else a generic one.
 	// The voice line is announced with the TEXT KEY of the ticker line (Audio maps it to a clip).

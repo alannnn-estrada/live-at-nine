@@ -124,8 +124,27 @@ FBroadcastResult URatingCalculator::Compute(const FBroadcastInput& In, const FLa
 		R.BeatRating[i] *= Noise;
 	}
 
+	// Debrief reasons: the tone each segment liked most / least among the aired beats (ties keep the earlier beat).
+	for (int32 s = 0; s < LanConst::NumSegments; ++s)
+	{
+		float Best = -1.f;
+		float Worst = 1e9f;
+		for (int32 i = 0; i < LanConst::NumBeats; ++i)
+		{
+			if (!Ev[i])
+			{
+				continue;
+			}
+			const float Aff = T.Segments[s].Affinity(In.Beats[i].Tone);
+			if (Aff > Best) { Best = Aff; R.BestTone[s] = In.Beats[i].Tone; }
+			if (Aff < Worst) { Worst = Aff; R.WorstTone[s] = In.Beats[i].Tone; }
+			R.bToneKnown[s] = true;
+		}
+	}
+
 	// Stat deltas (before daily drift), clamped so Stats + Delta stays in 0..100
 	const float AvgTruth = Filled > 0 ? TruthSum / Filled : T.TrustNeutralTruth;
+	R.bSpun = Filled > 0 && AvgTruth < T.TrustNeutralTruth;
 	const float RawFear = FearSum * T.FearStatMult;
 	const float RawTrust = (AvgTruth - T.TrustNeutralTruth) * T.TrustPerTruth;
 	const float RawCat = CatSum;

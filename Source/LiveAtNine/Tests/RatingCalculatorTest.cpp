@@ -254,4 +254,26 @@ LAN_RATING_TEST(FLanRatingCsvLoad, "CsvLoad")
 	return true;
 }
 
+// (Debrief reasons) rain + Fear, hurricane + Cute, ufo + Humor.
+//   Families affinity (Fear 0.2, Cute 1.5, Humor 1.2): best Cute, worst Fear.
+//   Skeptics (Fear 0.5, Cute 0.8, Humor 1.0): best Humor, worst Fear.
+//   Thrill (Fear 1.5, Cute 0.4, Humor 1.0): best Fear, worst Cute.
+//   Truths 3, 1, 0 -> average 1.333 < neutral 1.5 -> bSpun. An empty broadcast knows no tones.
+LAN_RATING_TEST(FLanRatingWhy, "WhyTones")
+{
+	const FBroadcastResult R = URatingCalculator::Preview(MakeInput("rain", ETone::Fear, "hurricane", ETone::Cute, "ufo", ETone::Humor), FLanTables::MakeDefault());
+	TestTrue("known", R.bToneKnown[LanSegment::Families] && R.bToneKnown[LanSegment::Skeptics] && R.bToneKnown[LanSegment::Thrill]);
+	TestTrue("Families best Cute", R.BestTone[LanSegment::Families] == ETone::Cute);
+	TestTrue("Families worst Fear", R.WorstTone[LanSegment::Families] == ETone::Fear);
+	TestTrue("Skeptics best Humor", R.BestTone[LanSegment::Skeptics] == ETone::Humor);
+	TestTrue("Skeptics worst Fear", R.WorstTone[LanSegment::Skeptics] == ETone::Fear);
+	TestTrue("Thrill best Fear", R.BestTone[LanSegment::Thrill] == ETone::Fear);
+	TestTrue("Thrill worst Cute", R.WorstTone[LanSegment::Thrill] == ETone::Cute);
+	TestTrue("spun", R.bSpun);
+	const FBroadcastResult Empty = URatingCalculator::Preview(FBroadcastInput(), FLanTables::MakeDefault());
+	TestFalse("nothing aired: no tone known", Empty.bToneKnown[LanSegment::Families]);
+	TestFalse("nothing aired: not spun", Empty.bSpun);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

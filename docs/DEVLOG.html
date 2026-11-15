@@ -302,4 +302,16 @@ UI: the debrief stamp only appears once the numbers finished counting, the contr
 <strong>The teammate's house.</strong> A cafe house with a striped awning, left in <code>objetosreferencia/</code> by the other member, is now a city kit piece (<code>city_dev2cafe</code>) and appears in the first ring of the generated city. It uses the same textured material as the rest of the kit.
 </li><li>
 <strong>Floating blocks.</strong> While checking, the far city showed shops and cafes floating over their own shadow, because the generator lifted every building by a fixed 95 units. It now lifts each kind by its real height.
+</li></ul>
+<h2>Extra: the theme on screen, a front page, a reason for every number (Nov 15)</h2>
+<ul><li>
+<strong>Theme.</strong> "Director's Cut" never appeared in the game. The title now carries a "A DIRECTOR'S CUT" tag under the logo and the daily report is titled "Director's Cut: Day N".
+</li><li>
+<strong>Debrief reasons.</strong> The rating calculator now also records, for each audience segment, the tone it liked most and least among the beats you aired, and whether the average Truth was below the neutral line. The Debrief prints one line per segment from that ("Families loved the Cute.", "Skeptics were split on the Fear.", "Skeptics smelled the spin."). A new test checks the numbers by hand.
+</li><li>
+<strong>Front page.</strong> The ending is now a newspaper, THE FERNWICK DAILY: your rank as the banner, the ending text, the headline of the strongest beat of each day you aired (built by the same headline generator as the broadcast, so it reads like what the city saw), a PASSED/MISSED tag per day, and the final city stats. The run keeps one small record per aired day to feed it.
+</li><li>
+<strong>Small fix.</strong> English headlines ended with "!!" because the template and the reaction both added one. The template no longer does.
+</li><li>
+<strong>QA.</strong> Development builds accept <code>-LanPreview=&lt;screen number&gt;</code> to open any screen with canned data, which is how the Debrief and the front page were checked on screen.
 </li></ul></main></body></html>

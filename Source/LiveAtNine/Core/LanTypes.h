@@ -115,6 +115,22 @@ struct FBroadcastResult
 	float BeatRating[LanConst::NumBeats] = {};       // weighted contribution of each beat to Rating (sums to ~Rating)
 	FLanStats Delta;                                 // stat change from this broadcast (before daily drift); Delta defaults are 0 below
 	bool bPassedQuota = false;                       // NOT set by URatingCalculator: run state sets it from the day's quota
+	// Why each segment scored what it did (Debrief lines): the tone it liked most / least among the filled beats.
+	bool bToneKnown[LanConst::NumSegments] = {};
+	ETone BestTone[LanConst::NumSegments] = {};
+	ETone WorstTone[LanConst::NumSegments] = {};
+	bool bSpun = false;                              // average Truth below the neutral line: Trust fell, skeptics notice
 
 	FBroadcastResult() { Delta.Fear = Delta.Trust = Delta.Catness = Delta.Buzz = 0.f; }
+};
+
+/** One aired day, kept for the front-page ending: the strongest beat (headline) and how the day went. */
+struct FLanDayRecord
+{
+	int32 Day = 0;           // 1-based
+	FName EventId = NAME_None; // the beat that earned the most rating
+	ETone Tone = ETone::Fear;
+	int32 Beat = 0;          // slot index of that beat (headline seed)
+	float Rating = 0.f;
+	bool bPassed = false;
 };

@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/LanUiManager.h"
+#include "UI/LanUiPreview.h"
 #include "World/LanCityMood.h"
 #include "World/LanEventPlayer.h"
 #include "World/LanHotspot.h"
@@ -81,6 +82,15 @@ void ALanGameMode::StartPlay()
 		float TourSeconds = 12.0f;
 		FParse::Value(FCommandLine::Get(), TEXT("LanTourSeconds="), TourSeconds);
 		LanEventTour(TourArg, TourSeconds);
+	}
+	// QA: `-LanPreview=6` opens screen number 6 of ELanUiScreen (Debrief) with canned data; 7 = the front-page ending.
+	int32 PreviewScreen = INDEX_NONE;
+	if (FParse::Value(FCommandLine::Get(), TEXT("LanPreview="), PreviewScreen) && PreviewScreen >= 0 && PreviewScreen < static_cast<int32>(ELanUiScreen::Back))
+	{
+		if (ALanUiPreviewActor* Preview = GetWorld()->SpawnActor<ALanUiPreviewActor>())
+		{
+			Preview->ShowScreen(static_cast<ELanUiScreen>(PreviewScreen));
+		}
 	}
 #endif
 }

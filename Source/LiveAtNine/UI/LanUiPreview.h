@@ -40,6 +40,7 @@ public:
 	virtual FLanEventRow GetEventRow(FName EventId) const override;
 	virtual FName GetEndingId() const override { return Ending; }
 	virtual bool IsPerfectWeek() const override { return bPerfectWeek; }
+	virtual TArray<FLanDayRecord> GetHistory() const override;
 	virtual int32 GetLockedSlot() const override { return LockedSlot; }
 	virtual FName GetStolenClip() const override { return StolenClip; }
 	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const override;

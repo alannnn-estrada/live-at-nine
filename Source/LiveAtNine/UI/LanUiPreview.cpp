@@ -101,11 +101,17 @@ FBroadcastResult ULanFakeRunView::GetPreview() const
 	for (int32 s = 0; s < 3; ++s)
 	{
 		float Sum = 0.f;
+		float Best = -1.f;
+		float Worst = 1e9f;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			if (!Slots[i].EventId.IsNone())
 			{
-				Sum += GetEventRow(Slots[i].EventId).Intensity * Affinity[s][static_cast<int32>(Slots[i].Tone)];
+				const float Aff = Affinity[s][static_cast<int32>(Slots[i].Tone)];
+				Sum += GetEventRow(Slots[i].EventId).Intensity * Aff;
+				R.bToneKnown[s] = true;
+				if (Aff > Best) { Best = Aff; R.BestTone[s] = Slots[i].Tone; }
+				if (Aff < Worst) { Worst = Aff; R.WorstTone[s] = Slots[i].Tone; }
 			}
 		}
 		R.SegmentRating[s] = FMath::Clamp(100.f * Sum / 26.f * 1.6f, 0.f, 100.f);
@@ -117,6 +123,29 @@ FBroadcastResult ULanFakeRunView::GetPreview() const
 	}
 	R.bPassedQuota = R.Rating >= Quota;
 	return R;
+}
+
+TArray<FLanDayRecord> ULanFakeRunView::GetHistory() const
+{
+	// Canned week for the front-page preview.
+	static const char* const Events[7] = { "rain", "cat", "traffic", "hurricane", "ufo", "giantcat", "rain" };
+	TArray<FLanDayRecord> Out;
+	if (Phase != EDayPhase::Ending)
+	{
+		return Out;
+	}
+	for (int32 d = 0; d < 7; ++d)
+	{
+		FLanDayRecord R;
+		R.Day = d + 1;
+		R.EventId = FName(Events[d]);
+		R.Tone = static_cast<ETone>(d % 4);
+		R.Beat = d % 3;
+		R.Rating = 40.f + d * 5.f;
+		R.bPassed = d != 2;
+		Out.Add(R);
+	}
+	return Out;
 }
 
 void ULanFakeRunView::PrepareFor(ELanUiScreen Screen)

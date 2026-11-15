@@ -30,6 +30,7 @@ public:
 	virtual FBroadcastResult GetLastResult() const = 0;    // after Broadcast
 	virtual FLanEventRow GetEventRow(FName EventId) const = 0;
 	virtual FName GetEndingId() const = 0;
+	virtual TArray<FLanDayRecord> GetHistory() const { return TArray<FLanDayRecord>(); } // aired days so far (front-page ending)
 	virtual bool IsPerfectWeek() const = 0;                // all days passed quota, no strike (shows ending.perfect.line)
 	virtual int32 GetLockedSlot() const = 0;               // locked-tone day slot, INDEX_NONE if none
 	virtual FName GetStolenClip() const = 0;               // rival_steals_clip, NAME_None if none

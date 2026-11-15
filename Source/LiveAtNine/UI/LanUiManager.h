@@ -9,6 +9,7 @@
 #include "Core/LanEventRow.h"
 #include "Core/LanBroadcastStage.h"
 #include "Engine/TimerHandle.h"
+#include "Math/RandomStream.h"
 #include "UI/LanBroadcastOverlay.h"
 #include "UI/LanEditScreen.h"
 #include "UI/LanScreens.h"
@@ -61,6 +62,10 @@ public:
 	 * anchor.generic.1-6 (when the event has no AnchorLine), chat.<families|skeptics|thrill>.<low|mid|high>.1-6.
 	 */
 	void PresentBeat(int32 BeatIndex, const FLanEventRow& Row, ETone Tone);
+
+	/** The newscast headline of a beat. Also used by the front-page ending, so it is static; it draws from Rng in a fixed order. */
+	static FText BuildHeadline(const FLanEventRow& Row, ETone Tone, FRandomStream& Rng);
+	static int32 HeadlineSeed(FName EventId, int32 BeatIndex, ETone Tone, int32 DayIndex);
 
 	/**
 	 * Reporter intro shown BEFORE beat 0 (the GameMode calls it when the broadcast starts and delays beat 0 by IntroSeconds; the manager never calls it).

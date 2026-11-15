@@ -11,6 +11,7 @@ ui.common.on,On,Sí
 ui.common.off,Off,No
 ui.title.name,LIVE AT NINE,LIVE AT NINE
 ui.title.tagline,Edit the news. The city becomes what you air.,"Edita las noticias. La ciudad se vuelve lo que transmites."
+ui.title.theme,A DIRECTOR'S CUT,UN CORTE DEL DIRECTOR
 ui.title.start,Start,Jugar
 ui.title.settings,Settings,Ajustes
 ui.title.credits,Credits,Créditos
@@ -58,7 +59,7 @@ ui.broadcast.speed,{0}x,{0}x
 ui.broadcast.live_report,LIVE REPORT,REPORTE EN VIVO
 ui.broadcast.ticker_fmt,{0} - {1},{0} - {1}
 ui.broadcast.skip,Skip,Saltar
-ui.debrief.title,Day {0} report,Informe del día {0}
+ui.debrief.title,Director's Cut: Day {0},Corte del director: día {0}
 ui.debrief.rating,Rating,Rating
 ui.debrief.passed,Quota {0}: passed,Cuota {0}: cumplida
 ui.debrief.missed,Quota {0}: missed,Cuota {0}: fallida
@@ -93,3 +94,15 @@ ui.tutorial.skip,Skip tutorial,Saltar tutorial
 ui.tutorial.done,Got it,Entendido
 ui.fps.label,FPS {0}  {1} ms,FPS {0}  {1} ms
 ui.fps.minavg,min {0} avg {1},mín {0} prom {1}
+ui.debrief.why.love,{0} loved the {1}.,A {0} les encantó: {1}.
+ui.debrief.why.hate,{0} hated the {1}.,A {0} les molestó: {1}.
+ui.debrief.why.mixed,{0} were split on the {1}.,{0} se dividieron con: {1}.
+ui.debrief.why.spin,Skeptics smelled the spin.,Los escépticos olieron el maquillaje.
+ui.news.masthead,THE FERNWICK DAILY,EL DIARIO DE FERNWICK
+ui.news.edition,Final edition: your cut of the week,Edición final: tu corte de la semana
+ui.news.week,THE WEEK IN HEADLINES,LA SEMANA EN TITULARES
+ui.news.city,THE CITY NOW,LA CIUDAD AHORA
+ui.news.rank,Rank: {0},Rango: {0}
+ui.news.empty,Nothing aired.,Nada salió al aire.
+ui.news.pass,PASSED,CUMPLIDA
+ui.news.miss,MISSED,FALLIDA

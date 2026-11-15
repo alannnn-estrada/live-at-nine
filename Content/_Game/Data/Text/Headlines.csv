@@ -1,16 +1,16 @@
 Key,en,es
-headline.tpl.1,{Event} hits {District}: {Reaction}!,"{District}: {Event}. {Reaction}"
-headline.tpl.2,{Event} arrives in {District}: {Reaction}!,"Última hora: {Event}. {District} reacciona. {Reaction}"
-headline.tpl.3,{District} faces {Event}: {Reaction}!,"{Event}, {District}. {Reaction}"
-headline.tpl.4,{Event} spotted near {District}: {Reaction}!,"{District} no esperaba {Event}. {Reaction}"
-headline.tpl.5,{District} reports {Event}: {Reaction}!,"Ojo con {District}: {Event}. {Reaction}"
-headline.tpl.6,{Event} rolls into {District}: {Reaction}!,"{District} sin palabras ante {Event}. {Reaction}"
-headline.tpl.7,{Event} shakes {District}: {Reaction}!,"Reporte urgente: {Event} y {District}. {Reaction}"
-headline.tpl.8,{District} gets today's {Event}: {Reaction}!,"Nuevo: {District} tiene {Event}. {Reaction}"
-headline.tpl.9,{Event} takes center stage in {District}: {Reaction}!,"Cobertura especial: {District} y {Event}. {Reaction}"
-headline.tpl.10,{District} meets {Event}: {Reaction}!,"{District} pregunta por {Event}. {Reaction}"
-headline.tpl.11,{Event} makes a splash in {District}: {Reaction}!,"Exclusiva: {District} con {Event}. {Reaction}"
-headline.tpl.12,{District} asks about {Event}: {Reaction}!,"Hoy: {District} recibe {Event}. {Reaction}"
+headline.tpl.1,{Event} hits {District}: {Reaction},"{District}: {Event}. {Reaction}"
+headline.tpl.2,{Event} arrives in {District}: {Reaction},"Última hora: {Event}. {District} reacciona. {Reaction}"
+headline.tpl.3,{District} faces {Event}: {Reaction},"{Event}, {District}. {Reaction}"
+headline.tpl.4,{Event} spotted near {District}: {Reaction},"{District} no esperaba {Event}. {Reaction}"
+headline.tpl.5,{District} reports {Event}: {Reaction},"Ojo con {District}: {Event}. {Reaction}"
+headline.tpl.6,{Event} rolls into {District}: {Reaction},"{District} sin palabras ante {Event}. {Reaction}"
+headline.tpl.7,{Event} shakes {District}: {Reaction},"Reporte urgente: {Event} y {District}. {Reaction}"
+headline.tpl.8,{District} gets today's {Event}: {Reaction},"Nuevo: {District} tiene {Event}. {Reaction}"
+headline.tpl.9,{Event} takes center stage in {District}: {Reaction},"Cobertura especial: {District} y {Event}. {Reaction}"
+headline.tpl.10,{District} meets {Event}: {Reaction},"{District} pregunta por {Event}. {Reaction}"
+headline.tpl.11,{Event} makes a splash in {District}: {Reaction},"Exclusiva: {District} con {Event}. {Reaction}"
+headline.tpl.12,{District} asks about {Event}: {Reaction},"Hoy: {District} recibe {Event}. {Reaction}"
 reaction.fear.1,Alarm bells disagree!,¡Las alarmas no están de acuerdo!
 reaction.fear.2,Everyone check the curtains!,¡Que todos revisen las cortinas!
 reaction.fear.3,That seems deeply alarming!,¡Eso suena muy alarmante!
