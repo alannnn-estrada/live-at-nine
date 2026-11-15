@@ -78,6 +78,7 @@ private:
 		// QA probe (-LanWalkProbe): total heading change (deg) and path length (uu) so winding walkers can be found.
 		float ProbeTurn = 0.0f;
 		float ProbePath = 0.0f;
+		float ProbeTime = 0.0f;
 	};
 
 	UPROPERTY(Transient)

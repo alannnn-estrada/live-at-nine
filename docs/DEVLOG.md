@@ -178,3 +178,10 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Walking.** A new probe measures heading change per distance walked. Straight sidewalks gave about 32 degrees per 100 units and three walkers stood stacked on the same spot. Obstacles were single bounding circles, so a long building swallowed its whole sidewalk and every lamp post was a slalom gate. Obstacles are now rows of small circles, lamp posts are ignored, walkers side-step early and ease back, headings are smoothed, and walkers that share a route start spread along it. The average fell to 14 degrees per 100 units with zero jumps.
 - **UI and studio.** The Spanish settings panel is wider so "Reiniciar partida" fits, and the pink chair box behind the expert is gone.
 - **Checked.** The suite passes (59 of 59). Phone behaviour of all of this is still unverified.
+
+
+## Extra: roof cats on real roofs, the teammate's house (Nov 15)
+- **Roof cats.** Cats were put at the top of each building's bounding box, so a building with an antenna or spire left its cat floating next to the mast. We exported every city mesh to OBJ, sampled its surface into a height grid, dropped the highest 6% of cells (spires, chimneys, antennas) and kept flat spots on the real roof level. The cats now use those measured spots, one per building first and then the next spot of each building.
+- **Walking.** The probe says walkers move at their full speed (speed ratio 1.03 to 1.14) and never jump, so the "stuck" look was the animation: the engine's update-rate optimisation can hold a pose for several frames. It was already off on the phone; now it is off everywhere (only 20 to 24 walkers exist).
+- **The teammate's house.** A cafe house with a striped awning, left in `objetosreferencia/` by the other member, is now a city kit piece (`city_dev2cafe`) and appears in the first ring of the generated city. It uses the same textured material as the rest of the kit.
+- **Floating blocks.** While checking, the far city showed shops and cafes floating over their own shadow, because the generator lifted every building by a fixed 95 units. It now lifts each kind by its real height.

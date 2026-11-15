@@ -388,12 +388,9 @@ bool ULanPedestriansComponent::ConfigureWalker(USkeletalMeshComponent* Walker, c
 	Walker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Walker->SetGenerateOverlapEvents(false);
 	Walker->SetCastShadow(false);
-#if PLATFORM_ANDROID
-	// Small on-screen walkers let the update-rate optimisation hold a pose for many frames, so the legs looked frozen on the phone.
+	// Small on-screen walkers let the update-rate optimisation hold a pose for many frames, so the legs looked frozen on the phone
+	// and choppy on the PC editor too ("walk stuck"). Only 20-24 walkers exist, so every one updates every frame on all platforms.
 	Walker->bEnableUpdateRateOptimizations = false;
-#else
-	Walker->bEnableUpdateRateOptimizations = true;
-#endif
 	Walker->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	ApplyWalkerMaterial(Walker, MeshKey);
 	Walker->Play(true);
@@ -902,6 +899,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 #endif
 	Person.ProbeTurn += FMath::Abs(AppliedYaw);
 	Person.ProbePath += Moved.Size2D();
+	Person.ProbeTime += DeltaTime;
 	const float SpeedFactor = Person.bFleeing ? 2.5f : (Person.Reaction == LanWorldMotion::ELanPedestrianReaction::Rain ? 1.25f : 1.0f);
 	if (Walker)
 	{
@@ -1008,7 +1006,7 @@ void ULanPedestriansComponent::TickComponent(const float DeltaTime, const ELevel
 					TotalTurn += Person.ProbeTurn;
 					TotalPath += Person.ProbePath;
 					Worst.Add(TPair<float, FString>(Person.ProbeTurn / Person.ProbePath * 100.0f,
-						FString::Printf(TEXT("#%d %s routeLen=%d turn=%.0f path=%.0f at %s"), Index, *Person.PoolKey.ToString(), Person.Route.Num(), Person.ProbeTurn, Person.ProbePath, *Person.CurrentLocation.ToString())));
+						FString::Printf(TEXT("#%d %s routeLen=%d turn=%.0f path=%.0f speedRatio=%.2f at %s"), Index, *Person.PoolKey.ToString(), Person.Route.Num(), Person.ProbeTurn, Person.ProbePath, Person.ProbePath / FMath::Max(FMath::Abs(Person.Speed) * Person.ProbeTime, 1.0f), *Person.CurrentLocation.ToString())));
 				}
 			}
 			Worst.Sort([](const TPair<float, FString>& A, const TPair<float, FString>& B) { return A.Key > B.Key; });

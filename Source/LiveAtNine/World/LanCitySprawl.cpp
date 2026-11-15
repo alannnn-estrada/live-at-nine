@@ -13,6 +13,7 @@ namespace
 	constexpr float GroundTopZ = 12.0f;
 	constexpr float RoadTopZ = 18.0f;
 	constexpr float MeshHalfHeight = 95.0f;
+	constexpr float Dev2CafeYawOffset = 0.0f; // tuned on screen: the shop front of city_dev2cafe vs the Meshy kit's front
 	constexpr float RoadHeight = 6.0f;
 	constexpr int32 FirstBoxRing = 2; // ring 1 keeps the detailed Meshy kit; from ring 2 on, facade boxes (detailed meshes turn into black blobs there)
 	constexpr float GroundHeight = 8.0f;
@@ -187,7 +188,8 @@ ALanCitySprawl::ALanCitySprawl()
 		TEXT("apartment"), TEXT("bench"), TEXT("busstop"), TEXT("cafe"), TEXT("containers"),
 		TEXT("fountain"), TEXT("house"), TEXT("hq"), TEXT("lamp"), TEXT("lighthouse"),
 		TEXT("office1"), TEXT("office2"), TEXT("school"), TEXT("shop"), TEXT("tower"),
-		TEXT("tree_big"), TEXT("tree_small"), TEXT("van"), TEXT("warehouse")
+		TEXT("tree_big"), TEXT("tree_small"), TEXT("van"), TEXT("warehouse"),
+		TEXT("dev2cafe") // the teammate's cafe-house (objetosreferencia), see docs/THIRD_PARTY.md
 	};
 }
 
@@ -379,8 +381,17 @@ void ALanCitySprawl::AddMesh(const FName& Kind, const FVector2D& Center, const f
 	{
 		SafeScale.Z = FMath::Min(SafeScale.Z, 2500.0f / MeshHalfHeight);
 	}
-	const FTransform Transform(FRotator(0.0f, Yaw, 0.0f),
-		FVector(Center.X, Center.Y, GroundTopZ + MeshHalfHeight * SafeScale.Z), SafeScale);
+	// Lift by each mesh's real bottom: the Meshy kit is centred on the origin but not all of it is 190 uu tall (a shop is ~96 uu), so a
+	// fixed 95 uu left the lower kinds floating over their shadow. The teammate's house has its bottom on z = 0 (lift 0).
+	float Lift = MeshHalfHeight;
+	if (Component->GetStaticMesh())
+	{
+		const FBoxSphereBounds MeshBounds = Component->GetStaticMesh()->GetBounds();
+		Lift = FMath::Max(MeshBounds.BoxExtent.Z - MeshBounds.Origin.Z, 0.0f);
+	}
+	const float YawOffset = Kind == FName(TEXT("dev2cafe")) ? Dev2CafeYawOffset : 0.0f; // turn the shop front to the street
+	const FTransform Transform(FRotator(0.0f, Yaw + YawOffset, 0.0f),
+		FVector(Center.X, Center.Y, GroundTopZ + Lift * SafeScale.Z), SafeScale);
 	if (Component->AddInstance(Transform) >= 0)
 	{
 		++NumSpawnedInstances;
@@ -440,7 +451,7 @@ void ALanCitySprawl::BuildBuildings()
 			}
 
 			// Ring 1 continues the board with the same low-rise kit (offices/towers stay in the facade-box skyline behind).
-			static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("house"), TEXT("shop"), TEXT("cafe") };
+			static const FName NearKinds[] = { TEXT("cafe"), TEXT("shop"), TEXT("apartment"), TEXT("house"), TEXT("dev2cafe"), TEXT("cafe"), TEXT("dev2cafe") };
 			static const FName MidKinds[] = { TEXT("apartment"), TEXT("office1"), TEXT("office2"), TEXT("hq"), TEXT("tower") };
 			static const FName FarKinds[] = { TEXT("tower"), TEXT("hq"), TEXT("office1"), TEXT("office2"), TEXT("apartment") };
 			const FName* Kinds = Ring <= 1 ? NearKinds : Ring <= 3 ? MidKinds : FarKinds;
@@ -525,4 +536,10 @@ void ALanCitySprawl::BuildSprawl()
 	BuildRoads();
 	BuildBuildings();
 	UE_LOG(LogTemp, Display, TEXT("LanCitySprawl built: %d instances (ground=%d roads=%d)"), NumSpawnedInstances, GroundComponent ? GroundComponent->GetInstanceCount() : -1, RoadComponent ? RoadComponent->GetInstanceCount() : -1);
+	const int32 DevIndex = FindKindIndex(TEXT("dev2cafe"));
+	if (NearBuildingComponents.IsValidIndex(DevIndex) && FarBuildingComponents.IsValidIndex(DevIndex))
+	{
+		UE_LOG(LogTemp, Display, TEXT("LanCitySprawl dev2cafe: near=%d far=%d"), NearBuildingComponents[DevIndex] ? NearBuildingComponents[DevIndex]->GetInstanceCount() : -1,
+			FarBuildingComponents[DevIndex] ? FarBuildingComponents[DevIndex]->GetInstanceCount() : -1);
+	}
 }

@@ -11,6 +11,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Math/RandomStream.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UI/LanUiMotion.h"
@@ -59,6 +61,14 @@ void ALanCityMood::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 int32 ALanCityMood::CatsOnRoofs(const FLanStats& Stats)
 {
+#if !UE_BUILD_SHIPPING
+	// QA switch (-LanCats=N): force N roof cats so the roof spots can be checked on screen.
+	int32 Forced = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("LanCats="), Forced))
+	{
+		return FMath::Clamp(Forced, 0, MaxCats);
+	}
+#endif
 	return FMath::Clamp(FMath::FloorToInt(FMath::Max(Stats.Catness, 0.0f) / 3.0f), 0, MaxCats);
 }
 
@@ -378,10 +388,23 @@ void ALanCityMood::BuildRoofCatAnchors(TArray<FVector>& OutAnchors) const
 	}
 
 	// Flat or gabled roofs only (actor names are StaticMeshActor_N, so match the Meshy mesh): no trees, lamps, spires or the container stack.
-	static const TCHAR* const RoofMeshes[] = { TEXT("city_apartment"), TEXT("city_office1"), TEXT("city_office2"), TEXT("city_hq"),
-		TEXT("city_warehouse"), TEXT("city_shop"), TEXT("city_cafe"), TEXT("city_school"), TEXT("city_house") };
+	// Each mesh lists spots measured offline on its real roof (mesh local space, on the mesh surface), so a cat never floats at the
+	// bounding box top above an antenna or spire. Generated from the UE OBJ export of each city mesh (see docs/TASKS.md).
+	struct FRoofSpots { const TCHAR* Mesh; TArray<FVector> Spots; };
+	static const TArray<FRoofSpots> SpotTable =
+	{
+		{ TEXT("city_apartment"), { FVector(14.9f, 4.2f, 78.9f), FVector(-33.8f, -14.1f, 79.0f), FVector(44.1f, -23.3f, 82.2f), FVector(-4.6f, -50.8f, 77.2f) } },
+		{ TEXT("city_office1"), { FVector(-13.9f, 7.1f, 80.5f) } },
+		{ TEXT("city_office2"), { FVector(-9.1f, -2.6f, 81.4f) } },
+		{ TEXT("city_hq"), { FVector(-6.9f, 32.7f, 45.4f) } },
+		{ TEXT("city_warehouse"), { FVector(-6.8f, 3.7f, 40.4f), FVector(61.1f, -4.6f, 38.0f), FVector(-47.6f, -4.6f, 38.2f) } },
+		{ TEXT("city_shop"), { FVector(-18.8f, -47.5f, 37.1f), FVector(-58.3f, 6.7f, 41.2f), FVector(7.5f, 6.7f, 37.2f) } },
+		{ TEXT("city_cafe"), { FVector(-3.5f, -5.9f, 72.0f), FVector(30.6f, -17.8f, 84.6f) } },
+		{ TEXT("city_school"), { FVector(6.5f, -45.2f, 53.7f), FVector(74.3f, -35.2f, 48.2f), FVector(-47.7f, -35.2f, 48.0f) } },
+		{ TEXT("city_house"), { FVector(47.5f, -18.6f, 59.4f), FVector(-6.8f, 6.3f, 47.6f) } }
+	};
 
-	struct FRoof { FVector Center; FVector2D Half; float TopZ; };
+	struct FRoof { FVector Center; TArray<FVector> Spots; };
 	TArray<FRoof> Roofs;
 	for (TActorIterator<AActor> It(World); It; ++It)
 	{
@@ -398,20 +421,18 @@ void ALanCityMood::BuildRoofCatAnchors(TArray<FVector>& OutAnchors) const
 				continue;
 			}
 			const FString MeshName = Mesh->GetStaticMesh()->GetName();
-			bool bRoofMesh = false;
-			for (const TCHAR* Word : RoofMeshes)
-			{
-				bRoofMesh |= MeshName.Equals(Word, ESearchCase::IgnoreCase);
-			}
-			if (!bRoofMesh)
-			{
-				continue;
-			}
+			const FRoofSpots* Entry = SpotTable.FindByPredicate([&MeshName](const FRoofSpots& Row) { return MeshName.Equals(Row.Mesh, ESearchCase::IgnoreCase); });
 			const FBoxSphereBounds& B = Mesh->Bounds;
 			const float Top = B.Origin.Z + B.BoxExtent.Z;
-			if (Top > 250.0f && B.BoxExtent.X > 120.0f && B.BoxExtent.Y > 120.0f && B.BoxExtent.X < 900.0f && B.BoxExtent.Y < 900.0f)
+			if (Entry && Top > 250.0f && B.BoxExtent.X > 120.0f && B.BoxExtent.Y > 120.0f && B.BoxExtent.X < 900.0f && B.BoxExtent.Y < 900.0f)
 			{
-				Roofs.Add({ FVector(B.Origin.X, B.Origin.Y, Top), FVector2D(B.BoxExtent.X, B.BoxExtent.Y), Top });
+				FRoof Roof;
+				Roof.Center = B.Origin;
+				for (const FVector& Local : Entry->Spots)
+				{
+					Roof.Spots.Add(Mesh->GetComponentTransform().TransformPosition(Local));
+				}
+				Roofs.Add(MoveTemp(Roof));
 			}
 		}
 	}
@@ -422,14 +443,18 @@ void ALanCityMood::BuildRoofCatAnchors(TArray<FVector>& OutAnchors) const
 
 	// Stable order, nearest the street first, so the first cats spread over different buildings.
 	Roofs.Sort([](const FRoof& A, const FRoof& B) { return A.Center.SizeSquared2D() < B.Center.SizeSquared2D(); });
-	for (int32 Index = 0; Index < MaxCats; ++Index)
+	// Round 0 puts one cat on every building, later rounds take each building's next spot, so neighbours stay apart.
+	for (int32 Round = 0; OutAnchors.Num() < MaxCats && Round < 8; ++Round)
 	{
-		const FRoof& Roof = Roofs[Index % Roofs.Num()];
-		const int32 Slot = Index / Roofs.Num();
-		const float Angle = Slot * 2.399963f + Index; // golden angle keeps neighbours apart
-		const float Reach = Slot == 0 ? 0.0f : 0.40f;
-		OutAnchors.Add(FVector(Roof.Center.X + FMath::Cos(Angle) * Roof.Half.X * Reach, Roof.Center.Y + FMath::Sin(Angle) * Roof.Half.Y * Reach, Roof.TopZ));
+		for (const FRoof& Roof : Roofs)
+		{
+			if (OutAnchors.Num() < MaxCats && Roof.Spots.IsValidIndex(Round))
+			{
+				OutAnchors.Add(Roof.Spots[Round]);
+			}
+		}
 	}
+	// Cats beyond the measured spots fall back to the island ring in BuildCatTransforms (never two cats on one spot).
 }
 
 void ALanCityMood::UpdateCats(const int32 Count)

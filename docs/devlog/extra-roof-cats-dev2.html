@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live at Nine - roof cats and the teammate house</title><style>:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--card:#f4f4f7;--acc:#0a6cff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececf1;--mut:#9a9aa5;--card:#222228;--acc:#6aa8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--card);padding-bottom:.3em}
+ul{padding-left:1.2em}li{margin:.5em 0}li li{margin:.25em 0}
+code{background:var(--card);padding:.1em .35em;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:6px}</style></head><body><main><h2>Extra: roof cats on real roofs, the teammate's house (Nov 15)</h2>
+<ul><li>
+<strong>Roof cats.</strong> Cats were put at the top of each building's bounding box, so a building with an antenna or spire left its cat floating next to the mast. We exported every city mesh to OBJ, sampled its surface into a height grid, dropped the highest 6% of cells (spires, chimneys, antennas) and kept flat spots on the real roof level. The cats now use those measured spots, one per building first and then the next spot of each building.
+</li><li>
+<strong>Walking.</strong> The probe says walkers move at their full speed (speed ratio 1.03 to 1.14) and never jump, so the "stuck" look was the animation: the engine's update-rate optimisation can hold a pose for several frames. It was already off on the phone; now it is off everywhere (only 20 to 24 walkers exist).
+</li><li>
+<strong>The teammate's house.</strong> A cafe house with a striped awning, left in <code>objetosreferencia/</code> by the other member, is now a city kit piece (<code>city_dev2cafe</code>) and appears in the first ring of the generated city. It uses the same textured material as the rest of the kit.
+</li><li>
+<strong>Floating blocks.</strong> While checking, the far city showed shops and cafes floating over their own shadow, because the generator lifted every building by a fixed 95 units. It now lifts each kind by its real height.
+</li></ul></main></body></html>
