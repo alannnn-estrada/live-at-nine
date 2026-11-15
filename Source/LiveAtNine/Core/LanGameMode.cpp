@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "Misc/Paths.h"
 #include "TimerManager.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -91,6 +92,44 @@ void ALanGameMode::StartPlay()
 		{
 			Preview->ShowScreen(static_cast<ELanUiScreen>(PreviewScreen));
 		}
+	}
+	// QA: `-LanShotAt=30,36 -LanShotName=hurricane -LanShotDir=<folder>` takes in-engine 1920x1080 HighResShots of the game viewport only
+	// (no desktop, no window chrome) at those seconds after start, then quits.
+	FString ShotTimes;
+	if (FParse::Value(FCommandLine::Get(), TEXT("LanShotAt="), ShotTimes, false))
+	{
+		FString ShotName(TEXT("shot"));
+		FString ShotDir(FPaths::ProjectSavedDir() / TEXT("Screenshots"));
+		FParse::Value(FCommandLine::Get(), TEXT("LanShotName="), ShotName);
+		FParse::Value(FCommandLine::Get(), TEXT("LanShotDir="), ShotDir);
+		TArray<FString> Parts;
+		ShotTimes.ParseIntoArray(Parts, TEXT(","));
+		float LastAt = 0.0f;
+		for (int32 Index = 0; Index < Parts.Num(); ++Index)
+		{
+			const float At = FCString::Atof(*Parts[Index]);
+			LastAt = FMath::Max(LastAt, At);
+			FTimerHandle Handle;
+			GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, ShotName, ShotDir, Index]()
+			{
+				if (APlayerController* ShotPC = GetWorld()->GetFirstPlayerController())
+				{
+					// -LanShotUI: a plain viewport shot WITH the UI (saved under Saved/Screenshots, run fullscreen at 1920x1080);
+					// otherwise a 1920x1080 HighResShot of the scene only.
+					ShotPC->ConsoleCommand(FParse::Param(FCommandLine::Get(), TEXT("LanShotUI"))
+						? FString(TEXT("Shot ShowUI"))
+						: FString::Printf(TEXT("HighResShot 1920x1080 filename=\"%s/%s_%d.png\""), *ShotDir, *ShotName, Index));
+				}
+			}), FMath::Max(At, 0.1f), false);
+		}
+		FTimerHandle QuitHandle;
+		GetWorldTimerManager().SetTimer(QuitHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (APlayerController* QuitPC = GetWorld()->GetFirstPlayerController())
+			{
+				QuitPC->ConsoleCommand(TEXT("quit"));
+			}
+		}), LastAt + 6.0f, false);
 	}
 #endif
 }
