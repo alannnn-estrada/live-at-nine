@@ -243,7 +243,8 @@ namespace
 			// The line wraps end to end: shrink to nothing near the ends so the wrap is not a visible teleport.
 			const float EdgeDistance = LineLength * 0.5f - FMath::Abs(Candidate);
 			const float Taper = bReduceMotion ? 1.0f : FMath::Clamp(EdgeDistance / 150.0f, 0.0f, 1.0f);
-			Out[Index] = FTransform(FRotator(0.0f, Direction > 0.0f ? 0.0f : 180.0f, 0.0f), FVector(Candidate, Lane, Bob), FVector(Taper));
+			// The Meshy taxi has its nose along local -X (cabin sits towards +X), so it must be turned 180 deg to drive towards +X.
+			Out[Index] = FTransform(FRotator(0.0f, Direction > 0.0f ? 180.0f : 0.0f, 0.0f), FVector(Candidate, Lane, Bob), FVector(Taper));
 		}
 	}
 
@@ -260,7 +261,8 @@ namespace
 			const float Gait = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * UE_TWO_PI * 3.0f + Index * 0.7f);
 			const bool bHop = StableUnit(Index, 0xCA7u) > 0.82f;
 			const float Hop = bReduceMotion || !bHop ? 0.0f : FMath::Max(0.0f, FMath::Sin(MotionTime * UE_TWO_PI * 1.2f + Index)) * 20.0f;
-			Out[Index] = FTransform(FRotator(bReduceMotion ? 0.0f : Gait * 4.0f, 0.0f, 0.0f),
+			// Strictly upright: only a small yaw waddle (a pitch rock made the seated cats look like they were lying down).
+			Out[Index] = FTransform(FRotator(0.0f, bReduceMotion ? 0.0f : Gait * 6.0f, 0.0f),
 				FVector(X, (Index & 1) == 0 ? -35.0f : 35.0f, bReduceMotion ? 0.0f : Gait * 5.0f + Hop), FVector::OneVector);
 		}
 	}
@@ -480,7 +482,7 @@ void ALanEventPlayer::PlayBeat(const FLanEventRow& Row, const ETone Tone, const 
 			// not flagged imported: it takes the tone material so the colour can be set below
 			bCatSit = true;
 			const FBoxSphereBounds SitBounds = CatSit->GetBounds();
-			ActiveMeshNormalize = 190.0f / FMath::Max(SitBounds.BoxExtent.GetMax() * 2.0f, 1.0f); // keeps the 190 uu footprint the walking cat was tuned for
+			ActiveMeshNormalize = 0.8f * 190.0f / FMath::Max(SitBounds.BoxExtent.GetMax() * 2.0f, 1.0f); // 0.8: smaller now the base plate is gone; keeps the 190 uu footprint the walking cat was tuned for
 			if (Row.Id == GiantCatId) { ActiveMeshNormalize *= 0.6f; } // the seated model is taller than the walking one: keep the giant inside the frame
 		}
 		else if (UStaticMesh* CatWalk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/_Game/ThirdParty/Tripo/cat_walk/StaticMeshes/cat_walk.cat_walk")))

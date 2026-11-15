@@ -73,6 +73,11 @@ private:
 		bool bObserving = false;
 		bool bGathering = false;
 		bool bFleeing = false;
+		FVector2D Detour = FVector2D::ZeroVector; // eased push-out round obstacles ahead on the route
+		FVector2D Heading = FVector2D::ZeroVector; // smoothed walking direction
+		// QA probe (-LanWalkProbe): total heading change (deg) and path length (uu) so winding walkers can be found.
+		float ProbeTurn = 0.0f;
+		float ProbePath = 0.0f;
 	};
 
 	UPROPERTY(Transient)

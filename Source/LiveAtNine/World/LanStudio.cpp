@@ -332,7 +332,6 @@ void ALanStudio::BuildSet()
 	AddBox(TEXT("AnchorDeskBody"), FVector(-450.0f, -60.0f, 70.0f), FVector(900.0f, 300.0f, 104.0f), StudioCream);
 	AddBox(TEXT("AnchorDeskStripe"), FVector(-450.0f, -215.0f, 80.0f), FVector(900.0f, 14.0f, 46.0f), Coral);
 	AddBox(TEXT("ExpertDesk"), FVector(600.0f, 40.0f, 60.0f), FVector(400.0f, 240.0f, 84.0f), StudioCream);
-	AddBox(TEXT("ExpertChair"), FVector(600.0f, 340.0f, 120.0f), FVector(360.0f, 50.0f, 220.0f), StudioPink);
 	AddLight(TEXT("StudioKey"), FVector(-700.0f, -650.0f, 1200.0f), KeyLight, 1100.0f);
 	AddLight(TEXT("StudioFill"), FVector(900.0f, -250.0f, 900.0f), KeyLight, 700.0f);
 	AddLight(TEXT("StudioRim"), FVector(0.0f, 600.0f, 1500.0f), StudioGlow, 500.0f);

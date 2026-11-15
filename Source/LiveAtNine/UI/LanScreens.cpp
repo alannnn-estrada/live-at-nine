@@ -511,7 +511,7 @@ UWidget* ULanPauseSettings::BuildContent()
 		}, Cream(), 24));
 	}
 	AddV(V, Btns, FMargin(0.f, 22.f, 0.f, 0.f), false, HAlign_Right);
-	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 640.f), 0.7f);
+	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 780.f), 0.7f);
 }
 
 // ---------------------------------------------------------------------------------------------
