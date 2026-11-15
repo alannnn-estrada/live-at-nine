@@ -189,6 +189,9 @@ namespace
 		}
 	}
 
+	/** The march pieces are shrunk to street size by this factor in ApplyPattern (the taper below is carried in the same scale). */
+	constexpr float CrowdWalkerScale = 0.38f;
+
 	void BuildMarchTransforms(const int32 Count, const float Radius, const float Speed, const float Elapsed, const bool bReduceMotion, TArray<FTransform>& Out)
 	{
 		Out.Reset();
@@ -201,7 +204,11 @@ namespace
 			const float X = WrapPositive(MotionTime * FMath::Max(Speed, 0.1f) * 110.0f + Index * Spacing + Radius, LineLength) - Radius;
 			const float Lane = static_cast<float>((Index % 3) - 1) * 85.0f;
 			const float Bob = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 4.0f + Index * 0.8f) * 7.0f;
-			Out[Index] = FTransform(FRotator::ZeroRotator, FVector(X, Lane, Bob), FVector(1.0f, 1.0f, 1.0f + (bReduceMotion ? 0.0f : 0.03f * FMath::Sin(MotionTime * 4.0f + Index))));
+			// The line wraps from one end to the other: shrink to nothing near the ends so the wrap is invisible instead of a 1000 uu teleport.
+			const float EdgeDistance = FMath::Min(X + Radius, LineLength - (X + Radius));
+			const float Taper = bReduceMotion ? 1.0f : FMath::Clamp(EdgeDistance / 120.0f, 0.0f, 1.0f);
+			Out[Index] = FTransform(FRotator::ZeroRotator, FVector(X, Lane, Bob),
+				FVector(Taper, Taper, Taper * (1.0f + (bReduceMotion ? 0.0f : 0.03f * FMath::Sin(MotionTime * 4.0f + Index)))));
 		}
 	}
 
@@ -1208,7 +1215,7 @@ void ALanEventPlayer::UpdatePattern()
 	{
 		BuildMarchTransforms(ActiveCount, Radius, Speed, MotionTime, bReduceMotion, FrameTransforms);
 		// The toy meshes are ~190 uu x 2.2 prop scale = 420 uu: far too big for a 300 uu wide avenue. Shrink each walker to street size.
-		const float WalkerScale = 0.38f;
+		const float WalkerScale = CrowdWalkerScale;
 		for (FTransform& Walker : FrameTransforms)
 		{
 			Walker.SetScale3D(Walker.GetScale3D() * WalkerScale);
@@ -1309,7 +1316,8 @@ void ALanEventPlayer::UpdatePattern()
 				}
 				Walker->SetWorldLocation(WorldLocation);
 				Walker->SetWorldRotation(FRotator(0.0f, CrowdWalkerYaw[Index] + 90.0f, 0.0f));
-				Walker->SetWorldScale3D(FVector(PersonScale * PropScale * KindScale[Kind] * EventScale));
+				const float Taper = FMath::Clamp(FrameTransforms[Index].GetScale3D().X / CrowdWalkerScale, 0.0f, 1.0f);
+				Walker->SetWorldScale3D(FVector(PersonScale * PropScale * KindScale[Kind] * EventScale * Taper));
 				if (bReduceMotion || FMath::IsNearlyZero(Speed))
 				{
 					Walker->SetPlayRate(0.0f);
@@ -1325,7 +1333,8 @@ void ALanEventPlayer::UpdatePattern()
 				FTransform Walker = FrameTransforms[Index];
 				if (bCrowdProps)
 				{
-					Walker.SetScale3D(FVector(PersonScale * KindScale[Kind]));
+					const float Taper = FMath::Clamp(Walker.GetScale3D().X / CrowdWalkerScale, 0.0f, 1.0f);
+					Walker.SetScale3D(FVector(PersonScale * KindScale[Kind] * Taper));
 				}
 				if (!bCrowdProps || Kind == 0)
 				{
