@@ -247,7 +247,10 @@ namespace
 
 			OccupiedX.Add(Candidate);
 			const float Bob = bReduceMotion ? 0.0f : FMath::Sin(MotionTime * 4.0f + Index * 0.8f) * 4.0f;
-			Out[Index] = FTransform(FRotator(0.0f, Direction > 0.0f ? 0.0f : 180.0f, 0.0f), FVector(Candidate, Lane, Bob), FVector::OneVector);
+			// The line wraps end to end: shrink to nothing near the ends so the wrap is not a visible teleport.
+			const float EdgeDistance = LineLength * 0.5f - FMath::Abs(Candidate);
+			const float Taper = bReduceMotion ? 1.0f : FMath::Clamp(EdgeDistance / 150.0f, 0.0f, 1.0f);
+			Out[Index] = FTransform(FRotator(0.0f, Direction > 0.0f ? 0.0f : 180.0f, 0.0f), FVector(Candidate, Lane, Bob), FVector(Taper));
 		}
 	}
 
@@ -796,7 +799,7 @@ void ALanEventPlayer::EnsureCrowdWalkers()
 		const bool bConfigured = ULanPedestriansComponent::ConfigureWalker(
 			Walker, LanWorldMotion::CrowdWalkerKey(Index % 6), StableUnit(Index, 0xC70Du) * 2.37f);
 		CrowdWalkerReady[Index] = bConfigured ? 1 : 0;
-		Walker->SetVisibility(bConfigured);
+		Walker->SetVisibility(false); // shown by the first ApplyPattern frame, once placed: no one-frame pop at the default location
 		Walker->SetComponentTickEnabled(bConfigured);
 		if (!bConfigured)
 		{
@@ -1314,7 +1317,19 @@ void ALanEventPlayer::UpdatePattern()
 				{
 					CrowdWalkerYaw[Index] = Speed > 0.0f ? 0.0f : 180.0f;
 				}
+#if !UE_BUILD_SHIPPING
+				{
+					// QA probe (-LanWalkProbe): a visible crowd walker that moves farther than a march step in one frame is a teleport.
+					static const bool bCrowdProbe = FParse::Param(FCommandLine::Get(), TEXT("LanWalkProbe"));
+					const float Jump = FVector::Dist2D(Walker->GetComponentLocation(), WorldLocation);
+					if (bCrowdProbe && Jump > 150.0f && Walker->IsVisible() && Walker->GetComponentScale().X > 0.2f && FMath::Abs(Speed) > 0.0f)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("CrowdJump walker=%d step=%.0f scale=%.3f"), Index, Jump, Walker->GetComponentScale().X);
+					}
+				}
+#endif
 				Walker->SetWorldLocation(WorldLocation);
+				Walker->SetVisibility(true);
 				Walker->SetWorldRotation(FRotator(0.0f, CrowdWalkerYaw[Index] + 90.0f, 0.0f));
 				const float Taper = FMath::Clamp(FrameTransforms[Index].GetScale3D().X / CrowdWalkerScale, 0.0f, 1.0f);
 				Walker->SetWorldScale3D(FVector(PersonScale * PropScale * KindScale[Kind] * EventScale * Taper));
