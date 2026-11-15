@@ -265,6 +265,12 @@ void ULanPedestriansComponent::BuildObstacles()
 			{
 				continue;
 			}
+			// Road paint, crosswalk stripes, curbs and paving plates are flat: people and cars walk over them. Without this
+			// every dash of the centre line was an obstacle, so walkers swerved around paint and traffic found no free lane.
+			if (Bounds.Origin.Z + Bounds.BoxExtent.Z < 45.0f)
+			{
+				continue;
+			}
 			Obstacles.Add({ FVector2D(Bounds.Origin.X, Bounds.Origin.Y), static_cast<float>(FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y)) + 35.0f });
 		}
 	}
