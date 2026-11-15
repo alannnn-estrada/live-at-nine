@@ -567,7 +567,7 @@ UWidget* ULanPauseSettings::BuildContent()
 	}
 
 	UHorizontalBox* Btns = W<UHorizontalBox>();
-	AddH(Btns, Button(T(TEXT("ui.settings.resume")), [this]() { Navigate(ELanUiScreen::Back); }, Key(), 24), FMargin(0.f, 0.f, 12.f, 0.f));
+	AddH(Btns, Button(T(TEXT("ui.settings.resume")), [this]() { Navigate(ELanUiScreen::Back); }, Key(), 20), FMargin(0.f, 0.f, 12.f, 0.f));
 	if (bShowRestart)
 	{
 		AddH(Btns, Button(T(TEXT("ui.settings.restart")), [this]()
@@ -577,8 +577,8 @@ UWidget* ULanPauseSettings::BuildContent()
 				View->StartRun(View->GetContractId());
 			}
 			Navigate(ELanUiScreen::Back);
-		}, Cream(), 24), FMargin(0.f, 0.f, 12.f, 0.f));
-		AddH(Btns, Button(T(TEXT("ui.settings.mainmenu")), [this]() { Navigate(ELanUiScreen::Title); }, Cream(), 24));
+		}, Cream(), 20), FMargin(0.f, 0.f, 12.f, 0.f));
+		AddH(Btns, Button(T(TEXT("ui.settings.mainmenu")), [this]() { Navigate(ELanUiScreen::Title); }, Cream(), 20));
 	}
 	AddV(V, Btns, FMargin(0.f, 22.f, 0.f, 0.f), false, HAlign_Right);
 	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 900.f), 0.7f, false, true);

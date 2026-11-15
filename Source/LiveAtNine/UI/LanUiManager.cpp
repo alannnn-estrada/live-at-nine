@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Containers/Ticker.h"
 #include "TimerManager.h"
 #include "Framework/Application/SlateApplication.h"
 #include "UI/LanFpsOverlay.h"
@@ -286,6 +287,15 @@ void ULanUiManager::Show(ELanUiScreen Screen)
 	if (Current)
 	{
 		Current->Dismiss(); // fades out (0.15 s) while the new screen fades in
+		// Safety net: if the fade never finishes (a stalled tick on a slow phone) the old screen must not stay faintly visible behind the new one.
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Old = TWeakObjectPtr<ULanScreenBase>(Current)](float) -> bool
+		{
+			if (ULanScreenBase* Stale = Old.Get())
+			{
+				Stale->RemoveFromParent();
+			}
+			return false;
+		}), 0.5f);
 		Current = nullptr;
 		bHasCurrent = false;
 	}

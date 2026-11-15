@@ -56,7 +56,7 @@ UWidget* ULanBroadcastOverlay::BuildContent()
 	UHorizontalBox* Bottom = W<UHorizontalBox>();
 	AddH(Bottom,
 		Button(T(TEXT("ui.broadcast.skip")), [this]() { RequestSkipBroadcast(); }, Cream(), 22, FName("ui.skip")),
-		FMargin(0.f, 0.f, 16.f, 0.f), false, VAlign_Bottom);
+		FMargin(0.f, 0.f, 28.f, 0.f), false, VAlign_Bottom);
 
 	UVerticalBox* Lower = W<UVerticalBox>();
 	LowerThird = Lower;
