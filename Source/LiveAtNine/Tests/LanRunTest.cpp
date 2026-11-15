@@ -5,6 +5,7 @@
 #include "Core/LanRunSubsystem.h"
 #include "Core/RatingCalculator.h"
 #include "Engine/GameInstance.h"
+#include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -581,6 +582,38 @@ LAN_RUN_TEST(FLanRunReviewFixes, "ReviewFixes")
 			&& H.Phases[0] == EDayPhase::Recon && H.Phases[1] == EDayPhase::Edit);
 		TestEqual("one OnChanged after nested transition", H.Changed, 1);
 	}
+	return true;
+}
+
+// Local progress: each day starts saved; CONTINUE restores it; the ending and a missing file clear it.
+LAN_RUN_TEST(FLanRunSave, "SaveContinue")
+{
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("Automation/LanSaveTest.txt");
+	IFileManager::Get().Delete(*Path, false, true, true);
+	ULanRunSubsystem::SaveFileOverride = Path;
+	{
+		FHarness H(FLanTables::MakeDefault());
+		H->SetPersistForTest(true);
+		TestFalse("no file: nothing to continue", H->HasSavedRun());
+		H->StartRunSeeded(H->GetTables().Contracts[0].Id, 4242);
+		TestTrue("day 1 saved", H->HasSavedRun());
+		TestEqual("saved day", H->GetSavedDay(), 1);
+		H->BeginRecon();
+		H->EndRecon();
+		// A second subsystem (a new session) loads what the first one saved.
+		FHarness H2(FLanTables::MakeDefault());
+		H2->SetPersistForTest(true);
+		TestTrue("new session sees the save", H2->HasSavedRun());
+		TestTrue("continue", H2->ContinueRun());
+		TestEqual("day restored", H2->GetDayIndex(), 1);
+		LAN_EQ("contract restored", H2->GetContractId(), H->GetContractId());
+		LAN_EQ("starts at the brief", H2->GetPhase(), EDayPhase::Brief);
+		// Leaving for the main menu keeps the save.
+		H2->AbandonRun();
+		TestTrue("save survives abandon", H2->HasSavedRun());
+	}
+	IFileManager::Get().Delete(*Path, false, true, true);
+	ULanRunSubsystem::SaveFileOverride.Reset();
 	return true;
 }
 

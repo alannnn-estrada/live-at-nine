@@ -84,6 +84,16 @@ UWidget* ULanTitleScreen::BuildContent()
 	{
 		AddV(V, Sized(Button(T(LabelKey), [this, Target]() { Navigate(Target); }, Cream()), 360.f), FMargin(0.f, 8.f), false, HAlign_Center);
 	};
+	if (View && View->HasSavedRun())
+	{
+		AddV(V, Sized(Button(FText::Format(T(TEXT("ui.title.continue")), Num(View->GetSavedDay())), [this]()
+		{
+			if (View && View->ContinueRun())
+			{
+				Navigate(ELanUiScreen::Brief);
+			}
+		}, Key(), 24), 360.f), FMargin(0.f, 8.f), false, HAlign_Center);
+	}
 	// START prompt: label pulses (scale + opacity) so it never fights the button's hover spring.
 	UTextBlock* StartLabel = InkTxt(T(TEXT("ui.title.start")), 24, true, ETextJustify::Center);
 	AddV(V, Sized(ClickPanel(StartLabel, Cream(), [this]() { Navigate(ELanUiScreen::Contract); }, FName("ui.click"), FMargin(24.f, 10.f)), 360.f), FMargin(0.f, 8.f), false, HAlign_Center);
@@ -208,7 +218,7 @@ UWidget* ULanBriefScreen::BuildContent()
 		}
 	}, Key(), 30), FMargin(0.f), false, HAlign_Right);
 	// Entrance: the panel rises 40 px and fades/scales in (ScreenFrame's IntroBody tween, EaseOutCubic over 0.25 s).
-	UWidget* Frame = ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(44.f, 38.f)), 800.f), 0.7f, true);
+	UWidget* Frame = ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(44.f, 38.f)), 800.f), 0.7f, true, true);
 	IntroOffset = FVector2D(0.f, 40.f);
 	return Frame;
 }
@@ -417,7 +427,7 @@ UWidget* ULanDebriefScreen::BuildContent()
 		}
 	}, Key(), 28), FMargin(0.f, 20.f, 0.f, 0.f), false, HAlign_Right);
 	Card->SetContent(V);
-	return ScreenFrame(Sized(Card, 820.f), 0.7f, true);
+	return ScreenFrame(Sized(Card, 820.f), 0.7f, true, true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -567,10 +577,11 @@ UWidget* ULanPauseSettings::BuildContent()
 				View->StartRun(View->GetContractId());
 			}
 			Navigate(ELanUiScreen::Back);
-		}, Cream(), 24));
+		}, Cream(), 24), FMargin(0.f, 0.f, 12.f, 0.f));
+		AddH(Btns, Button(T(TEXT("ui.settings.mainmenu")), [this]() { Navigate(ELanUiScreen::Title); }, Cream(), 24));
 	}
 	AddV(V, Btns, FMargin(0.f, 22.f, 0.f, 0.f), false, HAlign_Right);
-	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 780.f), 0.7f);
+	return ScreenFrame(Sized(Panel(V, Cream(), 20.f, 4.f, FMargin(32.f)), 900.f), 0.7f, false, true);
 }
 
 // ---------------------------------------------------------------------------------------------

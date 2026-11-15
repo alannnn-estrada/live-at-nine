@@ -38,6 +38,12 @@ public:
 	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const = 0;
 
 	// intents (same semantics as the RunState API)
+	// Local progress (saved at the start of every day). Defaults: no saving.
+	virtual bool HasSavedRun() const { return false; }
+	virtual int32 GetSavedDay() const { return 0; }
+	virtual bool ContinueRun() { return false; }           // load the saved day; false if none / invalid
+	virtual void AbandonRun() {}                           // leave the run for the main menu (the save stays)
+
 	virtual void StartRun(FName ContractId) = 0;
 	virtual void BeginRecon() = 0;
 	virtual void FilmClip(FName EventId) = 0;               // EventId of the clicked hotspot (D10)

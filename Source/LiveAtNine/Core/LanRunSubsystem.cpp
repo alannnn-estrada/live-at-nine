@@ -1,7 +1,9 @@
 #include "Core/LanRunSubsystem.h"
 #include "Core/LanSettings.h"
 #include "Core/RatingCalculator.h"
+#include "HAL/FileManager.h"
 #include "Math/RandomStream.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Templates/TypeHash.h"
 
@@ -66,6 +68,7 @@ void ULanRunSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void ULanRunSubsystem::InitForTest(const FLanTables& InTables)
 {
 	Tables = InTables;
+	bPersist = false; // tests never touch the player's save (SetPersistForTest turns it on)
 	bRunActive = false;
 	Phase = EDayPhase::Brief;
 	Day = 1;
@@ -147,8 +150,154 @@ bool ULanRunSubsystem::CanGoLive() const
 	return ComplicationKind() != CompFinale || Tags.Num() >= FMath::RoundToInt(Tables.FinaleMinTags);
 }
 
+FString ULanRunSubsystem::SaveFileOverride;
+
+FString ULanRunSubsystem::SavePath()
+{
+	return SaveFileOverride.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("LanProgress.txt") : SaveFileOverride;
+}
+
+void ULanRunSubsystem::SaveProgress() const
+{
+	if (!bPersist || !bRunActive)
+	{
+		return;
+	}
+	FString S = TEXT("LAN1\n");
+	S += FString::Printf(TEXT("contract=%s\nseed=%d\nday=%d\nstrikes=%d\ncats=%d\nperfect=%d\n"),
+		*ContractId.ToString(), RunSeed, Day, Strikes, CatBeatsSoFar, bPerfectWeek ? 1 : 0);
+	S += FString::Printf(TEXT("stats=%.4f,%.4f,%.4f,%.4f\n"), Stats.Fear, Stats.Trust, Stats.Catness, Stats.Buzz);
+	for (const FLanDayRecord& R : History)
+	{
+		S += FString::Printf(TEXT("h=%d,%s,%d,%d,%.4f,%d\n"), R.Day, *R.EventId.ToString(), static_cast<int32>(R.Tone), R.Beat, R.Rating, R.bPassed ? 1 : 0);
+	}
+	FFileHelper::SaveStringToFile(S, *SavePath());
+}
+
+void ULanRunSubsystem::ClearSave() const
+{
+	if (bPersist)
+	{
+		IFileManager::Get().Delete(*SavePath(), false, true, true);
+	}
+}
+
+bool ULanRunSubsystem::LoadSaved(FSavedRun& Out) const
+{
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *SavePath()))
+	{
+		return false;
+	}
+	TArray<FString> Lines;
+	Text.ParseIntoArrayLines(Lines);
+	if (Lines.Num() == 0 || Lines[0] != TEXT("LAN1"))
+	{
+		return false;
+	}
+	bool bHasContract = false, bHasDay = false, bHasStrikes = false;
+	for (const FString& Line : Lines)
+	{
+		FString Key, Val;
+		if (!Line.Split(TEXT("="), &Key, &Val))
+		{
+			continue;
+		}
+		if (Key == TEXT("contract")) { Out.Contract = FName(*Val); bHasContract = true; }
+		else if (Key == TEXT("seed")) { Out.Seed = FCString::Atoi(*Val); }
+		else if (Key == TEXT("day")) { Out.Day = FCString::Atoi(*Val); bHasDay = true; }
+		else if (Key == TEXT("strikes")) { Out.Strikes = FCString::Atoi(*Val); bHasStrikes = true; }
+		else if (Key == TEXT("cats")) { Out.CatBeats = FCString::Atoi(*Val); }
+		else if (Key == TEXT("perfect")) { Out.bPerfect = FCString::Atoi(*Val) != 0; }
+		else if (Key == TEXT("stats"))
+		{
+			TArray<FString> P;
+			Val.ParseIntoArray(P, TEXT(","));
+			if (P.Num() == 4)
+			{
+				Out.Stats.Fear = FCString::Atof(*P[0]);
+				Out.Stats.Trust = FCString::Atof(*P[1]);
+				Out.Stats.Catness = FCString::Atof(*P[2]);
+				Out.Stats.Buzz = FCString::Atof(*P[3]);
+				Out.Stats.Clamp();
+			}
+		}
+		else if (Key == TEXT("h"))
+		{
+			TArray<FString> P;
+			Val.ParseIntoArray(P, TEXT(","));
+			if (P.Num() == 6)
+			{
+				FLanDayRecord R;
+				R.Day = FCString::Atoi(*P[0]);
+				R.EventId = FName(*P[1]);
+				R.Tone = static_cast<ETone>(FMath::Clamp(FCString::Atoi(*P[2]), 0, LanConst::NumTones - 1));
+				R.Beat = FMath::Clamp(FCString::Atoi(*P[3]), 0, LanConst::NumBeats - 1);
+				R.Rating = FCString::Atof(*P[4]);
+				R.bPassed = FCString::Atoi(*P[5]) != 0;
+				Out.History.Add(R);
+			}
+		}
+	}
+	return bHasContract && bHasDay && bHasStrikes && Tables.FindContract(Out.Contract) && NumDays() > 0
+		&& Out.Day >= 1 && Out.Day <= NumDays() && Out.Strikes > 0;
+}
+
+bool ULanRunSubsystem::HasSavedRun() const
+{
+	FSavedRun Saved;
+	return bPersist && LoadSaved(Saved);
+}
+
+int32 ULanRunSubsystem::GetSavedDay() const
+{
+	FSavedRun Saved;
+	return (bPersist && LoadSaved(Saved)) ? Saved.Day : 0;
+}
+
+bool ULanRunSubsystem::ContinueRun()
+{
+	FSavedRun Saved;
+	if (!bPersist || !LoadSaved(Saved))
+	{
+		return false;
+	}
+	ContractId = Saved.Contract;
+	RunSeed = Saved.Seed;
+	Day = Saved.Day;
+	Strikes = Saved.Strikes;
+	Stats = Saved.Stats;
+	CatBeatsSoFar = Saved.CatBeats;
+	bPerfectWeek = Saved.bPerfect;
+	History = Saved.History;
+	bRunActive = true;
+	EndingId = NAME_None;
+	ResetDay();
+	OnStatsChanged.Broadcast(Stats);
+	SetPhase(EDayPhase::Brief);
+	return true;
+}
+
+void ULanRunSubsystem::AbandonRun()
+{
+	if (!bRunActive)
+	{
+		return;
+	}
+	bRunActive = false; // the file of the day that was started stays: CONTINUE picks it up
+	Day = 1;
+	Stats = Tables.StartStats;
+	ResetDay();
+	OnStatsChanged.Broadcast(Stats);
+	SetPhase(EDayPhase::Brief);
+}
+
 void ULanRunSubsystem::SetPhase(EDayPhase NewPhase)
 {
+	if (NewPhase == EDayPhase::Brief)
+	{
+		SaveProgress(); // every day starts from a saved state
+	}
 	// Re-entrancy: a listener may call back into the API and change phase again. Only the outermost
 	// SetPhase fires OnChanged, so a stale outer notify cannot land after an inner transition.
 	Phase = NewPhase;
@@ -488,6 +637,7 @@ void ULanRunSubsystem::EnterEnding()
 		EndingId = (Honest && Honest->IsMet(Stats)) ? EndHonest : EndDisappointed;
 	}
 	bRunActive = false;
+	ClearSave();
 	SetPhase(EDayPhase::Ending);
 	OnRunEnded.Broadcast(EndingId);
 }

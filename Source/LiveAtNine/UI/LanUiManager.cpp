@@ -194,6 +194,11 @@ void ULanUiManager::Navigate(ELanUiScreen Target)
 		ShowForPhase();
 		return;
 	case ELanUiScreen::Title:
+		if (bRunActive && View)
+		{
+			bRunActive = false;
+			View->AbandonRun(); // main menu mid-run: stop the day, the saved day stays for CONTINUE
+		}
 		bRunActive = false;
 		Show(ELanUiScreen::Title);
 		return;

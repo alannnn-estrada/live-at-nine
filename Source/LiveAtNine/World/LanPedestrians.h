@@ -90,6 +90,10 @@ private:
 	TArray<FPedestrian> People;
 	TArray<LanWorldMotion::FLanObstacleCircle> Obstacles;
 	int32 StaticObstacleCount = 0;
+	/** Only the big solids (buildings, event blockers): the per-frame steering uses these, so people walk their route in a straight line
+	 *  past small props (trees, lamps, bins) instead of weaving round them. Routes are still planned against every obstacle. */
+	TArray<LanWorldMotion::FLanObstacleCircle> SolidObstacles;
+	int32 StaticSolidCount = 0;
 	FVector EventFocus = FVector::ZeroVector;
 	FVector ActiveCameraLocation = FVector::ZeroVector;
 	float Elapsed = 0.0f;

@@ -240,6 +240,7 @@ void ULanPedestriansComponent::ApplyMeshyMaterial(UInstancedStaticMeshComponent*
 void ULanPedestriansComponent::BuildObstacles()
 {
 	Obstacles.Reset();
+	SolidObstacles.Reset();
 	if (!GetWorld())
 	{
 		return;
@@ -284,14 +285,21 @@ void ULanPedestriansComponent::BuildObstacles()
 			const float Radius = Short * 0.9f + 8.0f;
 			const int32 Circles = FMath::Clamp(FMath::CeilToInt((Long - Short) / FMath::Max(Radius, 1.0f)) + 1, 1, 8);
 			const bool bAlongX = HalfX >= HalfY;
+			const bool bSolid = Long >= 100.0f; // a building-sized footprint; trees, lamps and bins are smaller
 			for (int32 Index = 0; Index < Circles; ++Index)
 			{
 				const float Along = Circles > 1 ? FMath::Lerp(-(Long - Short), Long - Short, static_cast<float>(Index) / (Circles - 1)) : 0.0f;
-				Obstacles.Add({ FVector2D(Bounds.Origin.X + (bAlongX ? Along : 0.0f), Bounds.Origin.Y + (bAlongX ? 0.0f : Along)), Radius });
+				const LanWorldMotion::FLanObstacleCircle Circle{ FVector2D(Bounds.Origin.X + (bAlongX ? Along : 0.0f), Bounds.Origin.Y + (bAlongX ? 0.0f : Along)), Radius };
+				Obstacles.Add(Circle);
+				if (bSolid)
+				{
+					SolidObstacles.Add(Circle);
+				}
 			}
 		}
 	}
 	StaticObstacleCount = Obstacles.Num();
+	StaticSolidCount = SolidObstacles.Num();
 #if !UE_BUILD_SHIPPING
 	if (FParse::Param(FCommandLine::Get(), TEXT("LanWalkObstacles")))
 	{
@@ -315,6 +323,7 @@ bool ULanPedestriansComponent::IsPropLocationClear(const FVector& Location, cons
 void ULanPedestriansComponent::SetBlockers(const TArray<FVector2D>& Centers, const float Radius)
 {
 	Obstacles.SetNum(StaticObstacleCount);
+	SolidObstacles.SetNum(StaticSolidCount);
 	if (!FMath::IsFinite(Radius) || Radius <= 0.0f)
 	{
 		return;
@@ -325,13 +334,14 @@ void ULanPedestriansComponent::SetBlockers(const TArray<FVector2D>& Centers, con
 		if (FMath::IsFinite(Center.X) && FMath::IsFinite(Center.Y))
 		{
 			Obstacles.Add({ Center, Radius });
+			SolidObstacles.Add({ Center, Radius });
 		}
 	}
 
 	for (FPedestrian& Person : People)
 	{
 		const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
-			FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, Obstacles);
+			FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, SolidObstacles);
 		Person.CurrentLocation.X = SafeLocation.X;
 		Person.CurrentLocation.Y = SafeLocation.Y;
 		if (!Person.bWalking)
@@ -346,6 +356,7 @@ void ULanPedestriansComponent::SetBlockers(const TArray<FVector2D>& Centers, con
 void ULanPedestriansComponent::ClearBlockers()
 {
 	Obstacles.SetNum(StaticObstacleCount);
+	SolidObstacles.SetNum(StaticSolidCount);
 }
 
 ULanPedestriansComponent* ULanPedestriansComponent::Find(const UWorld* World)
@@ -766,7 +777,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 			}
 			// PushOut is continuous; AvoidObstacles searches in 70 uu rings, so using it per frame made people jump.
 			const FVector2D SafeGatherPoint = LanWorldMotion::PushOutOfObstacles(
-				FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, Obstacles);
+				FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, SolidObstacles);
 			Person.CurrentLocation.X = SafeGatherPoint.X;
 			Person.CurrentLocation.Y = SafeGatherPoint.Y;
 		}
@@ -828,7 +839,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 		const FVector2D RouteNow(Person.CurrentLocation.X, Person.CurrentLocation.Y);
 		const FVector2D RouteDir = FVector2D((End - Start).GetSafeNormal2D());
 		const FVector2D AheadPoint = RouteNow + RouteDir * 110.0f;
-		const FVector2D Push = LanWorldMotion::PushOutOfObstacles(AheadPoint, WalkerClearance, Obstacles) - AheadPoint;
+		const FVector2D Push = LanWorldMotion::PushOutOfObstacles(AheadPoint, WalkerClearance, SolidObstacles) - AheadPoint;
 		// Side-step only (never slow down or back up): the part of the push that points along the route is turned into a sideways step
 		// towards the side the obstacle is already pushing to (or a fixed side per walker when it is dead ahead).
 		const FVector2D RoutePerp(-RouteDir.Y, RouteDir.X);
@@ -841,7 +852,7 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 		Person.CurrentLocation.Y += Person.Detour.Y;
 	}
 	const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
-		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, Obstacles);
+		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), WalkerClearance, SolidObstacles);
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
 	// A route that crosses the centre of an obstacle makes the radial push-out flip sides (40-130 uu in one frame = a teleport).

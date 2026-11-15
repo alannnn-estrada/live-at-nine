@@ -65,6 +65,11 @@ public:
 	virtual FName GetStolenClip() const override { return StolenClip; }
 	virtual bool GetContractProgress(float& OutValue, float& OutTarget) const override;
 
+	virtual bool HasSavedRun() const override;
+	virtual int32 GetSavedDay() const override;
+	virtual bool ContinueRun() override;
+	virtual void AbandonRun() override;
+
 	virtual void StartRun(FName InContractId) override;
 	virtual void BeginRecon() override;
 	virtual void FilmClip(FName EventId) override;
@@ -83,6 +88,9 @@ public:
 	/** Tests: swap the tables (no disk) and reset the run. */
 	void InitForTest(const FLanTables& InTables);
 	const FLanTables& GetTables() const { return Tables; }
+	void SetPersistForTest(bool bOn) { bPersist = bOn; }
+	/** Where the progress file lives. Tests point it at a scratch file. */
+	static FString SaveFileOverride;
 	/** Deterministic per (run, day); the broadcast cue picks (T54) derive from it. */
 	int32 GetDaySeed() const { return DaySeed(); }
 
@@ -111,6 +119,23 @@ private:
 	int32 CurrentBeat = 0;
 	FBroadcastResult LastResult;
 	FName EndingId;
+
+	bool bPersist = true; // false in tests: never touch the player's save
+	struct FSavedRun
+	{
+		FName Contract;
+		int32 Seed = 0;
+		int32 Day = 1;
+		int32 Strikes = 0;
+		int32 CatBeats = 0;
+		bool bPerfect = true;
+		FLanStats Stats;
+		TArray<FLanDayRecord> History;
+	};
+	static FString SavePath();
+	bool LoadSaved(FSavedRun& Out) const; // parsed and validated against the tables
+	void SaveProgress() const;
+	void ClearSave() const;
 
 	int32 DaySeed() const;
 	const FLanDayRow* DayRow() const;

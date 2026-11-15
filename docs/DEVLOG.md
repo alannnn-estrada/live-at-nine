@@ -193,3 +193,9 @@ More playtest notes: events still looked low quality (and some clipped into hous
 - **Small fix.** English headlines ended with "!!" because the template and the reaction both added one. The template no longer does.
 - **QA.** Development builds accept `-LanPreview=<screen number>` to open any screen with canned data, which is how the Debrief and the front page were checked on screen.
 - **Clapperboard.** When the broadcast starts, a clapperboard pops up: "LIVE AT NINE, DIRECTOR: YOU, TAKE N" and your three beats numbered with their tone ("1. OPEN: Heavy Rain (Fear)"). The stick snaps shut with the stamp thud, then the board fades after about 1.7 s. It plays once per broadcast and with Reduce Motion it just appears and fades.
+
+## Extra: main menu, saved progress, straighter walkers (Nov 15)
+- **Main menu.** The pause menu now has MAIN MENU next to Resume and Restart. It stops the day and goes back to the title.
+- **Saved progress.** Every day starts from a small local save (contract, seed, day, pink slips, city stats, aired-day records). The title shows CONTINUE: DAY N when a save exists; finishing a run deletes it. The pause screen and the Debrief, Brief and Settings panels now scale down to fit short phone screens, which also fixes the cut-off titles at the bottom of the day-end card.
+- **Walkers.** People used to swerve round every tree and lamp, which looked like zig-zagging. Routes are still planned around everything, but the per-frame steering now only reacts to building-sized solids and event blockers, so walkers keep to their straight lane and never walk through buildings.
+- **Test.** A new automation test saves, restarts and continues a run on a scratch file (the player's save is never touched by tests).
