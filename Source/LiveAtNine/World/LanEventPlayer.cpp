@@ -1,7 +1,10 @@
 #include "World/LanEventPlayer.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/LightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -808,8 +811,52 @@ void ALanEventPlayer::HideCrowdWalkers()
 	}
 }
 
+void ALanEventPlayer::DimWorldLights(const float Factor)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	if (DimmedLights.Num() == 0)
+	{
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			TInlineComponentArray<ULightComponent*> Lights;
+			It->GetComponents(Lights);
+			for (ULightComponent* Light : Lights)
+			{
+				if (Light && (Light->IsA<UDirectionalLightComponent>() || Light->IsA<USkyLightComponent>()))
+				{
+					DimmedLights.Add(Light, Light->Intensity);
+				}
+			}
+		}
+	}
+	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : DimmedLights)
+	{
+		if (ULightComponent* Light = Pair.Key.Get())
+		{
+			Light->SetIntensity(Pair.Value * Factor);
+		}
+	}
+}
+
+void ALanEventPlayer::RestoreWorldLights()
+{
+	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : DimmedLights)
+	{
+		if (ULightComponent* Light = Pair.Key.Get())
+		{
+			Light->SetIntensity(Pair.Value);
+		}
+	}
+	DimmedLights.Reset();
+}
+
 void ALanEventPlayer::StopAll()
 {
+	RestoreWorldLights();
 	HideExtraPools();
 	HideCrowdWalkers();
 	SetPedestrianFocus(false);
@@ -865,6 +912,7 @@ void ALanEventPlayer::Tick(const float DeltaSeconds)
 	if (ActiveElapsed >= Duration)
 	{
 		const int32 FinishedBeat = ActiveBeatIndex;
+		RestoreWorldLights();
 		HideExtraPools();
 		HideCrowdWalkers();
 		SetPedestrianFocus(false);
@@ -1027,6 +1075,8 @@ void ALanEventPlayer::UpdatePattern()
 		const float Flicker = FMath::Sin(MotionTime * FMath::Max(ActiveRow.Speed, 0.1f) * 7.1f + FMath::Sin(MotionTime * 2.3f) * 1.9f)
 			+ 0.35f * FMath::Sin(MotionTime * 17.7f + 0.7f);
 		ActivePool->SetVisibility(bReduceMotion || Flicker > 0.0f);
+		// The event has no props: the blackout IS the light. Dim the sun and sky, flickering back on (steady dim with reduced motion).
+		DimWorldLights(bReduceMotion ? 0.18f : (Flicker > 0.0f ? 0.7f : 0.12f));
 	}
 	else
 	{
@@ -1100,7 +1150,8 @@ void ALanEventPlayer::UpdatePattern()
 		for (FTransform& Car : FrameTransforms)
 		{
 			Car.SetScale3D(Car.GetScale3D() * 0.45f);
-			if (!IsPropLocationClear(ActiveCenter + Car.GetLocation(), 115.0f))
+			// 115 uu hid 6 of 8 cars (people everywhere on the avenue); a car at 0.45 scale only needs about half of that.
+			if (!IsPropLocationClear(ActiveCenter + Car.GetLocation(), 55.0f))
 			{
 				Car.SetScale3D(FVector::ZeroVector);
 			}

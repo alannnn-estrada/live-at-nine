@@ -644,8 +644,13 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	{
 		if (Person.bObserving && Person.bGathering)
 		{
-			const FVector Target = EventFocus + (Person.CurrentLocation - EventFocus).GetSafeNormal2D() * 160.0f;
-			Person.CurrentLocation = FMath::VInterpConstantTo(Person.CurrentLocation, FVector(Target.X, Target.Y, Person.CurrentLocation.Z), DeltaTime, 80.0f);
+			// A loose ring (240 uu) and only for people already near: nobody cuts across the block to get there.
+			const float GatherDistance = FVector2D(Person.CurrentLocation.X - EventFocus.X, Person.CurrentLocation.Y - EventFocus.Y).Size();
+			const FVector Target = EventFocus + (Person.CurrentLocation - EventFocus).GetSafeNormal2D() * 240.0f;
+			if (GatherDistance < 900.0f)
+			{
+				Person.CurrentLocation = FMath::VInterpConstantTo(Person.CurrentLocation, FVector(Target.X, Target.Y, Person.CurrentLocation.Z), DeltaTime, 60.0f);
+			}
 			// PushOut is continuous; AvoidObstacles searches in 70 uu rings, so using it per frame made people jump.
 			const FVector2D SafeGatherPoint = LanWorldMotion::PushOutOfObstacles(
 				FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
@@ -702,12 +707,20 @@ void ULanPedestriansComponent::UpdateWalker(FPedestrian& Person, const float Del
 	const int32 NextSegment = (Person.Segment + Direction + Person.Route.Num()) % Person.Route.Num();
 	const FVector Start = Person.Route[Person.Segment];
 	const FVector End = Person.Route[NextSegment];
+	const FVector PreviousLocation = Person.CurrentLocation;
 	Person.CurrentLocation = FMath::Lerp(Start, End, Person.SegmentAlpha);
 	const FVector2D SafeLocation = LanWorldMotion::PushOutOfObstacles(
 		FVector2D(Person.CurrentLocation.X, Person.CurrentLocation.Y), 32.0f, Obstacles);
 	Person.CurrentLocation.X = SafeLocation.X;
 	Person.CurrentLocation.Y = SafeLocation.Y;
-	const float TargetYaw = (End - Start).Rotation().Yaw;
+	float TargetYaw = (End - Start).Rotation().Yaw;
+	// When the push-out slides someone around an obstacle, face the way they really move (not the route): no sideways crab-walk arcs.
+	const FVector Moved = Person.CurrentLocation - PreviousLocation;
+	const float MaxStep = FMath::Abs(Person.Speed) * (Person.bFleeing ? 2.5f : 1.25f) * DeltaTime * 3.0f + 4.0f;
+	if (Moved.SizeSquared2D() > 0.25f && Moved.Size2D() < MaxStep)
+	{
+		TargetYaw = Moved.Rotation().Yaw;
+	}
 	const float YawDelta = FMath::FindDeltaAngleDegrees(Person.Yaw, TargetYaw);
 	Person.Yaw += FMath::Clamp(YawDelta, -540.0f * DeltaTime, 540.0f * DeltaTime);
 	const float SpeedFactor = Person.bFleeing ? 2.5f : (Person.Reaction == LanWorldMotion::ELanPedestrianReaction::Rain ? 1.25f : 1.0f);

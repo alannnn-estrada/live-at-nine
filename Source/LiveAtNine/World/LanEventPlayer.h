@@ -78,6 +78,11 @@ private:
 	float ActiveShapeScale = 1.0f;
 	/** Multiplies every instance: cat events swap in a model whose size differs from the one the sizes were tuned for. */
 	float ActiveMeshNormalize = 1.0f;
+
+	/** Blackout: the sun and sky light are dimmed in flickers; the original intensities are kept here and restored when the beat stops. */
+	void DimWorldLights(float Factor);
+	void RestoreWorldLights();
+	TMap<TWeakObjectPtr<class ULightComponent>, float> DimmedLights;
 	bool bBeatActive = false;
 
 	/** A real city actor the tornado picks up (tag "Liftable"); it spirals around the funnel and is put back at the end of the beat. */
